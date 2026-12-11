@@ -7,6 +7,9 @@ const root="/api/shelter-save/pi",sdkSource="https://sdk.minepi.com/pi-sdk.js";
 const accountFormat=/^pi_[a-f0-9]{48,64}$/;
 let active=null,inProgress=false,sdkLoad=null,config=null,readyPi=null,started=false,loaded=false,loading=false;
 const messages={
+ ready:"اضغط «تابع بحساب Pi» لفتح نافذة الموافقة.",
+ connection:"تعذّر الاتصال بخادم الدخول. اضغط «تابع بحساب Pi» لإعادة الاتصال.",
+ session:"وصل رد من Pi، لكن خادم اللعبة لم يؤكّد الجلسة. جرّب تسجيل الدخول مرة أخرى.",
  loading:"جارٍ فتح تسجيل الدخول إلى Pi…",
  waiting:"وافق على تسجيل الدخول داخل Pi Browser. إذن الشراء يُطلب فقط عند اختيار حزمة.",
  browser:"افتح رابط اللعبة داخل Pi Browser. ثم جرّب تسجيل الدخول مجددًا.",
@@ -79,33 +82,39 @@ function lock(){
  status("restarting");action.hidden=false;action.disabled=false;
 }
 window.LastShelterPiLogin=Object.freeze({get identity(){return active;},isVerified:()=>!!active,getSDK:sdk,lock});
-async function launch({manual=false}={}){
- if(started){if(!active)location.reload();else if(!loaded&&window.LastShelterLegal&&!window.LastShelterLegal.ready())window.LastShelterLegal.open();return;}
- if(inProgress)return;
+function configReady(){return config?.loginEnabled===true&&config.network==="mainnet"&&config.sdkSandbox===false}
+async function prepare(){
+ if(inProgress||started)return;
  inProgress=true;action.disabled=true;status("loading");
  try{
-  let pi=manual&&config?.loginEnabled&&readyPi;
-  if(!pi){
-   config=await call("/config");
-   if(config?.loginEnabled!==true||config.network!=="mainnet"||config.sdkSandbox!==false){status("unavailable");return;}
-   const current=await call("/session");
-   if(current?.authenticated===true){await openGame(current);return;}
-   try{pi=await sdk();}catch{status("browser");return;}
-  }
-  // If auto-consent needed a user gesture, retry calls the ready SDK in the actual click.
-
-  status("waiting");
-  // Identity only. An old transaction callback never resumes or initiates payments.
-  const login=await deadline(pi.authenticate(["username"],()=>{}),90000);
+  config=await call("/config");
+  if(!configReady()){status("unavailable");return;}
+  const current=await call("/session");
+  if(current?.authenticated===true){await openGame(current);return;}
+  try{await sdk();}catch{status("browser");return;}
+  status("ready");
+ }catch{status("connection");}
+ finally{inProgress=false;action.disabled=false;}
+}
+async function requestLogin(){
+ if(started){if(!active)location.reload();else if(!loaded&&window.LastShelterLegal&&!window.LastShelterLegal.ready())window.LastShelterLegal.open();return;}
+ if(inProgress)return;
+ if(!configReady()||!readyPi){void prepare();return;}
+ inProgress=true;action.disabled=true;status("waiting");
+ let phase="pi";
+ try{
+  // Invoke the official SDK inside the actual click, before any await.
+  const login=await deadline(readyPi.authenticate(["username"],()=>{}),90000);
   if(typeof login?.accessToken!=="string"||!/^[A-Za-z0-9_.~+/=-]{16,4096}$/.test(login.accessToken))throw Error("token");
+  phase="session";
   const account=await call("/session",{method:"POST",headers:{Authorization:"Bearer "+login.accessToken,"Content-Type":"application/json"},body:"{}"});
-  if(!account?.authenticated)throw Error("identity");
+  if(!account?.authenticated){status("session");return;}
   await openGame(account);
- }catch(e){status(config?.loginEnabled?"consent":"unavailable");}
+ }catch{status(phase==="pi"?"consent":"session");}
  finally{inProgress=false;action.disabled=false;}
 }
 window.addEventListener("shelterlegalaccepted",()=>void loadGame());
-action.addEventListener("click",()=>void launch({manual:true}));
+action.addEventListener("click",()=>void requestLogin());
 // Never silently keep playing through an invalidated or switched Pi session.
 let checking=false;
 async function verifyPage(){
@@ -116,5 +125,5 @@ async function verifyPage(){
  finally{checking=false;}
 }
 document.addEventListener("visibilitychange",()=>void verifyPage());
-void launch();
+void prepare();
 })();
