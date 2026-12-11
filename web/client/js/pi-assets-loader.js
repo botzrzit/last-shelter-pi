@@ -7,11 +7,10 @@ const completed=new Set(),retained=new Map();
 const keep=/^assets\/(?:loot-[ab]\/|sprites\/survivor-|crew\/neda-patient-)/;
 const pathPattern=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
 let files,pending,done=false;
-const choose=(ar,en)=>document.documentElement.lang.toLowerCase().startsWith("ar")?ar:en;
-const label=()=>choose("تحميل ملفات اللعبة","Loading game files");
+const label=()=>"Loading game files";
 function report(state){
- if(state==="blocked")message.textContent=choose("لم تكتمل بعض الملفات. يمكنك إعادة تحميل الملفات الناقصة فقط.","Some files couldn’t load. Retry to download only the missing files.");
- else if(state==="ready")message.textContent=choose("اكتمل تحميل ملفات اللعبة.","Game files are ready.");
+ if(state==="blocked")message.textContent="Some files couldn’t load. Retry to download only the missing files.";
+ else if(state==="ready")message.textContent="Game files are ready.";
  else message.textContent=label();
  bar.setAttribute("aria-label",label());retry.hidden=state!=="blocked";
  const value=files?Math.floor(completed.size*100/files.length):0;

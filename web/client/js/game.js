@@ -1507,7 +1507,8 @@ function refreshHud(){
  const atCamp=withinCamp(g.player);
  const wallIncomplete=starterLeft()>0;
  $("nightBtn").hidden=!!g.photoStudio||night||!atCamp||wallIncomplete;$("nightBtn").disabled=wallIncomplete||!!g.work||!!g.driving;
- const nav=$("waypointHint"),hint=waypointText(g.player),target=currentWaypoint();
+ const nav=$("waypointHint"),target=currentWaypoint(),hint=waypointText(g.player,target);
+ g.wayfinderTarget=target;
  nav.hidden=!hint;if(nav.textContent!==hint)nav.textContent=hint;
  arrow.hidden=!target||Math.hypot(target.x-g.player.x,target.y-g.player.y)<32;
  if(!arrow.hidden)arrow.style.setProperty("--heading",Math.round(Math.atan2(target.y-g.player.y,target.x-g.player.x)*180/Math.PI)+"deg");
@@ -3305,8 +3306,8 @@ function explorationLabel(p){
  return p.y<BASE_H?"اتبع الطريق نحو المعالم":"الطريق الجنوبي";
 }
 const bearings=["شرق","جنوب شرقي","جنوب","جنوب غربي","غرب","شمال غربي","شمال","شمال شرقي"];
-function waypointText(p){
- const target=currentWaypoint();if(!target)return "";
+function waypointText(p,target=currentWaypoint()){
+ if(!target)return "";
  const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
  const name=target.name;
  if(target.id.startsWith("story-")&&STORY.near(storyData(),p))return "وصلت إلى "+name+" · افتح الدفتر";
@@ -4028,7 +4029,11 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  FOG?.draw(ctx,cam,vw,vh,w,h);
  shadeScene(cam,vw,vh,g);
  LAND?.drawLampPools?.(ctx,cam,vw,vh,g.phase==="night");
- ctx.restore();if(g.damageFlash>0){ctx.fillStyle="#ff4b4b33";ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight)}
+ ctx.restore();
+ if(!g.photoStudio&&!g.buildTrial&&!window.LastShelterPlayHud?.isHidden?.()){
+  window.LastShelterPiWayfinder?.draw(ctx,g.player,g.wayfinderTarget,{camera:cam,scale,width:canvas.clientWidth,height:canvas.clientHeight});
+ }
+ if(g.damageFlash>0){ctx.fillStyle="#ff4b4b33";ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight)}
 }
 const movePad=$("movePad"),movePadState={id:null,x:0,y:0};
 const attackAim={id:null,sx:0,sy:0,vector:null};

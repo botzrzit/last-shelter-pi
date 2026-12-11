@@ -7,19 +7,19 @@ const root="/api/shelter-save/pi",sdkSource="https://sdk.minepi.com/pi-sdk.js";
 const accountFormat=/^pi_[a-f0-9]{48,64}$/;
 let active=null,inProgress=false,sdkLoad=null,config=null,readyPi=null,started=false,loaded=false,loading=false;
 const messages={
- ready:"اضغط «تابع بحساب Pi» لفتح نافذة الموافقة.",
- connection:"تعذّر الاتصال بخادم الدخول. اضغط «تابع بحساب Pi» لإعادة الاتصال.",
- session:"وصل رد من Pi، لكن خادم اللعبة لم يؤكّد الجلسة. جرّب التسجيل مجددًا.",
- storage:"تم التحقق من Pi، لكن المتصفح لم يحتفظ بالجلسة. افتح اللعبة من تطبيق Pi Browser وحاول مرة أخرى.",
- loading:"جارٍ فتح تسجيل الدخول إلى Pi…",
- waiting:"وافق على تسجيل الدخول داخل Pi Browser. إذن الشراء يُطلب فقط عند اختيار حزمة.",
- browser:"افتح رابط اللعبة داخل Pi Browser. ثم جرّب تسجيل الدخول مجددًا.",
- consent:"لم يكتمل تسجيل الدخول. اضغط «تابع بحساب Pi» للمحاولة مجددًا.",
- unavailable:"هذه النسخة لم تُربط بعد بعنوان تطبيق Pi المسجّل. اللعب غير متاح هنا حتى يكتمل الربط.",
- loadingAssets:"تم تسجيل الدخول. سيُفتح الملجأ بعد اكتمال التحميل.",
- loadingWorld:"تم التحقق من حساب Pi. جارٍ التحقّق من حفظك…",
- legal:"تم التحقق من حساب Pi. اقرأ الشروط وإشعار الخصوصية قبل اللعب.",
- restarting:"انتهت جلسة Pi. أعد تحميل الصفحة لتسجيل الدخول مجددًا."
+ ready:"Tap Continue with Pi to sign in.",
+ connection:"The sign-in server couldn’t be reached. Tap Continue with Pi to reconnect.",
+ session:"Pi responded, but the game couldn’t confirm your session. Try signing in again.",
+ storage:"Your Pi account was verified, but the browser couldn’t keep the session. Open the game in Pi Browser and try again.",
+ loading:"Connecting to Pi…",
+ waiting:"Approve sign-in in Pi Browser.",
+ browser:"Open the game in Pi Browser, then try signing in.",
+ consent:"Sign-in didn’t finish. Tap Continue with Pi to try again.",
+ unavailable:"Pi sign-in is unavailable at this address.",
+ loadingAssets:"Signed in. The shelter will open when the game files are ready.",
+ loadingWorld:"Signed in. Checking your saved progress…",
+ legal:"Review the terms and privacy notice before playing.",
+ restarting:"Your Pi session ended. Refresh to sign in again."
 };
 function status(key){out.textContent=messages[key]||messages.consent}
 function deadline(promise,ms){
@@ -73,7 +73,7 @@ async function loadGame(){
   if(window.LastShelterCloudSave?.restoring)return;
   await script("js/shelter-leaderboard.js?v=113");
   await script("js/pi-checkout.js?v=130");
-  await script("js/game.js?v=134");
+  await script("js/game.js?v=135");
   await script("js/first-run-guide.js?v=3");
  }catch(e){lock();return;}
  loaded=true;shell.hidden=false;shell.inert=false;gate.hidden=true;

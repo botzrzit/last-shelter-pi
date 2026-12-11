@@ -21,22 +21,22 @@
 <link rel="stylesheet" href="css/shelter-leaderboard.css?v=113">
 </head>
 <body>
-<section id="piLoginGate" class="pi-login-gate" aria-labelledby="piLoginTitle">
+<section id="piLoginGate" class="pi-login-gate" lang="en" dir="ltr" translate="no" aria-labelledby="piLoginTitle">
  <div class="pi-login-card">
   <div class="pi-login-mark" aria-hidden="true">π</div>
   <h1 id="piLoginTitle">Last Shelter · Pi Network</h1>
-  <p>سجّل بحساب Pi داخل Pi Browser للدخول وحفظ تقدّمك تلقائيًا.</p>
-  <p id="piLoginStatus" role="status" aria-live="polite">جارٍ فتح تسجيل الدخول إلى Pi…</p>
-  <button type="button" class="primary" id="piLoginContinue">تابع بحساب Pi</button>
+  <p>Sign in with Pi in Pi Browser to play and save your progress automatically.</p>
+  <p id="piLoginStatus" role="status" aria-live="polite">Connecting to Pi…</p>
+  <button type="button" class="primary" id="piLoginContinue">Continue with Pi</button>
   <div class="pi-asset-loading">
    <div class="pi-asset-label"><span id="piAssetStatus" role="status">Loading game files</span><bdi id="piAssetPercent">0%</bdi></div>
    <progress id="piAssetProgress" max="100" value="0" aria-label="Loading game files"></progress>
-   <button type="button" id="piAssetRetry" hidden>إعادة التحميل / Retry download</button>
+   <button type="button" id="piAssetRetry" hidden>Retry download</button>
   </div>
-  <noscript>تسجيل الدخول واللعب يتطلّبان JavaScript.</noscript>
+  <noscript>JavaScript is required to sign in and play.</noscript>
  </div>
 </section>
-<script src="js/pi-assets-loader.js?v=134"></script>
+<script src="js/pi-assets-loader.js?v=135"></script>
 <main id="app" hidden inert>
  <header class="topbar">
   <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>LAST SHELTER · SURVIVAL PROTOCOL</small></div></div>
@@ -189,5 +189,6 @@
 <script src="js/survivor-team-art.js?v=134"></script>
 <script src="js/play-hud.js?v=122"></script>
 <script src="js/game-notifications.js?v=126"></script>
-<script src="js/pi-login-gate.js?v=134"></script>
+<script src="js/pi-wayfinder.js?v=135"></script>
+<script src="js/pi-login-gate.js?v=135"></script>
 </body></html>
