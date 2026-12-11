@@ -73,7 +73,7 @@ async function loadGame(){
   if(window.LastShelterCloudSave?.restoring)return;
   await script("js/shelter-leaderboard.js?v=113");
   await script("js/pi-checkout.js?v=130");
-  await script("js/game.js?v=135");
+  await script("js/game.js?v=136");
   await script("js/first-run-guide.js?v=3");
  }catch(e){lock();return;}
  loaded=true;shell.hidden=false;shell.inert=false;gate.hidden=true;

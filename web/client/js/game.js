@@ -2325,6 +2325,7 @@ function drawWalkFrame(p,art,fi,row){
 const SURVIVOR_SCALE=.54, SURVIVOR_CELL_W=96, SURVIVOR_CELL_H=112, MINE_SWING_PERIOD=.78,MINE_HIT=.55;
 const WALK_GAIT_THRESHOLD=.74, WALK_STRIDE=94, RUN_STRIDE=110;
 function drawSurvivorPose(p,row,frame=0,gait="idle"){
+ if(window.LastShelterClassicFrames?.draw(ctx,p,{row,gait,phase:(frame+.1)/8}))return true;
  if(typeof window!=="undefined"&&window.LastShelterSurvivorTeamArt?.draw(ctx,p,{row,gait,frameIndex:frame}))return true;
  const s=SURVIVOR_SCALE,sw=SURVIVOR_CELL_W,sh=SURVIVOR_CELL_H;
  if(gait==="idle"&&SURVIVOR_IDLE.ready){
@@ -2394,6 +2395,7 @@ function drawPlayer(p){
  }
  if(p.axeSwing){
   const a=p.axeSwing,melee=window.LastShelterHumanAction;
+  if(window.LastShelterClassicFrames?.drawAxe(ctx,p,{dx:a.dx??p.dirX,dy:a.dy??p.dirY,elapsed:a.time,impact:AXE_CONTACT,total:AXE_DURATION}))return;
   if(melee?.draw(ctx,"survivor",p,{dx:a.dx??p.dirX,dy:a.dy??p.dirY,elapsed:a.time,
    impact:AXE_CONTACT,total:AXE_DURATION,gait:p.visualGait,stride:p.visualStride}))return;
   // Never substitute mining or assemble animated arms when the combat sheet is loading.
