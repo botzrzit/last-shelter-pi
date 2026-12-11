@@ -9,7 +9,8 @@ let active=null,inProgress=false,sdkLoad=null,config=null,readyPi=null,started=f
 const messages={
  ready:"اضغط «تابع بحساب Pi» لفتح نافذة الموافقة.",
  connection:"تعذّر الاتصال بخادم الدخول. اضغط «تابع بحساب Pi» لإعادة الاتصال.",
- session:"وصل رد من Pi، لكن خادم اللعبة لم يؤكّد الجلسة. جرّب تسجيل الدخول مرة أخرى.",
+ session:"وصل رد من Pi، لكن خادم اللعبة لم يؤكّد الجلسة. جرّب التسجيل مجددًا.",
+ storage:"تم التحقق من Pi، لكن المتصفح لم يحتفظ بالجلسة. افتح اللعبة من تطبيق Pi Browser وحاول مرة أخرى.",
  loading:"جارٍ فتح تسجيل الدخول إلى Pi…",
  waiting:"وافق على تسجيل الدخول داخل Pi Browser. إذن الشراء يُطلب فقط عند اختيار حزمة.",
  browser:"افتح رابط اللعبة داخل Pi Browser. ثم جرّب تسجيل الدخول مجددًا.",
@@ -28,7 +29,7 @@ function deadline(promise,ms){
 }
 async function call(path,options={}){
  const response=await fetch(root+path,{credentials:"same-origin",mode:"same-origin",cache:"no-store",redirect:"error",
-  signal:AbortSignal.timeout(12000),...options});
+  signal:AbortSignal.timeout(path==="/session"&&options.method==="POST"?25000:12000),...options});
  if(response.status===401)return null;
  if(!response.ok||!response.headers.get("content-type")?.includes("application/json"))throw Error("backend");
  return response.json();
@@ -109,7 +110,9 @@ async function requestLogin(){
   phase="session";
   const account=await call("/session",{method:"POST",headers:{Authorization:"Bearer "+login.accessToken,"Content-Type":"application/json"},body:"{}"});
   if(!account?.authenticated){status("session");return;}
-  await openGame(account);
+  const confirmed=await call("/session");
+  if(!confirmed?.authenticated||confirmed.accountRef!==account.accountRef){status("storage");return;}
+  await openGame(confirmed);
  }catch{status(phase==="pi"?"consent":"session");}
  finally{inProgress=false;action.disabled=false;}
 }

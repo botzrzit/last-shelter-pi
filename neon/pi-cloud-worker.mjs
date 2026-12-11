@@ -1,6 +1,6 @@
 // Authentication-only Pi Mainnet save service. Distinct from Sites identity and
 // from the Testnet payment experiment; no wallet, payments or Pi API-key access.
-const PATH="/api/shelter-save/pi", COOKIE="__Host-LastShelterPi";
+const PATH="/api/shelter-save/pi", COOKIE="__Host-LastShelterPiFrame", LEGACY_COOKIE="__Host-LastShelterPi";
 const ME="https://api.minepi.com/v2/me";
 const MAX_SESSION_MS=8*60*60*1000, MAX_ENVELOPE=950030, MAX_BODY=MAX_ENVELOPE+160;
 const enc=new TextEncoder(), hashPattern=/^[a-f0-9]{64}$/;
@@ -19,8 +19,14 @@ const headerBase={
  "Cache-Control":"private, no-store, max-age=0","Pragma":"no-cache","X-Content-Type-Options":"nosniff",
  "Cross-Origin-Resource-Policy":"same-origin","Vary":"Cookie, Origin"
 };
-const reply=(data,status=200,extra={})=>Response.json(data,{status,headers:{...headerBase,...extra}});
-const cookie=(token,age)=>COOKIE+"="+token+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age="+age;
+const reply=(data,status=200,extras=[])=>{
+ const headers=new Headers(headerBase);
+ if(Array.isArray(extras)){for(const value of extras) headers.append("Set-Cookie",value);}
+ else for(const [name,value] of Object.entries(extras)) headers.set(name,value);
+ return Response.json(data,{status,headers});
+};
+const cookie=(token,age)=>COOKIE+"="+token+"; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Max-Age="+age;
+const expireLegacy=LEGACY_COOKIE+"=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0";
 export const isPiCloudPath=path=>path===PATH||path===PATH+"/session"||path===PATH+"/config";
 
 const config=env=>{
@@ -32,12 +38,13 @@ const config=env=>{
   return u.protocol==="https:"&&env.PI_SAVE_ORIGIN===u.origin?{origin:u.origin,app:env.PI_SAVE_APP_ID}:null;
  }catch{return null}
 };
-const credibleSessionCookie=req=>{
- const hits=(req.headers.get("Cookie")||"").split(";").map(v=>v.trim()).filter(v=>v.startsWith(COOKIE+"="));
+const tokenFor=(req,name)=>{
+ const hits=(req.headers.get("Cookie")||"").split(";").map(v=>v.trim()).filter(v=>v.startsWith(name+"="));
  if(hits.length!==1)return null;
- const token=hits[0].slice(COOKIE.length+1);
+ const token=hits[0].slice(name.length+1);
  return /^[A-Za-z0-9_-]{43}$/.test(token)?token:null;
 };
+const credibleSessionCookie=req=>tokenFor(req,COOKIE)||tokenFor(req,LEGACY_COOKIE);
 function equal(a,b){
  if(typeof a!=="string"||a.length!==b.length)return false;
  let mismatch=0;for(let i=0;i<b.length;i++)mismatch|=a.charCodeAt(i)^b.charCodeAt(i);
@@ -133,11 +140,11 @@ export function createPiCloudHandler({query,verifyFetch=fetch,now=Date.now}={}){
     if(maxAge<1)throw fail(401,"pi_signin");
     const issued=await run(issueSession,[await k.sessionHash(sessionToken),token?await k.sessionHash(token):null,owner,pi.username,new Date(pi.expires).toISOString()]);
     if(issued?.[0]!==true&&issued?.[0]!=="t"&&issued?.[0]!=="true")throw fail(503,"offline");
-    return reply({authenticated:true,accountRef:await k.reference(owner),username:pi.username},200,{"Set-Cookie":cookie(sessionToken,maxAge)});
+    return reply({authenticated:true,accountRef:await k.reference(owner),username:pi.username},200,[cookie(sessionToken,maxAge),expireLegacy]);
    }
    if(sessionRoute&&req.method==="DELETE"){
-    if(token)await run(removeSession,[await k.sessionHash(token)]);
-    return reply({authenticated:false},200,{"Set-Cookie":cookie("",0)});
+    for(const t of new Set([tokenFor(req,COOKIE),tokenFor(req,LEGACY_COOKIE)].filter(Boolean)))await run(removeSession,[await k.sessionHash(t)]);
+    return reply({authenticated:false},200,[cookie("",0),expireLegacy]);
    }
    if(!token)throw fail(401,"pi_signin");
    const session=await run(getSession,[await k.sessionHash(token)]);

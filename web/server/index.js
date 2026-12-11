@@ -31,7 +31,7 @@ export default {async fetch(req,env){
   const upstream=new URL(url.pathname+url.search,backend).href;
   const init={method:req.method,headers,redirect:'manual'};
   if(req.method!=='GET'&&req.method!=='HEAD'&&req.body) init.body=req.body;
-  if(typeof AbortSignal.timeout==='function') init.signal=AbortSignal.timeout(10500);
+  if(typeof AbortSignal.timeout==='function') init.signal=AbortSignal.timeout(url.pathname==="/api/shelter-save/pi/session"&&req.method==="POST"?22000:10500);
   const response=await fetch(upstream,init);
   if(response.status>=300&&response.status<400){
    console.warn('pi_proxy_upstream_redirect',response.status);
