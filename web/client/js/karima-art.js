@@ -11,8 +11,34 @@ const aimTips=Object.freeze({
  rifle:[[112,71],[112,60],[207,58],[18,59]]
 });
 let art;
+const modern=new Map(),modes=Object.freeze({walk:[5,4],run:[4,4],work:[4,2]});
+function modernAsset(kind){
+ if(!modes[kind])return null;
+ let a=modern.get(kind);
+ if(!a){const path="assets/crew/karima-classic-"+kind+".webp";
+  a=window.LastShelterAssetLoader?.image(path)??Object.assign(new Image(),{decoding:"async",src:path});modern.set(kind,a);}
+ return a;
+}
+function drawClassic(ctx,p,input){
+ const {action="idle",dx=0,dy=1,elapsed=0,time=0}=input;
+ const kind=action==="alert"||action==="gate"?"work":action==="run"?"run":"walk";
+ const img=modernAsset(kind),[cols,rows]=modes[kind];
+ if(!img?.complete||img.naturalWidth!==128*cols||img.naturalHeight!==128*rows)return false;
+ let r=row(dx,dy),col=0;
+ if(kind==="work"){
+  r=action==="alert"&&elapsed>=.26?0:1;
+  col=action==="alert"?(elapsed<.26?1:elapsed<.43?0:elapsed<1.25?1:elapsed<2.1?2:3):Math.min(3,Math.floor(Math.max(0,elapsed)/durations.gate*4));
+ }else if(action==="walk"||action==="run")col=moveFrame(p,action,time)+(action==="walk"?1:0);
+ const ratio=(input.scale??BASE)/BASE,s=.44*ratio,flip=kind==="work"&&dx<0;
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+ if(flip){ctx.translate(p.x,p.y);ctx.scale(-1,1);}
+ ctx.drawImage(img,col*128,r*128,128,128,(flip?0:p.x)-64*s,(flip?0:p.y)+5*ratio-117*s,128*s,128*s);
+ ctx.restore();
+ return true;
+}
 const phases=new WeakMap();
 function preload(){
+ for(const key of Object.keys(modes))modernAsset(key);
  if(!art){art=new Image();art.decoding="async";art.src=path;}
  return art;
 }
@@ -57,7 +83,9 @@ function tip(action,dx,dy,scale=BASE){
 }
 function draw(ctx,p,input={}){
  const ratio=(input.scale??BASE)/BASE;
- if(!ctx?.drawImage||!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||!(ratio>0)||!ready())return false;
+ if(!ctx?.drawImage||!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||!(ratio>0))return false;
+ if(!["bow","pistol","rifle"].includes(input.action)&&drawClassic(ctx,p,input))return true;
+ if(!ready())return false;
  const cell=pose(p,input);if(!cell)return false;
  const [r,i]=cell,s=UNIT*ratio;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";

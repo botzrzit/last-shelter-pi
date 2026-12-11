@@ -7,13 +7,16 @@ const portrait="assets/crew/survivor-portrait-v121.webp";
 const PAIR_W=176,PAIR_H=124,MEDIC_X=57,PATIENT_X=111;
 const pairPath="assets/crew/neda-patient-v121.webp";
 const pairDistance=(PATIENT_X-MEDIC_X)*SCALE,pairLength=1.44;
-let hero,pair;
+let hero,pair,classicPair;
+const CLASSIC_PAIR_W=220,CLASSIC_PAIR_H=160,CLASSIC_PAIR_Y=143,CLASSIC_PAIR_SCALE=.44;
+const classicPairPath="assets/crew/neda-classic-pair.webp";
 function load(path){const warmed=window.LastShelterAssetLoader?.image(path);if(warmed?.complete&&warmed.naturalWidth)return warmed;const a=new Image();a.decoding="async";a.src=path;return a;}
 function preload(){hero??=load(source);return hero;}
-function preloadPair(){pair??=load(pairPath);return pair;}
+function preloadPair(){classicPair??=load(classicPairPath);pair??=load(pairPath);return pair;}
 function loaded(img,w,h){return !!img.complete&&img.naturalWidth===w&&img.naturalHeight===h;}
 const ready=()=>loaded(preload(),SW*4,SH*9);
-const pairReady=()=>loaded(preloadPair(),PAIR_W*4,PAIR_H);
+const classicPairReady=()=>{preloadPair();return loaded(classicPair,CLASSIC_PAIR_W*4,CLASSIC_PAIR_H);};
+const pairReady=()=>classicPairReady()||loaded(preloadPair(),PAIR_W*4,PAIR_H);
 const orientation=[2,3,1,0]; // existing world indices East, West, North, South
 function frame(row,gait,fi){
  const heading=orientation[row]??0;
@@ -41,7 +44,10 @@ function drawPair(ctx,medic,player,elapsed){
  ctx.translate((medic.x+player.x)/2,(medic.y+player.y)/2);
  if(sign<0)ctx.scale(-1,1);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
- ctx.drawImage(pair,c*PAIR_W,0,PAIR_W,PAIR_H,-middle*SCALE,5-AY*SCALE,PAIR_W*SCALE,PAIR_H*SCALE);
+ if(classicPairReady())ctx.drawImage(classicPair,c*CLASSIC_PAIR_W,0,CLASSIC_PAIR_W,CLASSIC_PAIR_H,
+  -CLASSIC_PAIR_W/2*CLASSIC_PAIR_SCALE,5-CLASSIC_PAIR_Y*CLASSIC_PAIR_SCALE,
+  CLASSIC_PAIR_W*CLASSIC_PAIR_SCALE,CLASSIC_PAIR_H*CLASSIC_PAIR_SCALE);
+ else ctx.drawImage(pair,c*PAIR_W,0,PAIR_W,PAIR_H,-middle*SCALE,5-AY*SCALE,PAIR_W*SCALE,PAIR_H*SCALE);
  ctx.restore();return true;
 }
 window.LastShelterSurvivorTeamArt=Object.freeze({preload,ready,draw,frame,portrait,source,preloadPair,pairReady,drawPair,fits,pairFrame,pairDistance,pairLength});

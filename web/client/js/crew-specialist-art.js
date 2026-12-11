@@ -11,7 +11,29 @@ const specs=Object.freeze({
  })})
 });
 const images=new Map(),states=new WeakMap();
+const classicArt=Object.freeze({
+ walk:{file:"neda-classic-walk.webp",cols:5,rows:4},
+ run:{file:"neda-classic-run.webp",cols:4,rows:4},
+ work:{file:"neda-classic-work.webp",cols:4,rows:2}
+});
+const classicSheets=new Map(), C=128, CX=64, CY=117, CS=.44;
+const classicPrefix=Object.freeze({medic:"neda",scout:"younes"});
+function classicImage(id,kind){
+ const key=id+":"+kind;
+ let a=classicSheets.get(key);
+ if(!a){
+  const path="assets/crew/"+classicArt[kind].file.replace("neda",classicPrefix[id]);
+  a=window.LastShelterAssetLoader?.image(path)??Object.assign(new Image(),{decoding:"async",src:path});
+  classicSheets.set(key,a);
+ }
+ return a;
+}
+const useClassic=(kind,a)=>a.complete&&a.naturalWidth===classicArt[kind].cols*C&&a.naturalHeight===classicArt[kind].rows*C;
+
+
+
 function preload(id){
+ if(classicPrefix[id])for(const kind of Object.keys(classicArt))classicImage(id,kind);
  const spec=specs[id];if(!spec)return null;
  if(!images.has(id)){const a=new Image();a.decoding="async";a.src=spec.path;images.set(id,a);}
  return images.get(id);
@@ -43,8 +65,20 @@ function frame(id,p,{action="idle",dx=0,dy=1,time=0,speed=0,elapsed=0}={}){
  return [0,d,false];
 }
 function draw(ctx,id,p,input={}){
- if(!ctx?.drawImage||!p||![p.x,p.y].every(Number.isFinite)||!ready(id))return false;
- const [row,col,left]=frame(id,p,input),image=images.get(id);
+ if(!ctx?.drawImage||!p||![p.x,p.y].every(Number.isFinite)||!specs[id])return false;
+ const [row,col,left]=frame(id,p,input);
+ if(classicPrefix[id]){
+  const kind=row>=9?"work":row>=5?"run":"walk",a=classicImage(id,kind);
+  if(useClassic(kind,a)){
+   const r=row===0?col:row>=9?row-9:row>=5?row-5:row-1;
+   const c=row===0?0:row>=5?col:col+1;
+   ctx.save();ctx.translate(p.x,p.y+5);if(left)ctx.scale(-1,1);
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+   ctx.drawImage(a,c*C,r*C,C,C,-CX*CS,-CY*CS,C*CS,C*CS);ctx.restore();return true;
+  }
+ }
+ if(!ready(id))return false;
+ const image=images.get(id);
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
  if(left&&ctx.translate&&ctx.scale){ctx.translate(p.x,p.y);ctx.scale(-1,1);ctx.drawImage(image,col*W,row*H,W,H,-AX*S,5-AY*S,W*S,H*S);}
  else ctx.drawImage(image,col*W,row*H,W,H,p.x-AX*S,p.y+5-AY*S,W*S,H*S);

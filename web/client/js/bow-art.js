@@ -50,8 +50,27 @@
   return n>1e-5?{x:dx/n,y:dy*.44/n}:null;
  }
  function tip(dx,dy,scale=baseScale,id="survivor",heading){
-  if(id==="gardener"&&window.LastShelterLayanCombatArt)return window.LastShelterLayanCombatArt.bowTip(dx,dy,scale);
+  if(id==="scout"){
+   const art=window.LastShelterYounesClassicCombat,at=art?.point(dx,dy,scale*art.scale/.58);
+   if(at)return at;
+  }
+  if(id==="medic"){
+   const art=window.LastShelterNedaClassicCombat,at=art?.point(dx,dy,scale*art.scale/.58);
+   if(at)return at;
+  }
+  if(id==="builder"){
+   const art=window.LastShelterSamerCombat,at=art?.point(dx,dy,scale*art.scale/.58);
+   if(at)return at;
+  }
+  if(id==="gardener"){
+   const modern=window.LastShelterLayanClassicCombat,old=window.LastShelterLayanCombatArt;
+   const at=modern?.point(dx,dy,scale*modern.scale/(old?.scale??.52));
+   if(at)return at;
+   if(old)return old.bowTip(dx,dy,scale);
+  }
   if(id==="guard"){
+   const art=window.LastShelterKarimaClassicCombat,modern=art?.point(dx,dy,scale*art.scale/.54);
+   if(modern)return modern;
    const at=window.LastShelterKarimaArt?.tip("bow",dx,dy,scale);if(at)return at;
   }
   if(!rasterIds.includes(id)&&legacy)return legacy.tip(dx,dy,scale);
@@ -107,9 +126,28 @@
   ctx.drawImage(travelSheet,col*96,row*112,96,112,-48*baseScale,5-102*baseScale,96*baseScale,112*baseScale);return true;
  }
  function draw(ctx,id,p,{dx=0,dy=1,elapsed=0,scale=baseScale,carry=false,gait="idle",stride=0,heading}={}){
-  if(id==="gardener"&&window.LastShelterLayanCombatArt)
-   return window.LastShelterLayanCombatArt.drawBow(ctx,p,{dx,dy,elapsed,scale,carry,projectile:drawProjectile});
-  if(id==="guard"&&window.LastShelterKarimaArt?.draw(ctx,p,{action:"bow",dx,dy,elapsed,carry,scale}))return true;
+  if(id==="scout"){
+   const art=window.LastShelterYounesClassicCombat;
+   if(art?.cardinal(dx,dy)&&art.draw(ctx,"bow",p,{dx,dy,elapsed,carry,scale:scale*art.scale/.58}))return true;
+  }
+  if(id==="medic"){
+   const art=window.LastShelterNedaClassicCombat;
+   if(art?.cardinal(dx,dy)&&art.draw(ctx,"bow",p,{dx,dy,elapsed,carry,scale:scale*art.scale/.58}))return true;
+  }
+  if(id==="builder"){
+   const art=window.LastShelterSamerCombat;
+   if(art?.cardinal(dx,dy)&&art.draw(ctx,"bow",p,{dx,dy,elapsed,carry,scale:scale*art.scale/.58}))return true;
+  }
+  if(id==="gardener"){
+   const modern=window.LastShelterLayanClassicCombat,old=window.LastShelterLayanCombatArt;
+   if(modern?.cardinal(dx,dy)&&modern.draw(ctx,"bow",p,{dx,dy,elapsed,carry,scale:scale*modern.scale/(old?.scale??.52)}))return true;
+   if(old)return old.drawBow(ctx,p,{dx,dy,elapsed,scale,carry,projectile:drawProjectile});
+  }
+  if(id==="guard"){
+   const art=window.LastShelterKarimaClassicCombat;
+   if(art?.cardinal(dx,dy)&&art.draw(ctx,"bow",p,{dx,dy,elapsed,carry,scale:scale*art.scale/.54}))return true;
+   if(window.LastShelterKarimaArt?.draw(ctx,p,{action:"bow",dx,dy,elapsed,carry,scale}))return true;
+  }
   if(!rasterIds.includes(id)&&ids.includes(id)){
    // The gardener's alternate rig keeps the same sequence in lockstep
    // with the painted crew's faster release after rescaling both phases.
@@ -138,9 +176,13 @@
   ctx.restore();return true;
  }
  function preload(id="survivor"){
+  if(id==="scout")window.LastShelterYounesClassicCombat?.preload("bow");
+  if(id==="medic")window.LastShelterNedaClassicCombat?.preload("bow");
+  if(id==="builder")window.LastShelterSamerCombat?.preload("bow");
+  if(id==="gardener")window.LastShelterLayanClassicCombat?.preload("bow");
   if(id==="gardener"&&window.LastShelterLayanCombatArt)return window.LastShelterLayanCombatArt.preload("bow");
-  if(id==="guard")window.LastShelterKarimaArt?.preload();
+  if(id==="guard"){window.LastShelterKarimaClassicCombat?.preload("bow");window.LastShelterKarimaArt?.preload();}
   return rasterIds.includes(id)?sprite(id):legacy?.preload(id);
  }
- window.LastShelterBowArt=Object.freeze({draw,tip,direction,drawProjectile,preload,ready:id=>id==="gardener"&&window.LastShelterLayanCombatArt?window.LastShelterLayanCombatArt.ready("bow"):rasterIds.includes(id)?ready(sprite(id)):(legacy?.ready(id)??false),ids,rasterIds,duration,releaseAt,frame});
+ window.LastShelterBowArt=Object.freeze({draw,tip,direction,drawProjectile,preload,ready:id=>id==="gardener"&&window.LastShelterLayanCombatArt?(window.LastShelterLayanClassicCombat?.ready("bow")||window.LastShelterLayanCombatArt.ready("bow")):rasterIds.includes(id)?ready(sprite(id)):(legacy?.ready(id)??false),ids,rasterIds,duration,releaseAt,frame});
 })();

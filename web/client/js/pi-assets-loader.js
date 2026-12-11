@@ -4,7 +4,7 @@ const select=id=>document.getElementById(id);
 const bar=select("piAssetProgress"),pct=select("piAssetPercent"),message=select("piAssetStatus"),retry=select("piAssetRetry");
 if(!bar||!pct||!message||!retry)return;
 const completed=new Set(),retained=new Map();
-const keep=/^assets\/(?:loot-[ab]\/|sprites\/(?:survivor-|player)|crew\/neda-patient-)/;
+const keep=/^assets\/(?:loot-[ab]\/|sprites\/(?:survivor-|player)|crew\/(?:neda-patient-|(?:samer|layan|neda|younes|karima)-classic-(?:walk|run|work|pair)))/;
 const pathPattern=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
 let files,pending,done=false;
 const label=()=>"Loading game files";
@@ -32,7 +32,7 @@ async function download(path){
 }
 async function load(){
  if(!files){
-  const r=await fetch("assets/pi-entry-files-v136.json",{credentials:"omit",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000)});
+  const r=await fetch("assets/pi-entry-files-v137.json",{credentials:"omit",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error("manifest");
   const list=await r.json();
   if(!Array.isArray(list)||!list.length||list.length>2000||new Set(list).size!==list.length||list.some(p=>typeof p!=="string"||p.includes("..")||!pathPattern.test(p)))throw Error("manifest");

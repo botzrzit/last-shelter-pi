@@ -4662,7 +4662,8 @@ function drawCrewActor(p,time){
  const melee=window.LastShelterHumanAction,isKarima=p.id==="guard"&&p.karima!==false;
  const scale=p.id==="gardener"?(window.LastShelterLayanCombatArt?.scale??.58):isKarima?.54:.58;
  const shot=b&&b.age<bow?.duration&&bow.draw(ctx,p.id,p,{dx:b.dx,dy:b.dy,elapsed:b.age,heading:b.heading,scale});
- if(!shot&&!(a&&melee?.draw(ctx,p.id,p,{dx:a.dx,dy:a.dy,elapsed:a.age,impact:AXE_CONTACT,total:AXE_DURATION,scale}))){
+ const guardAxe=!shot&&a&&isKarima&&window.LastShelterKarimaClassicCombat?.draw(ctx,"axe",p,{dx:a.dx,dy:a.dy,elapsed:a.age,duration:AXE_DURATION});
+ if(!shot&&!guardAxe&&!(a&&melee?.draw(ctx,p.id,p,{dx:a.dx,dy:a.dy,elapsed:a.age,impact:AXE_CONTACT,total:AXE_DURATION,scale}))){
   const signal=isKarima&&p.karimaSignal,field=p.id==="gardener"&&p.layanGesture,special=p.specialistGesture;
   const gesture=special||field||(p.id==="builder"&&p.samerGesture);
   window.LastShelterCrewArt?.draw(ctx,p.id,p,{action:signal?"alert":gesture?gesture.action:p.action,dx:signal?signal.dx:special?special.dx:field?field.dx:p.dx,dy:signal?signal.dy:special?special.dy:p.dy,
