@@ -62,13 +62,13 @@ async function loadGame(){
  loading=true;status("loadingWorld");
  // No game scripts (or reads of a player's local save) run before verification.
  try{
-  await script("/js/cloud-save.js?v=130");
+  await script("js/cloud-save.js?v=130");
   await deadline(window.LastShelterCloudSave?.ready||Promise.resolve(),13000).catch(()=>{});
   if(window.LastShelterCloudSave?.restoring)return;
-  await script("/js/shelter-leaderboard.js?v=113");
-  await script("/js/pi-checkout.js?v=130");
-  await script("/js/game.js?v=130");
-  await script("/js/first-run-guide.js?v=3");
+  await script("js/shelter-leaderboard.js?v=113");
+  await script("js/pi-checkout.js?v=130");
+  await script("js/game.js?v=130");
+  await script("js/first-run-guide.js?v=3");
  }catch(e){lock();return;}
  loaded=true;shell.hidden=false;shell.inert=false;gate.hidden=true;
  $("continueBtn")?.focus();
