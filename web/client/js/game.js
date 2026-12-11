@@ -2182,7 +2182,7 @@ function collectForage(){
   if(cacheCount)missionEvent({type:"cache",amount:cacheCount});
  }
 }
-const K=.143,loadSprite=src=>{const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true};o.img.src=src;return o};
+const K=.143,loadSprite=src=>{const warmed=window.LastShelterAssetLoader?.image(src);if(warmed?.complete&&warmed.naturalWidth)return {img:warmed,ready:true};const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true};o.img.src=src;return o};
 const FORAGE_ART=Object.create(null);
 const forageArt=type=>FORAGE_ART[type]??=loadSprite(lootAsset(type,"ground")||glyphPath("forage-"+type));
 const ROCK_LOOT_ART=LOOT?loadSprite(lootAsset("stone","ground")):null;

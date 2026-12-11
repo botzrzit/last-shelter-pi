@@ -8,7 +8,7 @@ const PAIR_W=176,PAIR_H=124,MEDIC_X=57,PATIENT_X=111;
 const pairPath="assets/crew/neda-patient-v121.webp";
 const pairDistance=(PATIENT_X-MEDIC_X)*SCALE,pairLength=1.44;
 let hero,pair;
-function load(path){const a=new Image();a.decoding="async";a.src=path;return a;}
+function load(path){const warmed=window.LastShelterAssetLoader?.image(path);if(warmed?.complete&&warmed.naturalWidth)return warmed;const a=new Image();a.decoding="async";a.src=path;return a;}
 function preload(){hero??=load(source);return hero;}
 function preloadPair(){pair??=load(pairPath);return pair;}
 function loaded(img,w,h){return !!img.complete&&img.naturalWidth===w&&img.naturalHeight===h;}

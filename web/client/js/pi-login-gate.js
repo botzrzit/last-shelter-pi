@@ -16,6 +16,7 @@ const messages={
  browser:"افتح رابط اللعبة داخل Pi Browser. ثم جرّب تسجيل الدخول مجددًا.",
  consent:"لم يكتمل تسجيل الدخول. اضغط «تابع بحساب Pi» للمحاولة مجددًا.",
  unavailable:"هذه النسخة لم تُربط بعد بعنوان تطبيق Pi المسجّل. اللعب غير متاح هنا حتى يكتمل الربط.",
+ loadingAssets:"تم تسجيل الدخول. سيُفتح الملجأ بعد اكتمال التحميل.",
  loadingWorld:"تم التحقق من حساب Pi. جارٍ التحقّق من حفظك…",
  legal:"تم التحقق من حساب Pi. اقرأ الشروط وإشعار الخصوصية قبل اللعب.",
  restarting:"انتهت جلسة Pi. أعد تحميل الصفحة لتسجيل الدخول مجددًا."
@@ -62,7 +63,8 @@ async function openGame(account){
  await loadGame();
 }
 async function loadGame(){
- if(!active||loaded||loading)return;
+ if(!active||loaded||loading||window.LastShelterLegal&&!window.LastShelterLegal.ready())return;
+ if(!window.LastShelterAssetLoader?.ready){status("loadingAssets");return;}
  loading=true;status("loadingWorld");
  // No game scripts (or reads of a player's local save) run before verification.
  try{
@@ -71,7 +73,7 @@ async function loadGame(){
   if(window.LastShelterCloudSave?.restoring)return;
   await script("js/shelter-leaderboard.js?v=113");
   await script("js/pi-checkout.js?v=130");
-  await script("js/game.js?v=130");
+  await script("js/game.js?v=134");
   await script("js/first-run-guide.js?v=3");
  }catch(e){lock();return;}
  loaded=true;shell.hidden=false;shell.inert=false;gate.hidden=true;
@@ -117,6 +119,7 @@ async function requestLogin(){
  finally{inProgress=false;action.disabled=false;}
 }
 window.addEventListener("shelterlegalaccepted",()=>void loadGame());
+window.addEventListener("shelterassetsready",()=>void loadGame());
 action.addEventListener("click",()=>void requestLogin());
 // Never silently keep playing through an invalidated or switched Pi session.
 let checking=false;

@@ -6,7 +6,11 @@ export default {async fetch(req,env){
  if(!url.pathname.startsWith('/api/')){
   if(req.method!=='GET'&&req.method!=='HEAD')return json(405,{error:'method'});
   const target=url.pathname==='/'?new URL('/index.html',url):url;
-  return env.ASSETS.fetch(new Request(target,req));
+  const response=await env.ASSETS.fetch(new Request(target,req));
+  if(response.status!==200||!target.pathname.startsWith('/assets/')||!/\.(?:webp|png|jpe?g|svg|wav|mp3)$/i.test(target.pathname))return response;
+  const headers=new Headers(response.headers);
+  headers.set('Cache-Control','public, max-age=3600');
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
  if(!allowed(url.pathname))return json(404,{error:'not_found'});
  if(req.headers.has('Origin')&&req.headers.get('Origin')!==url.origin)return json(403,{error:'origin'});
