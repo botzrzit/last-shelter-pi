@@ -28,8 +28,20 @@ export default {async fetch(req,env){
  }
  headers.set('X-LS-Proxy',env.PI_PROXY_SECRET);
  try{
-  const response=await fetch(new URL(url.pathname+url.search,backend),{method:req.method,body:req.body,headers,duplex:'half',
-   redirect:'error',signal:AbortSignal.timeout(26000)});
+  const upstream=new URL(url.pathname+url.search,backend).href;
+  const init={method:req.method,headers,redirect:'manual'};
+  if(req.method!=='GET'&&req.method!=='HEAD'&&req.body) init.body=req.body;
+  if(typeof AbortSignal.timeout==='function') init.signal=AbortSignal.timeout(10500);
+  const response=await fetch(upstream,init);
+  if(response.status>=300&&response.status<400){
+   console.warn('pi_proxy_upstream_redirect',response.status);
+   return json(503,{error:'backend_unavailable'});
+  }
   return response;
- }catch{return json(503,{error:'backend_unavailable'});}
+ }catch(e){
+  const details=String(e?.message??'');
+  const reason=/dns|resolve/i.test(details)?'dns':/tls|certificate/i.test(details)?'tls':/redirect/i.test(details)?'redirect':/body|stream|duplex/i.test(details)?'body':/connect|network/i.test(details)?'connection':/timeout|abort/i.test(details)?'timeout':'unknown';
+  console.warn('pi_proxy_failed',reason);
+  return json(503,{error:'backend_unavailable'});
+ }
 }};
