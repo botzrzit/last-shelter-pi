@@ -1,0 +1,10 @@
+#piLoginGate[hidden],#app[hidden]{display:none!important}
+.pi-login-gate{min-height:100dvh;display:grid;place-items:center;padding:clamp(1rem,6vw,3rem);background:radial-gradient(ellipse at 50% 15%,#4a3153 0,#23213b 36%,#101521 81%);color:#f4e9d5;text-align:start}
+.pi-login-card{width:min(100%,30rem);border:1px solid #bd965f;border-radius:1rem;background:#171b28;padding:clamp(1.25rem,5vw,2rem);box-shadow:0 18px 75px #060715c2}
+.pi-login-mark{display:grid;place-items:center;width:3rem;height:3rem;border:1px solid #deb47d;border-radius:.9rem;background:#382746;color:#ffd676;font:bold 2rem/1 serif}
+.pi-login-card h1{font-size:clamp(1.45rem,5vw,2.15rem);line-height:1.2;margin-block:1rem .5rem}
+.pi-login-card p{color:#ddd6d0;line-height:1.6}
+.pi-login-card button{min-height:46px;width:100%;margin:0}
+.pi-login-card button:disabled{opacity:.62}
+.pi-login-card a{color:#edd0ac}
+.pi-login-card noscript{display:block;margin-top:.6rem}

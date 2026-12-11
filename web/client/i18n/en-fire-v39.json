@@ -1,0 +1,15 @@
+{
+  "اختبار فريمات الإطلاق": "Firing Animation Preview",
+  "اختر الشخصية والسلاح والاتجاه. هذا اختبار رسوم فقط، ولا يغيّر العتاد أو حفظ الملجأ.": "Choose an actor, weapon, and direction. This is an animation preview only. It does not change your gear or save.",
+  "السلاح": "Weapon",
+  "الاتجاه": "Facing",
+  "تكرار": "Loop",
+  "العودة إلى اللعبة": "Back to Game",
+  "معاينة حركة الشخصية": "Character animation preview",
+  "جارٍ تحميل الفريمات…": "Loading sprites…",
+  "تعذّر تحميل هذه الحركة.": "Could not load this animation.",
+  "يمين": "Right",
+  "يسار": "Left",
+  "أعلى": "Up",
+  "أسفل": "Down"
+}

@@ -1,0 +1,24 @@
+/* The eye stays in the same top bar, including in the landscape fallback on phones. */
+#playHudToggle{
+ display:grid;place-items:center;box-sizing:border-box;
+ min-inline-size:38px;min-block-size:36px;margin:0;padding:5px 7px;
+ color:#f3dda9;touch-action:manipulation;
+}
+#playHudToggle > svg{width:21px;height:21px;pointer-events:none}
+#playHudToggle .play-hud-eye-open,#playHudToggle[aria-pressed="true"] .play-hud-eye-off{display:none}
+#playHudToggle[aria-pressed="true"] .play-hud-eye-open{display:block}
+#playHudToggle:focus-visible{outline:2px solid #f2cf7a;outline-offset:2px}
+@media (pointer:coarse){
+ #playHudToggle{min-inline-size:44px;min-block-size:44px}
+}
+/* Use display, not transparency: hidden buttons must not receive taps or keyboard focus. */
+body.game-active #gameScreen.play-hud-hidden > .game-head{justify-content:flex-end}
+body.game-active #gameScreen.play-hud-hidden > .game-head > :not(.game-head-actions),
+body.game-active #gameScreen.play-hud-hidden .game-head-actions > :not(#playHudToggle),
+body.game-active #gameScreen.play-hud-hidden > .game-footer,
+body.game-active #gameScreen.play-hud-hidden > .shelter-shortcuts,
+body.game-active #gameScreen.play-hud-hidden :is(#worldGoal,#labTools,.action-pad){
+ display:none!important;
+}
+body.game-active #gameScreen.play-hud-hidden #playHudToggle{background:#23291ce0;border-color:#aa9765}
+body.photo-studio-active #playHudToggle{display:none!important}

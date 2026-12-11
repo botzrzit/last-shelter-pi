@@ -1,0 +1,51 @@
+/* Keep names and notifications clear of the arena center, joystick and right-hand shortcuts. */
+#worldReadouts,.notice-rail{
+ box-sizing:border-box;display:grid;justify-items:start;align-content:start;gap:4px;
+ text-align:start;pointer-events:none;direction:ltr;
+ --readout-left:max(12px,env(safe-area-inset-left));
+ --readout-top:max(65px,calc(env(safe-area-inset-top) + 62px));
+ --notice-top:max(137px,calc(env(safe-area-inset-top) + 134px));
+ --notice-width:min(30vw,276px);
+}
+#worldReadouts{
+ position:absolute;top:var(--readout-top);left:var(--readout-left);width:var(--notice-width);z-index:3;
+}
+#worldReadouts #tutorial,#worldReadouts #worldMission{
+ position:static;transform:none;min-width:0;max-width:100%;width:max-content;
+ margin:0;padding:4px 7px;font-size:11px;line-height:1.25;
+ color:#f8e9cb;background:#28241add;border:1px solid #a5895d;border-radius:5px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#worldReadouts #tutorial{
+ display:-webkit-box;white-space:normal;overflow-wrap:anywhere;
+ -webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+.notice-rail{
+ position:fixed;top:var(--notice-top);left:var(--readout-left);width:var(--notice-width);z-index:9;
+}
+body:not(.game-active) .notice-rail{--notice-top:max(54px,calc(env(safe-area-inset-top) + 50px));z-index:11}
+.notice-rail .game-notice,.notice-rail.show:not(:has(.game-notice)){
+ width:max-content;min-width:0;max-width:100%;margin:0;padding:5px 8px;
+ color:#fff2d4;background:#2b251bf5;border:1px solid #bc9a62;border-radius:6px;
+ box-shadow:0 2px 6px #100e0a9c;font-size:12px;line-height:1.3;
+ text-align:start;overflow-wrap:anywhere;text-wrap:pretty;pointer-events:none;
+}
+.notice-rail .game-notice-urgent{background:#49291ff5;border-color:#f4b979;color:#fff1dc}
+body.photo-studio-active #worldReadouts,
+body.game-active #gameScreen.play-hud-hidden #worldReadouts{display:none}
+@media (orientation:landscape) and (max-height: 340px),(orientation:portrait) and (max-width: 340px){
+ #worldReadouts #tutorial,#worldReadouts #worldMission,.notice-rail .game-notice{font-size:11px;line-height:1.25}
+}
+@media (orientation:portrait){
+ #worldReadouts,.notice-rail{
+  /* The game rotates 90 degrees, so physical right is logical top. */
+  --readout-left:max(12px,env(safe-area-inset-top));
+  --readout-top:max(65px,calc(env(safe-area-inset-right) + 62px));
+  --notice-top:max(137px,calc(env(safe-area-inset-right) + 134px));
+  --notice-width:min(30dvh,276px);
+ }
+ .notice-rail{
+  top:var(--readout-left);left:calc(100vw - var(--notice-top));transform:rotate(90deg);transform-origin:top left;
+ }
+ body:not(.game-active) .notice-rail{--notice-top:max(54px,calc(env(safe-area-inset-right) + 50px))}
+}

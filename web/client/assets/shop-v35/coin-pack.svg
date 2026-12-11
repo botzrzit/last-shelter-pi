@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="176" viewBox="0 0 224 176">
+ <defs>
+  <radialGradient id="back" cx=".5" cy=".38" r=".78"><stop stop-color="#54503a"/><stop offset="1" stop-color="#262420"/></radialGradient>
+  <linearGradient id="rim" x2=".8" y2="1"><stop stop-color="#f1d288"/><stop offset=".42" stop-color="#c79b51"/><stop offset="1" stop-color="#785134"/></linearGradient>
+  <linearGradient id="face" x2=".2" y2="1"><stop stop-color="#e2b365"/><stop offset=".56" stop-color="#b18344"/><stop offset="1" stop-color="#8a5f31"/></linearGradient>
+  <linearGradient id="wood" x2=".18" y2="1"><stop stop-color="#6c5942"/><stop offset="1" stop-color="#382f28"/></linearGradient>
+  <pattern id="grain" width="25" height="14" patternUnits="userSpaceOnUse"><path d="M0 12l13-2m5-8 6-.5M2 5l8-.9" stroke="#f3e3bf" opacity=".08" stroke-width=".8"/></pattern>
+  <g id="coin">
+   <path d="M-18 0v5c0 6 36 6 36 0V0" fill="#74502f" stroke="#422b1e" stroke-width=".9"/>
+   <path d="M-13 5v2m4-1v2m4-1v2m5-2v2m5-2v2m5-3v2m4-3v2" stroke="#ae8044" stroke-width="1"/>
+   <ellipse rx="18" ry="9" fill="url(#rim)" stroke="#654129" stroke-width=".9"/>
+   <ellipse rx="14.5" ry="6.8" fill="url(#face)" stroke="#8a6237" stroke-width="1"/>
+   <path d="M-7 1V-3h3v1h2v-2h4v2h2v-1h3v4l-3 2h-8z" fill="#65452c" opacity=".8"/>
+   <path d="M-14-2.2a15.8 7.7 0 0 1 13-5.2" fill="none" stroke="#ffdfa0" stroke-width="1" opacity=".74"/>
+  </g>
+ </defs>
+ <path fill="url(#back)" d="M0 0h224v176H0z"/>
+ <path fill="#312c24" d="M0 145 44 119l130-7 50 17v47H0z"/>
+ <path fill="url(#grain)" d="M0 0h224v176H0z"/>
+ <ellipse cx="111" cy="143" rx="89" ry="18" fill="#141512" opacity=".45"/>
+ <path d="m48 105 13-42 55-15 50 23 8 38-56 23-58-15z" fill="#23231c" opacity=".66"/>
+ <path d="m49 95 70-19 56 23-11 32-44 20-67-23z" fill="url(#wood)" stroke="#2b251d" stroke-width="3" stroke-linejoin="round"/>
+ <path d="m49 95 71 27 55-23m-55 23v28m-65-32 59 23m12-3 39-17" stroke="#a18957" stroke-width="2" fill="none" opacity=".55"/>
+ <path d="m56 100 11 4v28l-9-4m90-18v27l9-4v-28" fill="#534837" stroke="#a49263" stroke-width=".9"/>
+ <path d="M88 109v11l13 5v-12z" fill="#b28f58" stroke="#3e331f" stroke-width="2"/>
+ <use href="#coin" transform="translate(82 93) rotate(-6)"/>
+ <use href="#coin" transform="translate(76 87) rotate(3)"/>
+ <use href="#coin" transform="translate(78 81) rotate(-6)"/>
+ <use href="#coin" transform="translate(82 75) rotate(7)"/>
+ <use href="#coin" transform="translate(124 103) rotate(-6)"/>
+ <use href="#coin" transform="translate(122 97) rotate(3)"/>
+ <use href="#coin" transform="translate(123 91) rotate(-6)"/>
+ <use href="#coin" transform="translate(121 85) rotate(7)"/>
+ <use href="#coin" transform="translate(122 79) rotate(-3)"/>
+ <use href="#coin" transform="translate(147 91) rotate(11)"/>
+ <use href="#coin" transform="translate(148 85) rotate(10)"/>
+ <use href="#coin" transform="translate(146 79) rotate(8)"/>
+ <use href="#coin" transform="translate(149 73) rotate(9)"/>
+ <use href="#coin" transform="translate(149 67) rotate(6)"/>
+ <use href="#coin" transform="translate(149 61) rotate(6)"/>
+ <use href="#coin" transform="translate(103 102) rotate(16) scale(.85)"/>
+ <use href="#coin" transform="translate(159 144) rotate(10) scale(.82)"/>
+ <use href="#coin" transform="translate(180 140) rotate(-15) scale(.75)"/>
+ <use href="#coin" transform="translate(62 146) rotate(-9) scale(.8)"/>
+ <use href="#coin" transform="translate(43 135) rotate(7) scale(.75)"/>
+ <g fill="#bee0b4" opacity=".28"><path d="m66 49 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><path d="m168 50 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g>
+</svg>

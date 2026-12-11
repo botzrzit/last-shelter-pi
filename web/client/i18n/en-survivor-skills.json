@@ -1,0 +1,21 @@
+{
+ "مهارات الناجي":"Survivor Skills",
+ "نقطة مهارة لكل مستوى جديد للشخصية. لا تُشترى النقاط بالعملات.":"Earn a skill point with each new character level. Points can't be bought with coins.",
+ "من القتال وجمع الموارد والعمل. تكسب نقطة مهارة مع كل مستوى جديد، والصحة لا تتجاوز 200.":"Earn XP from combat, gathering, and work. Each new level grants a skill point, and health is capped at 200.",
+ "نقاط متاحة":"points available",
+ "يزيد الحد الأقصى للصحة 10 نقاط لكل رتبة، حتى 200.":"Increases maximum health by 10 per rank, capped at 200.",
+ "سرعة الحركة":"Movement Speed",
+ "يزيد سرعة المشي والجري 2.5٪ لكل رتبة.":"Increases walking and running speed by 2.5% per rank.",
+ "سرعة جمع الموارد":"Gathering Speed",
+ "يُقلّل وقت قطع الأشجار واستخراج الحجر 5٪ لكل رتبة.":"Reduces chopping and mining time by 5% per rank.",
+ "قدرة الحمل":"Carry Capacity",
+ "يزيد سعة جراب المواد الإضافية من الصناديق. تُفرّغ مواده عند العودة للملجأ.":"Expands the pouch for extra cache materials. The pouch unloads when you return to the shelter.",
+ "التحمّل":"Endurance",
+ "يعطي دفعة جري مؤقتة تصل إلى 8٪. تستعيدها بالمشي أو الوقوف.":"Grants a temporary sprint boost of up to 8%. Walk or stop to recharge.",
+ "دفعة الجري":"Sprint Boost",
+ "مواد إضافية في جراب الحمل":"Extra materials in the carry pouch",
+ "أُضيفت مواد جراب الحمل إلى مخزن الملجأ":"Carry pouch materials delivered to the shelter",
+ "الحد الأقصى":"Maxed"
+,
+ "جراب الحمل":"Carry pouch"
+}

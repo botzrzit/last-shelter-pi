@@ -1,0 +1,22 @@
+{
+  "سجّل بحساب Pi داخل Pi Browser للدخول وحفظ تقدّمك تلقائيًا.": "Sign in with Pi in Pi Browser to play and save your progress automatically.",
+  "جارٍ فتح تسجيل الدخول إلى Pi…": "Opening Pi sign-in…",
+  "تابع بحساب Pi": "Continue with Pi",
+  "تسجيل الدخول واللعب يتطلّبان JavaScript.": "Sign-in and gameplay require JavaScript.",
+  "وافق على تسجيل الدخول داخل Pi Browser. لا نطلب محفظتك أو أذونات الدفع.": "Approve the sign-in in Pi Browser. We do not ask for wallet or payment permissions.",
+  "افتح رابط اللعبة داخل Pi Browser. ثم جرّب تسجيل الدخول مجددًا.": "Open the game link in Pi Browser, then try signing in again.",
+  "لم يكتمل تسجيل الدخول. اضغط «تابع بحساب Pi» للمحاولة مجددًا.": "Sign-in did not complete. Select Continue with Pi to try again.",
+  "هذه النسخة لم تُربط بعد بعنوان تطبيق Pi المسجّل. اللعب غير متاح هنا حتى يكتمل الربط.": "This build is not linked to the registered Pi app address yet. Gameplay stays locked until it is linked.",
+  "تم التحقق من حساب Pi. جارٍ التحقّق من حفظك…": "Your Pi sign-in is verified. Checking for saved progress…",
+  "تم التحقق من حساب Pi. اقرأ الشروط وإشعار الخصوصية قبل اللعب.": "Your Pi sign-in is verified. Read the terms and privacy notice before playing.",
+  "انتهت جلسة Pi. أعد تحميل الصفحة لتسجيل الدخول مجددًا.": "Your Pi session has ended. Reload this page to sign in again.",
+  "وافق على تسجيل الدخول داخل Pi Browser. إذن الشراء يُطلب فقط عند اختيار حزمة.": "Approve sign-in in Pi Browser. Payment permission is requested only when you choose a pack.",
+  "تظهر موافقة Pi Wallet عند اختيار الشراء. لا تُخصم أي Pi عند تسجيل الدخول.": "Pi Wallet asks for approval when you choose to buy. Signing in does not charge Pi.",
+  "تابع في Pi Wallet. لن تُضاف الحزمة قبل تأكيد المعاملة.": "Continue in Pi Wallet. Your pack is delivered only after the payment is verified.",
+  "جارٍ انتظار Pi Wallet…": "Waiting for Pi Wallet…",
+  "تأكد الدفع. أُرسلت الحزمة إلى حفظ حساب Pi.": "Payment verified. The pack was added to your Pi account save.",
+  "تمت معالجة الدفعة السابقة. لم تبدأ عملية شراء جديدة.": "The previous payment was recovered. A new purchase was not started.",
+  "قد تكون الدفعة قيد التأكيد. لا تدفع مرة أخرى؛ افتح المتجر للتحقق.": "Your payment may be pending. Do not pay again; reopen the shop to check.",
+  "أُلغي الشراء.": "Purchase cancelled.",
+  "تعذّر البدء بالدفع. تحقّق من Pi Browser وحاول لاحقًا.": "Checkout could not start. Check Pi Browser and try again later."
+}

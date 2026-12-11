@@ -1,0 +1,41 @@
+.cloud-save-open{padding:.25rem .45rem;white-space:nowrap}
+.cloud-save-open span{display:block;max-width:8rem;text-overflow:ellipsis;overflow:hidden}
+.cloud-save-dialog{max-width:min(29rem,calc(100vw - 1.5rem));width:100%;max-height:90dvh;overflow:auto;background:#172034;color:#f6f1dd;border:1px solid #5d6e85;border-radius:.85rem;padding:1.2rem}
+.cloud-save-dialog::backdrop{background:#060910cf}
+.cloud-save-dialog h2{font-size:1.25rem;margin:.1rem 0 .6rem}
+.cloud-save-dialog p{font-size:1rem;line-height:1.5}
+.cloud-save-dialog input{width:100%;font-size:1rem;border:1px solid #738298;background:#101828;color:#fff;border-radius:.4rem;margin:.4rem 0;padding:.55rem}
+.cloud-save-dialog button{padding:.5rem .7rem;background:#25354e;border:1px solid #738298;border-radius:.45rem}
+.cloud-save-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
+.cloud-save-dialog [hidden]{display:none!important}
+
+.cloud-save-open{display:inline-flex;align-items:center;gap:.4rem}
+.cloud-save-open .ui-glyph{width:1.15rem;height:1.15rem;flex:none}
+.cloud-name-form{margin:.8rem 0;border-bottom:1px solid #586781;padding-bottom:.65rem}
+.cloud-name-form>div{display:flex;align-items:center;gap:.5rem}
+.cloud-name-form input{min-width:0}
+.cloud-name-form button{flex:none}
+.cloud-name-form small,.first-run-guide small{color:#efd294}
+.first-run-guide{box-sizing:border-box;width:min(32rem,calc(100vw - 1.2rem));max-height:calc(100dvh - 1.2rem);overflow:auto;padding:0;background:#28251e;color:#f4e8ca;border:1px solid #a18b63;border-radius:.9rem;box-shadow:0 20px 80px #000a}
+.first-run-guide::backdrop{background:#10120dcc}
+.first-run-guide header,.first-run-guide footer{display:flex;align-items:center;gap:.5rem;padding:.65rem .9rem;background:#3a3123}
+.first-run-guide header{justify-content:space-between;border-bottom:1px solid #806e50;color:#ffd98f}
+.first-run-guide header bdi{font-size:.85rem}
+.first-run-guide footer{flex-wrap:wrap;border-top:1px solid #806e50}
+.first-run-guide footer button{min-height:42px;padding:.4rem .75rem;margin:0}
+.first-run-guide footer #guideNext{margin-inline-start:auto}
+.first-run-guide .guide-body{padding:.75rem .9rem}
+.first-run-guide h2{font-size:1.18rem;margin:0 0 .65rem;color:#ffdf9c}
+.first-run-guide ul{list-style:none;display:grid;gap:.4rem;padding:0;margin:0}
+.first-run-guide li{display:grid;grid-template-columns:2.25rem 1fr;align-items:center;gap:.55rem;padding:.45rem .5rem;border:1px solid #6c5d43;border-radius:.55rem;background:#333023}
+.first-run-guide li b{color:#ffe4b1}
+.first-run-guide p{font-size:.875rem;line-height:1.5;margin:.18rem 0}
+.first-run-guide .guide-icon{width:2rem;height:2rem;object-fit:contain}
+.first-run-guide label{display:block;margin:.75rem 0 .25rem}
+.first-run-guide input{width:100%;box-sizing:border-box;background:#181914;color:#fff4d4;padding:.55rem;border:1px solid #958261;border-radius:.35rem;font:inherit}
+.first-run-guide [hidden]{display:none!important}
+@media (max-height:480px){.first-run-guide .guide-body,.first-run-guide footer,.first-run-guide header{padding-block:.45rem}.first-run-guide li{padding-block:.25rem}}
+.cloud-save-dialog .cloud-account-primary{display:block;width:100%;background:#b3d477;color:#142014;border-color:#cee59f;font-weight:800;min-height:42px;text-align:center}
+.cloud-save-dialog .cloud-account-primary:disabled{opacity:.55}
+.cloud-save-dialog details{margin-top:.7rem}
+.cloud-save-dialog summary{cursor:pointer;min-height:34px;line-height:1.45;color:#dbe6f2;padding:.28rem 0}
