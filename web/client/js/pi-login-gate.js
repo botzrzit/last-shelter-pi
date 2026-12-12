@@ -2,7 +2,10 @@
 "use strict";
 const $=id=>document.getElementById(id),gate=$("piLoginGate");
 if(!gate)return;
-const action=$("piLoginContinue"),out=$("piLoginStatus"),shell=$("app");
+const action=$("piLoginContinue"),out=$("piLoginStatus"),shell=$("app"),alternate=$("piLoginFirstRetry");
+const loginFirstKey="last-shelter-pi-login-first";
+function loginFirst(){try{return sessionStorage.getItem(loginFirstKey)==="1";}catch{return false;}}
+const holdFiles=loginFirst();
 const root="/api/shelter-save/pi",sdkSource="https://sdk.minepi.com/pi-sdk.js";
 const accountFormat=/^pi_[a-f0-9]{48,64}$/;
 let active=null,inProgress=false,sdkLoad=null,config=null,readyPi=null,started=false,loaded=false,loading=false;
@@ -19,13 +22,30 @@ const messages={
  piTimeout:"Pi Browser didn’t reply in time. Return to the game and try again. (PI-02)",
  piRejected:"Pi Browser couldn’t authorize this game. Tap Continue with Pi to try again. (PI-03)",
  piNoToken:"Pi Browser replied without a sign-in token. Tap Continue with Pi to try again. (PI-04)",
+ piBridge:"PiNet did not offer this sign-in method in the current view. (PI-05)",
+ piConsentService:"Pi Browser could not check or save sign-in consent. (PI-06)",
+ piIdentityService:"Pi Browser could not confirm your Pi identity. (PI-07)",
  unavailable:"Pi sign-in is unavailable at this address.",
  loadingAssets:"Signed in. The shelter will open when the game files are ready.",
  loadingWorld:"Signed in. Checking your saved progress…",
  legal:"Review the terms and privacy notice before playing.",
  restarting:"Your Pi session ended. Refresh to sign in again."
 };
-function status(key){out.textContent=messages[key]||messages.consent}
+function status(key){
+ out.textContent=messages[key]||messages.consent;
+ if(alternate){
+  alternate.hidden=!(holdFiles&&key==="ready")&&!["piTimeout","piRejected","piNoToken","piBridge","piConsentService","piIdentityService"].includes(key);
+  alternate.textContent=holdFiles?"Resume normal loading":"Try sign-in before loading files";
+ }
+}
+alternate?.addEventListener("click",()=>{
+ if(inProgress||started)return;
+ try{
+  if(holdFiles)sessionStorage.removeItem(loginFirstKey);
+  else sessionStorage.setItem(loginFirstKey,"1");
+  location.reload();
+ }catch{out.textContent="This browser could not switch the loading test."; }
+});
 function deadline(promise,ms){
  return new Promise((resolve,reject)=>{
   const t=setTimeout(()=>reject(Object.assign(Error("timeout"),{shelterDeadline:true})),ms);
@@ -61,6 +81,10 @@ async function openGame(account){
  if(started)return;
  if(account?.authenticated!==true||!accountFormat.test(account.accountRef))throw Error("identity");
  started=true;active=Object.freeze({accountRef:account.accountRef,username:account.username});
+ if(holdFiles){
+  try{sessionStorage.removeItem(loginFirstKey);}catch{}
+  void window.LastShelterAssetLoader?.start();
+ }
  if(window.LastShelterLegal&&!window.LastShelterLegal.mount()){
   status("legal");return;
  }
@@ -128,6 +152,9 @@ async function requestLogin(){
   const reason=(code+" "+name+" "+msg).slice(0,512);
   if(error?.shelterDeadline===true||/timeout|timed.out|time.limit/i.test(reason)){status("piTimeout");return;}
   if(/cancel|reject.*permission|permission.*denied|user.*denied|consent.*denied/i.test(reason)){status("piDenied");return;}
+  if(/method unsupported in pinet|pinet_unsupported/i.test(reason)){status("piBridge");return;}
+  if(/consent_(?:check|record)_failed|failed to (?:check previous consent scopes|record user consent)/i.test(reason)){status("piConsentService");return;}
+  if(/^authentication failed\.?$/i.test(msg.trim())){status("piIdentityService");return;}
   status("piRejected");
  }
  finally{inProgress=false;action.disabled=false;}

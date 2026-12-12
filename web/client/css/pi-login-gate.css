@@ -15,3 +15,5 @@
 .pi-asset-loading progress::-webkit-progress-bar{background:#363044;border-radius:1rem}
 .pi-asset-loading progress::-webkit-progress-value{background:#ecc67f;border-radius:1rem}
 .pi-asset-loading button[hidden]{display:none}
+
+#piLoginFirstRetry[hidden]{display:none!important}

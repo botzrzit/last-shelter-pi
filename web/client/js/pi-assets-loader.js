@@ -63,5 +63,8 @@ function start(){
 }
 window.LastShelterAssetLoader=Object.freeze({start,get ready(){return done;},image:path=>retained.get(path)});
 retry.addEventListener("click",()=>void start());
-void start();
+let holdFiles=false;
+try{holdFiles=sessionStorage.getItem("last-shelter-pi-login-first")==="1";}catch{}
+if(holdFiles){report("loading");message.textContent="Files will load after Pi sign-in.";}
+else void start();
 })();
