@@ -2947,7 +2947,9 @@ function tickBullets(g,dt){
   if(b.tool==="bow"&&(b.dead||b.life<=0)){
    markArrow(g,b,target,hit,region,head);
    const dist=Math.hypot(b.x-g.player.x,b.y-g.player.y);
-   if(dist<255)playSfx(target||hit?"arrow_hit":"eventArrowLand",{gain:.60*(1-dist/255),pan:Math.max(-.85,Math.min(.85,(b.x-g.player.x)/140))});
+   // Ground strikes remain faintly audible at the default bow's full range.
+   const audible=target||hit?255:330;
+   if(dist<audible)playSfx(target||hit?"arrow_hit":"eventArrowLand",{gain:.60*(1-dist/audible),pan:Math.max(-.85,Math.min(.85,(b.x-g.player.x)/140))});
   }else if(hit&&b.dead&&b.tool!=="tower-stone"){
    const dx=b.x-g.player.x,dist=Math.hypot(dx,b.y-g.player.y);
    if(dist<220)playSfx("eventProjectileBlock",{gain:.62*(1-dist/220),pan:Math.max(-.85,Math.min(.85,dx/140))});
