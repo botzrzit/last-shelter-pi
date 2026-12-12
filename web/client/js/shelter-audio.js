@@ -8,6 +8,8 @@ const VOICE_BANK="assets/audio/shelter-zombie-voices-v119.wav";
 const ZOMBIE_STATE_BANK="assets/audio/shelter-zombie-states-v29.wav";
 const COMBAT_BANK="assets/audio/shelter-zombie-combat-v144.mp3";
 const combatCues=new Map(Object.entries({"zombieAttack":[[0.0,0.67717],[0.83717,0.7095],[1.70667,0.78163],[2.64829,0.59],[3.39829,0.65367]],"zombiePlayerImpact":[[4.21196,0.27],[4.64196,0.27],[5.07196,0.27],[5.50196,0.27]],"zombieWallImpact":[[5.93196,0.351],[6.44296,0.351],[6.95396,0.351]],"zombieClawSwish":[[7.46496,0.23],[7.85496,0.23],[8.24496,0.23]]}));
+const EVENTS_BANK="assets/audio/shelter-world-events-v145.mp3";
+const eventCues=new Map(Object.entries({"eventFinishGun":[[0.0,0.34],[0.46,0.34]],"eventFinishAxe":[[0.92,0.242],[1.282,0.242]],"eventFinishBow":[[1.644,0.24],[2.004,0.24]],"eventBowDraw":[[2.364,0.314958],[2.798958,0.314958]],"eventArrowLand":[[3.233917,0.247],[3.600917,0.247]],"eventEquip":[[3.967917,0.205],[4.292917,0.205]],"eventEmpty":[[4.617917,0.182]],"eventAxeSwish":[[4.919917,0.26]],"eventProjectileBlock":[[5.299917,0.2]],"eventRank":[[5.619917,0.78]],"eventLeader":[[6.519917,1.1]],"eventVictory":[[7.739917,0.78]],"eventDefeat":[[8.639917,0.66]],"eventDiscovery":[[9.419917,0.66]],"eventWaypoint":[[10.199917,0.285]],"eventMissionStart":[[10.604917,0.426]],"eventLoot":[[11.150917,0.39]],"eventCraft":[[11.660917,0.36]],"eventFuel":[[12.140917,0.52]],"eventCargo":[[12.780917,0.315]],"eventRecruit":[[13.215917,0.66]],"eventScout":[[13.995917,0.41]],"eventEat":[[14.525917,0.34]],"eventDamage":[[14.985917,0.238958]],"eventWallDown":[[15.344875,0.59]],"eventTower":[[16.054875,0.4]]}));
 const FIELD_BANK="assets/audio/shelter-field-foley-v118.wav";
 // CC0 actors, dry and level-matched. No synthetic voice fallback.
 const voiceCues=new Map([
@@ -32,7 +34,8 @@ const zombieStateFallback=new Map([["zombieStep","step"],["zombieHit","attack"],
 const zombieGroups=new Map([
  ["zombieStep",["step",1]],["zombieGrowl",["voice",1]],["zombieMoan",["voice",1]],["zombieAlert",["voice",2]],["zombieAttack",["voice",3]],
  ["zombieHit",["body",1]],["zombieCollapse",["body",2]],
- ["zombiePlayerImpact",["impact",3]],["zombieWallImpact",["impact",1]],["zombieClawSwish",["impact",2]]
+ ["zombiePlayerImpact",["impact",3]],["zombieWallImpact",["impact",1]],["zombieClawSwish",["impact",2]],
+ ["eventFinishGun",["finish",1]],["eventFinishAxe",["finish",1]],["eventFinishBow",["finish",1]]
 ]);
 const motionCues=new Map(Object.entries({"step":[[0.0,0.1159637],[0.1279819,0.1159637],[0.2559637,0.1159637]],"uiClick":[[0.3839456,0.0679819],[0.4639456,0.0679819]]}));
 const fallCues=new Map(Object.entries({"treeFallStart":[[0.0,1.28],[1.2980045,1.28]],"treeLand":[[2.5960091,0.5699773],[3.1839909,0.5699773]]}));
@@ -49,7 +52,7 @@ const mix=new Map(Object.entries({
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const valid=(n,fallback)=>typeof n==="number"&&Number.isFinite(n)?n:fallback;
 let context=null,master=null,decoded=null,loading=null,fallDecoded=null,loadingFall=null,motionDecoded=null,loadingMotion=null,motionUnavailable=false,voiceDecoded=null,loadingVoice=null,muted=false,volume=.72;
-let combatDecoded=null,loadingCombat=null;
+let combatDecoded=null,loadingCombat=null,eventsDecoded=null,loadingEvents=null;
 let zombieStateDecoded=null,loadingZombieState=null,zombieStateUnavailable=false,fieldDecoded=null,loadingField=null;
 const channels=new Set(),recent=new Map(),sequence=new Map(),zombieVoices=new Map();
 const groupLevels={sfx:1,voices:1};
@@ -79,21 +82,22 @@ function decode(c,bytes){
   catch(e){no(e)}
  });
 }
-const sampleBuffer=name=>combatDecoded&&combatCues.has(name)?combatDecoded:voiceCues.has(name)?voiceDecoded:combatCues.has(name)?null:fieldCues.has(name)?
+for(const [key,tune] of Object.entries({"eventFinishGun":[0.59,0.24],"eventFinishAxe":[0.6,0.25],"eventFinishBow":[0.52,0.24],"eventBowDraw":[0.36,0.27],"eventArrowLand":[0.44,0.27],"eventEquip":[0.47,0.19],"eventEmpty":[0.49,0.34],"eventAxeSwish":[0.43,0.35],"eventProjectileBlock":[0.41,0.28],"eventRank":[0.48,1.35],"eventLeader":[0.54,2.5],"eventVictory":[0.51,1.3],"eventDefeat":[0.53,1.7],"eventDiscovery":[0.46,1.0],"eventWaypoint":[0.35,0.28],"eventMissionStart":[0.43,0.72],"eventLoot":[0.53,0.42],"eventCraft":[0.48,0.37],"eventFuel":[0.5,0.45],"eventCargo":[0.45,0.27],"eventRecruit":[0.48,0.66],"eventScout":[0.44,0.63],"eventEat":[0.4,0.42],"eventDamage":[0.57,0.34],"eventWallDown":[0.6,0.55],"eventTower":[0.46,0.42]}))mix.set(key,tune);
+const sampleBuffer=name=>eventCues.has(name)?eventsDecoded:combatDecoded&&combatCues.has(name)?combatDecoded:voiceCues.has(name)?voiceDecoded:combatCues.has(name)?null:fieldCues.has(name)?
  (fieldDecoded??sampleBuffer(fieldFallback.get(name))):
  zombieStateCues.has(name)?
  (zombieStateDecoded??(zombieStateUnavailable?sampleBuffer(zombieStateFallback.get(name)):null)):
  fallCues.has(name)?fallDecoded:
  motionCues.has(name)?(motionDecoded??(name==="step"&&motionUnavailable?decoded:null)):
  decoded;
-const bankLoading=name=>combatCues.has(name)?(loadingCombat??(voiceCues.has(name)?loadingVoice:null)):voiceCues.has(name)?loadingVoice:fieldCues.has(name)?
+const bankLoading=name=>eventCues.has(name)?loadingEvents:combatCues.has(name)?(loadingCombat??(voiceCues.has(name)?loadingVoice:null)):voiceCues.has(name)?loadingVoice:fieldCues.has(name)?
  (loadingField??bankLoading(fieldFallback.get(name))):
  zombieStateCues.has(name)?
  (loadingZombieState??(zombieStateUnavailable?bankLoading(zombieStateFallback.get(name)):null)):
  fallCues.has(name)?loadingFall:
  motionCues.has(name)?(loadingMotion??(name==="step"&&motionUnavailable?loading:null)):
  loading;
-const cueVariants=name=>combatDecoded&&combatCues.has(name)?combatCues.get(name):voiceCues.has(name)?voiceCues.get(name):fieldCues.has(name)?
+const cueVariants=name=>eventCues.has(name)?eventCues.get(name):combatDecoded&&combatCues.has(name)?combatCues.get(name):voiceCues.has(name)?voiceCues.get(name):fieldCues.has(name)?
  (fieldDecoded?fieldCues.get(name):cueVariants(fieldFallback.get(name))):
  zombieStateCues.has(name)?
  (zombieStateDecoded?zombieStateCues.get(name):cueVariants(zombieStateFallback.get(name))):
@@ -109,7 +113,7 @@ function flush(){
  }
 }
 function init(existing){
- if(context?.state==="closed"){combatDecoded=null;loadingCombat=null;context=null;master=null;decoded=null;loading=null;fallDecoded=null;loadingFall=null;motionDecoded=null;loadingMotion=null;motionUnavailable=false;voiceDecoded=null;loadingVoice=null;zombieStateDecoded=null;loadingZombieState=null;zombieStateUnavailable=false;fieldDecoded=null;loadingField=null;recent.clear();sequence.clear();channels.clear();zombieVoices.clear();waiting=[];}
+ if(context?.state==="closed"){eventsDecoded=null;loadingEvents=null;combatDecoded=null;loadingCombat=null;context=null;master=null;decoded=null;loading=null;fallDecoded=null;loadingFall=null;motionDecoded=null;loadingMotion=null;motionUnavailable=false;voiceDecoded=null;loadingVoice=null;zombieStateDecoded=null;loadingZombieState=null;zombieStateUnavailable=false;fieldDecoded=null;loadingField=null;recent.clear();sequence.clear();channels.clear();zombieVoices.clear();waiting=[];}
  if(!context){
   const Factory=window.AudioContext||window.webkitAudioContext;
   if(!existing&&!Factory)return Promise.resolve(false);
@@ -171,6 +175,14 @@ function init(existing){
    .then(file=>decode(c,file))
    .then(buffer=>{if(context!==c)return false;combatDecoded=buffer;flush();return true})
    .catch(()=>{if(context===c){loadingCombat=null;flush()}return false});
+ }
+ if(!loadingEvents){
+  const c=context;
+  loadingEvents=fetch(EVENTS_BANK,{credentials:"same-origin"})
+   .then(r=>{if(!r.ok)throw Error("Shelter event sound bank: "+r.status);return r.arrayBuffer()})
+   .then(file=>decode(c,file))
+   .then(buffer=>{if(context!==c)return false;eventsDecoded=buffer;flush();return true})
+   .catch(()=>{if(context===c){loadingEvents=null;flush();}return false});
  }
  if(!loadingField){
   const c=context;
@@ -243,7 +255,7 @@ function start(name,opts){
 }
 function play(name,options={}){
  const key=aliases.get(name)??name,opts=options??{};
- if((!cues.has(key)&&!motionCues.has(key)&&!voiceCues.has(key)&&!zombieStateCues.has(key)&&!fieldCues.has(key)&&!combatCues.has(key))||muted||!context)return false;
+ if((!cues.has(key)&&!motionCues.has(key)&&!voiceCues.has(key)&&!zombieStateCues.has(key)&&!fieldCues.has(key)&&!combatCues.has(key)&&!eventCues.has(key))||muted||!context)return false;
  if(opts.gain===0)return false;
  if(sampleBuffer(key)&&context.state==="running")return start(key,opts);
  if(!bankLoading(key))return false;

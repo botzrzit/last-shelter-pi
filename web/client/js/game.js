@@ -168,8 +168,8 @@ function gain(p,a){
  save.playerXP+=p;save.accountXP+=a;
  const now=account(),next=character();
  if(game&&next>old)syncSurvivorStats(game);
- if(game&&now>prior){toast("الحساب وصل إلى المستوى "+now+" · راجع الفتح الجديد")}
- else if(game&&next>old)toast("الشخصية وصلت إلى المستوى "+next);
+ if(game&&now>prior){playSfx("eventRank",{gain:.67});toast("الحساب وصل إلى المستوى "+now+" · راجع الفتح الجديد")}
+ else if(game&&next>old){playSfx("eventRank",{gain:.54});toast("الشخصية وصلت إلى المستوى "+next);}
 }
 function energy(){if(!save.energyDay||Date.now()-save.energyDay>=DAY){save.energy=100;save.energyDay=Date.now();persist()}return save.energy}
 function capture(){
@@ -310,7 +310,7 @@ function finishRing(r){
  if(ringFinished(r)||ringCount(r)!==28)return;
  save.finishedRings=[...(save.finishedRings||[]),r];
  retireInnerWalls(game);
- game.supplies=game.supplies.filter(outsideSupply);
+ game.supplies=game.supplies.filter(outsideSupply);playSfx("eventVictory",{gain:.59});
  toast(r===2&&FARM?"اكتمل السور الثالث · فُتحت المساحة الداخلية والحقول":"اكتمل السور الأكبر · أُزيل السور الداخلي وظهرت أماكن بناء جديدة");
  return true;
 }
@@ -422,7 +422,7 @@ function showSurvivorSkills(onBack){
  for(const q of SKILLS.list)$("skill-"+q.id).onclick=()=>{
   if(game&&(!game.paused||game.lab||game.buildTrial))return;
   const trained=SKILLS.train(save.skills,q.id,character(),level("health"));if(!trained)return;
-  save.skills=trained;syncSurvivorStats(game);persist();if(game)refreshHud();
+  save.skills=trained;playSfx("eventRank",{gain:.52});syncSurvivorStats(game);persist();if(game)refreshHud();
   showSurvivorSkills(back);const again=$("skill-"+q.id);(again?.disabled?$("skillsClose"):again)?.focus();
  };
  $("skillsClose").onclick=back||resumeGame;
@@ -1139,7 +1139,7 @@ function toggleTowerAccess(){
   g.towerRide={id:geo.f.id,entry:geo.entry,from:{x:p.x,y:p.y},mode:"up",t:0};
  }
  p.axeSwing=null;p.shotAt=undefined;p.visualGait="idle";
- keys={};resetPad();clearAttack();refreshWeaponHud();refreshTowerHud(g);
+ keys={};resetPad();clearAttack();refreshWeaponHud();refreshTowerHud(g);playSfx("eventTower",{gain:.67});
  return true;
 }
 function occupiedCombatTower(g){
@@ -1207,11 +1207,14 @@ function towerTick(dt){
   missionEvent({type:"tower",facility:id,amount:targets.length});
  }
 }
-function hurtZombie(z,damage,cause="gun"){
+function hurtZombie(z,damage,cause="gun",soundCause=cause){
  if(z.dead)return;
  const g=game,leader=LEADERS?.get(z.type);z.hp-=leader?LEADERS.taken(leader,damage,cause):damage;
  if(z.hp>0){zombieSound("zombieHit",z,.68);return;}
  zombieSound("zombieCollapse",z,.78);
+ const finisher=soundCause==="bow"?"eventFinishBow":soundCause==="axe"?"eventFinishAxe":soundCause==="gun"?"eventFinishGun":null;
+ if(finisher)zombieSound(finisher,z,.85);
+ if(leader)playSfx("eventVictory",{gain:.68});
  z.dead=true;g.kills++;
  if(!g.lab&&!g.buildTrial&&!g.photoStudio&&!arenaSave&&!constructionSave)save.totalKills=readTotalKills(readTotalKills(save.totalKills)+1);
  if(!g.lab){gain(leader?19:7,leader?11:0);earnCoins("kill");missionEvent({type:"kill",amount:1});}
@@ -1517,6 +1520,7 @@ function finishNight(won){
   if(tale?.bonus){save.wood+=tale.bonus.wood;save.scrap+=tale.bonus.scrap;save.med+=tale.bonus.med;}
   gain(18+3*n,48+8*n);
  }else{
+  playSfx("eventDefeat",{gain:.75});
   if(g.driving)parkVehicle(g,true);
   g.player.x=HOME_X;g.player.y=BASE_H/2+64;
   placeOnFreeGround(g.player);
@@ -1627,7 +1631,7 @@ function spawnLeader(g,q){
  const spot=nightSpawnPoint(q.breach>1,q.r+3,true);
  if(!spot)return false;
  const leader=LEADERS.make(q.id,spot.x,spot.y);
- g.zombies.push(leader);g.leaderSpawned=true;
+ g.zombies.push(leader);g.leaderSpawned=true;playSfx("eventLeader",{gain:.7});
  toast(LEADERS.announce(q),{urgent:true});persist();
  return true;
 }
@@ -1737,7 +1741,7 @@ function driveStep(g,dx,dy,pace,dt){
  moveBody(p,dx*step,dy*step);
  const d=Math.hypot(p.x-x,p.y-y);
  if(d>.001){s.heading=Math.atan2(p.y-y,p.x-x);p.dirX=dx;p.dirY=dy;s.x=p.x;s.y=p.y;
-  if(CAR.spend(s,d)<=0){persist();toast("نفد الوقود · انزل وزوّد السيارة بالعلبة");}}
+  if(CAR.spend(s,d)<=0){playSfx("eventEmpty",{gain:.52});persist();toast("نفد الوقود · انزل وزوّد السيارة بالعلبة");}}
 }
 function startDriving(){
  const g=game,s=vehicleEnabled(g)&&vehicleData(),m=vehicleMarker(g),p=g?.player;
@@ -1813,15 +1817,15 @@ function showVehicle(){
  document.querySelectorAll("[data-track-car]").forEach(b=>b.onclick=()=>trackVehicle(b.dataset.trackCar));
  for(const btn of document.querySelectorAll("[data-car-put],[data-car-get]"))btn.onclick=()=>{
   if(!game?.paused||game.driving||!CAR.near(game.player,vehicleMarker(game),60))return;
-  if(CAR.store(s,save,btn.dataset.carPut||btn.dataset.carGet,!!btn.dataset.carPut)){persist();refreshHud();showVehicle();}
+  if(CAR.store(s,save,btn.dataset.carPut||btn.dataset.carGet,!!btn.dataset.carPut)){playSfx("eventCargo",{gain:.68});persist();refreshHud();showVehicle();}
  };
  wire("carFix",()=>{
   if(!vehicleEnabled()||!game.paused||game.phase!=="day"||!CAR.near(game.player,g.carWreck,60)||!CAR.repair(s,save,g.carWreck))return;
   gain(8,12);playSfx("build",{gain:.56});persist();refreshHud();showVehicle();toast("أصلحت السيارة · خزان الوقود ممتلئ");
  });
  wire("carDrive",startDriving);
- wire("carFuel",()=>{if(game?.paused&&!game.driving&&game.phase==="day"&&CAR.near(game.player,g.carDepot,52)&&CAR.takeFuel(s,save.night)){persist();showVehicle();toast("علبة الوقود في حقيبتك");}});
- wire("carFill",()=>{if(game?.paused&&!game.driving&&CAR.near(game.player,vehicleMarker(game),60)&&CAR.fill(s)){persist();showVehicle();toast("تم تزويد السيارة بالوقود");}});
+ wire("carFuel",()=>{if(game?.paused&&!game.driving&&game.phase==="day"&&CAR.near(game.player,g.carDepot,52)&&CAR.takeFuel(s,save.night)){playSfx("eventCargo",{gain:.63});persist();showVehicle();toast("علبة الوقود في حقيبتك");}});
+ wire("carFill",()=>{if(game?.paused&&!game.driving&&CAR.near(game.player,vehicleMarker(game),60)&&CAR.fill(s)){playSfx("eventFuel",{gain:.71});persist();showVehicle();toast("تم تزويد السيارة بالوقود");}});
  wire("carClose",resumeGame);
 }
 function huntData(){return save.hunt??=HUNT.read();}
@@ -1853,8 +1857,8 @@ function strikeDeer(g,z,damage){
  const lang=window.ShelterI18n?.getLanguage?.()??"ar";
  toast(lang==="ar"?"صيد الغزال · +٢ لحم صيد للمطعم":"Deer hunt · +2 meat for the shelter kitchen");persist();
 }
-function hurtTarget(z,damage,cause){
- if(z.kind!=="hunt-bear")return hurtZombie(z,damage,cause==="bow"?"gun":cause);
+function hurtTarget(z,damage,cause,soundCause=cause){
+ if(z.kind!=="hunt-bear")return hurtZombie(z,damage,cause==="bow"?"gun":cause,soundCause);
  if(!visibleBear(game)||z.dead)return;
  const won=HUNT.strike(huntData(),z,damage);
  if(won){
@@ -1878,12 +1882,12 @@ function updateHunt(g,dt){
   clear:(a,b)=>!zombieTrace(a,b,1,solids(a)),
   move:(a,x,y)=>moveBody(a,x,y),
   hurt:damage=>{
-   g.health=Math.max(0,g.health-damage);g.damageFlash=.17;playSfx("mine",{gain:.42,rate:.76});
+   g.health=Math.max(0,g.health-damage);g.damageFlash=.17;playSfx("eventDamage",{gain:.69});
    if(g.health<=0){
     if(g.driving)parkVehicle(g,true);
     p.x=HOME_X;p.y=BASE_H/2+66;placeOnFreeGround(p);g.health=g.maxHealth;
     g.work=null;g.bullets=[];g.huntBear=null;g.zombies=[];g.falls=[];g.daySpawn=undefined;p.axeSwing=null;p.pendingArrow=null;
-    persist();toast("عدت إلى الملجأ بعد مواجهة الدب · تقدمك محفوظ");
+    playSfx("eventDefeat",{gain:.67});persist();toast("عدت إلى الملجأ بعد مواجهة الدب · تقدمك محفوظ");
    }
   }
  });
@@ -1982,7 +1986,7 @@ function toggleCombat(){
  const next=availableTools();
  if(next.length===1){toast(huntEnabled()?"اصنع قوس الصيد في ورشة العمل بموارد اللعب.":"الفأس متاح. المسدس والبندقية يُفتحان من المتجر.");return;}
  const choice=next[(next.indexOf(equippedTool())+1)%next.length];
- setCombatMode(choice);
+ setCombatMode(choice);playSfx("eventEquip",{gain:.63});
  toast(choice==="axe"?"الفأس · هجوم قريب":PLAYER_TOOLS[choice].name);
 }
 function axeCanReach(p,z,obstacles){
@@ -2015,9 +2019,9 @@ function tickAxe(g,dt){
  if(!a)return;
  if(g.work){p.axeSwing=null;return;}
  const prev=a.time;a.time+=dt;
- if(prev<AXE_CONTACT&&a.time>=AXE_CONTACT&&axeCanReach(p,a.target,solids(p))){
-  hurtTarget(a.target,27+Math.min(20,(character()-1)*2),"axe");
-  playSfx("melee",{gain:.59});
+ if(prev<AXE_CONTACT&&a.time>=AXE_CONTACT){
+  if(axeCanReach(p,a.target,solids(p))){hurtTarget(a.target,27+Math.min(20,(character()-1)*2),"axe");playSfx("melee",{gain:.59});}
+  else playSfx("eventAxeSwish",{gain:.65});
  }
  if(a.time>=AXE_DURATION)p.axeSwing=null;
 }
@@ -2120,10 +2124,10 @@ function bowPoseAim(p,v){
 }
 function beginBow(aim){
  const g=game,p=g.player;
- if(!save.armory.arrows){p.fire=.38;toast("نفدت السهام. اصنع دفعة جديدة في ورشة العمل.");return false;}
+ if(!save.armory.arrows){p.fire=.38;playSfx("ui_error",{gain:.44});toast("نفدت السهام. اصنع دفعة جديدة في ورشة العمل.");return false;}
  const v=arrowVector(p,aim);
  p.pendingArrow={age:0,aim,...v};p.bowPose={age:0};bowPoseAim(p,p.pendingArrow);
- p.dirX=v.dx;p.dirY=v.dy;p.fire=PLAYER_TOOLS.bow.delay;p.shotAt=undefined;return true;
+ p.dirX=v.dx;p.dirY=v.dy;p.fire=PLAYER_TOOLS.bow.delay;p.shotAt=undefined;playSfx("eventBowDraw",{gain:.63});return true;
 }
 function tickPlayerBow(g,dt){
  const p=g.player,q=p.pendingArrow;
@@ -2146,7 +2150,7 @@ function fire(aim=null){
  if(tool==="axe"||p.fire>0||game.work||p.axeSwing||game.towerRide&&game.towerRide.mode!=="top")return false;
  if(tool==="bow")return beginBow(aim);
  const infinite=weaponsUnlockedForTest();
- if(!infinite&&save.armory.ammo<=0){p.fire=.38;toast("نفدت الذخيرة · بدّل إلى الفأس");return false;}
+ if(!infinite&&save.armory.ammo<=0){p.fire=.38;playSfx("eventEmpty",{gain:.67});toast("نفدت الذخيرة · بدّل إلى الفأس");return false;}
  p.fire=tool==="rifle"?shotDelay(save.legacyFireLevel||0):weapon.delay;
  if(aim&&(!Number.isFinite(aim.x)||!Number.isFinite(aim.y)||Math.hypot(aim.x,aim.y)<.001))aim=null;
  let target=null,dist=weapon.range;
@@ -2238,7 +2242,7 @@ function collectForage(){
   gained.push(`فتحت ${label}: ${Object.entries(contents).map(([id,n])=>`+${n} ${FORAGE_TYPES[id]?.label|| (id==="wood"?"خشب":id==="med"?"إسعاف":"خردة")}`).join("، ")}`);
  }
  if(gained.length){
-  playSfx("pickup",{gain:.69});persist();toast(gained.join(" · "));
+  playSfx(cacheCount?"eventLoot":"pickup",{gain:.69});persist();toast(gained.join(" · "));
   if(forageCount)missionEvent({type:"forage",amount:forageCount});
   if(cacheCount)missionEvent({type:"cache",amount:cacheCount});
  }
@@ -2943,11 +2947,14 @@ function tickBullets(g,dt){
   if(b.tool==="bow"&&(b.dead||b.life<=0)){
    markArrow(g,b,target,hit,region,head);
    const dist=Math.hypot(b.x-g.player.x,b.y-g.player.y);
-   if((target||hit)&&dist<255)playSfx("arrow_hit",{gain:.60*(1-dist/255),pan:Math.max(-.85,Math.min(.85,(b.x-g.player.x)/140))});
+   if(dist<255)playSfx(target||hit?"arrow_hit":"eventArrowLand",{gain:.60*(1-dist/255),pan:Math.max(-.85,Math.min(.85,(b.x-g.player.x)/140))});
+  }else if(hit&&b.dead&&b.tool!=="tower-stone"){
+   const dx=b.x-g.player.x,dist=Math.hypot(dx,b.y-g.player.y);
+   if(dist<220)playSfx("eventProjectileBlock",{gain:.62*(1-dist/220),pan:Math.max(-.85,Math.min(.85,dx/140))});
   }
   if(target){
    if(target.kind==="deer")strikeDeer(g,target,b.damage);
-   else hurtTarget(target,region==="head"?Math.ceil(b.damage*1.25):b.damage,b.tool==="tower-stone"?"axe":b.tool==="bow"?"bow":"gun");
+   else hurtTarget(target,region==="head"?Math.ceil(b.damage*1.25):b.damage,b.tool==="tower-stone"?"axe":b.tool==="bow"?"bow":"gun",b.tool==="tower-stone"?"stone":b.tool==="bow"?"bow":"gun");
    if(b.tower)missionEvent({type:"tower",facility:b.tower,amount:1});
   }
  }
@@ -3065,13 +3072,13 @@ function tickDayEncounters(g,dt){
   if(g.driving)parkVehicle(g,true);
   p.x=HOME_X;p.y=BASE_H/2+66;placeOnFreeGround(p);
   g.health=g.maxHealth;g.damageFlash=0;g.work=null;g.zombies=[];g.falls=[];g.bullets=[];g.supplies=[];p.axeSwing=null;
-  g.daySpawn=rules.grace;g.packTime=0;g.packDelay=3;p.pendingArrow=null;p.bowPose=null;persist();toast("عدت إلى الملجأ بعد هجوم الزومبي · تقدّمك محفوظ");
+  g.daySpawn=rules.grace;g.packTime=0;g.packDelay=3;p.pendingArrow=null;p.bowPose=null;playSfx("eventDefeat",{gain:.68});persist();toast("عدت إلى الملجأ بعد هجوم الزومبي · تقدّمك محفوظ");
  }
 }
 function removeBrokenWalls(g){
  if(g.barricades.every(b=>b.hp>0))return;
  g.barricades=g.barricades.filter(b=>b.hp>0);
- persist();toast("ثغرة في السور! يمكنك إعادة بناء القطعة.",{urgent:true});
+ playSfx("eventWallDown",{gain:.77});persist();toast("ثغرة في السور! يمكنك إعادة بناء القطعة.",{urgent:true});
 }
 function update(dt){
  const g=game,p=g.player,px0=p.x,py0=p.y;
@@ -3327,7 +3334,7 @@ function showMissions(tab=game?.missionTab||"contracts"){
  if($("missionRebuild"))$("missionRebuild").onclick=()=>showRebuild("missions");
  for(const mode of ["contracts","original"])$("mission-"+mode).onclick=()=>{showMissions(mode);$("mission-"+mode)?.focus?.();};
  for(const q of visible){const b=$("accept-"+q.id);if(b)b.onclick=()=>{
-  if(missionResult(MISSIONS.accept(save.missions,q.id,missionCtx(true)),{explain:true})){delete save.waypoint;persist();}
+  if(missionResult(MISSIONS.accept(save.missions,q.id,missionCtx(true)),{explain:true})){delete save.waypoint;playSfx("eventMissionStart",{gain:.62});persist();}
   showMissions();
  };}
  if(active){
@@ -3371,7 +3378,7 @@ function tickDiscovery(g){
  if(!WORLD)return;
  const region=zoneAt(g.player);if(!region)return;
  const seen=seenLandmarks();if(seen.includes(region.id))return;
- save.discoveries=[...seen,region.id];gain(10,6);earnCoins("explore");persist();
+ save.discoveries=[...seen,region.id];gain(10,6);earnCoins("explore");playSfx("eventDiscovery",{gain:.66});persist();
  toast(`اكتشفت ${region.name} · +١٠ خبرة للشخصية`);missionEvent({type:"discover",amount:1});
 }
 function explorationLabel(p){
@@ -3410,7 +3417,7 @@ function showExpedition(view=game?.mapView||(FRONT&&FRONT.oldDistance(game?.play
   </div><div class="map-list" id="expeditionPlaces" role="region" aria-label="قائمة المناطق" tabindex="0">${rows}</div></div>
   <footer class="facility-footer"><div class="building-actions">${sheetScrollControls("expeditionPlaces")}${marker?'<button id="clearPin" class="secondary" type="button">إزالة العلامة</button>':""}<button id="mapClose" class="primary" type="button">متابعة اللعب</button></div></footer></div>`);
  attachPanelListScroll($("expeditionPlaces"));
- for(const {id} of destinations)$("pin-"+id).onclick=()=>{save.waypoint=id;persist();refreshHud();resumeGame()};
+ for(const {id} of destinations)$("pin-"+id).onclick=()=>{save.waypoint=id;playSfx("eventWaypoint",{gain:.54});persist();refreshHud();resumeGame()};
  if(FRONT)for(const mode of ["world","local"])$("map-"+mode).onclick=()=>{showExpedition(mode);$("map-"+mode)?.focus?.()};
  const clear=$("clearPin");if(clear)clear.onclick=()=>{
   if(!save.waypoint&&marker?.id.startsWith("story-")&&storyAllowed())storyData().tracking=false;
@@ -4242,7 +4249,7 @@ function tickFort(g,dt){
   const approaching=Math.abs(off)>p.r+9&&Math.abs(p.x-FORT.G.x)<65&&dy*side<-.20;
   if(!gate.near||approaching){
    gate.hold=4.2;gate.side=side;
-   toast("الحراس فتحوا لك بوابة السوق.");
+   playSfx("metal_gate",{gain:.63});toast("الحراس فتحوا لك بوابة السوق.");
   }
  }
  gate.near=near;
@@ -4392,7 +4399,10 @@ function crewPanelAction(id,action){
   if(!result.ok)return false;
   save.crewExpedition=result.next;crewRewards(result.rewards);ok=true;missionEvent({type:"expedition-collect",amount:1});
  }
- if(ok){tickCrew(game,0);persist();refreshHud();}
+ if(ok){
+  const cue=action==="recruit"?"eventRecruit":action==="expedition"?"eventScout":action==="collect"||action==="expedition-collect"?"eventLoot":null;
+  if(cue)playSfx(cue,{gain:.62});tickCrew(game,0);persist();refreshHud();
+ }
  return ok;
 }
 function openCrew(){
@@ -4949,7 +4959,7 @@ function craftWorkshop(id){
  else save[r.produces]+=qty;
  // Every completed recipe counts for the workshop mission, including bow and arrows.
  missionEvent({type:"craft",facility:"bench",amount:1});
- persist();refreshHud();playSfx("pickup",{gain:.64});toast(r.success);
+ persist();refreshHud();playSfx("eventCraft",{gain:.69});toast(r.success);
  return true;
 }
 function showWorkshop(){
@@ -5087,7 +5097,7 @@ function eatMeal(id){
  }else base=KITCHEN.eat(id,mealsData(),before);
  if(!base)return false;
  const restored=Math.min(100-before,base+(perks("restaurant").mealEnergy||0));
- save.energy+=restored;persist();refreshHud();showBackpack();toast(`استعدت ${restored} طاقة`);missionEvent({type:"eat",amount:1});return true;
+ save.energy+=restored;playSfx("eventEat",{gain:.65});persist();refreshHud();showBackpack();toast(`استعدت ${restored} طاقة`);missionEvent({type:"eat",amount:1});return true;
 }
 
 const OLD_BAG_TYPES=new Set(["herb","cloth","parts"]);
