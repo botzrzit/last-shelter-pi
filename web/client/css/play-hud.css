@@ -15,10 +15,12 @@
 body.game-active #gameScreen.play-hud-hidden > .game-head{justify-content:flex-end}
 body.game-active #gameScreen.play-hud-hidden > .game-head > :not(.game-head-actions),
 body.game-active #gameScreen.play-hud-hidden .game-head-actions > :not(#playHudToggle,#weaponMode),
-body.game-active #gameScreen.play-hud-hidden > .game-footer,
+/* Keep the contextual work card and its live controls in the footer. */
+body.game-active #gameScreen.play-hud-hidden > .game-footer > :not(#fieldUpgrade),
 body.game-active #gameScreen.play-hud-hidden > .shelter-shortcuts,
 body.game-active #gameScreen.play-hud-hidden .action-pad > :not(#attackBtn),
-body.game-active #gameScreen.play-hud-hidden :is(#worldGoal,#labTools){
+body.game-active #gameScreen.play-hud-hidden :is(#labTools,#worldClock,#vehicleFuel),
+body.game-active #gameScreen.play-hud-hidden #nightBtn:disabled{
  display:none!important;
 }
 body.game-active #gameScreen.play-hud-hidden #playHudToggle{background:#23291ce0;border-color:#aa9765}

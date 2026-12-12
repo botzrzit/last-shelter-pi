@@ -2,12 +2,13 @@
 (()=>{
 "use strict";
 const BOOST_SECONDS=360,BOOST_RATE=1.25,PENDING_CAP=3;
+// Recruits are paced by account level; existing members are never removed.
 const rows=[
- ["builder","سامر","عامل البناء","يساعدك في البناء ويصلح الأضرار البسيطة أو يجهز خشبًا.",2,"bench",24,8,{wood:4}],
- ["gardener","ليان","المزارعة","تسقي حقلًا جافًا أو تجمع أعشابًا قرب الملجأ.",3,"produce-store",20,9,{herb:2}],
- ["medic","ندى","المسعفة","تعالج المصاب القريب أو تجهز حقيبة إسعاف.",4,"health",32,11,{med:1}],
- ["scout","يونس","الكشّاف","يفرز خردة للملجأ ويمكن إرساله في رحلة استطلاع.",5,"scavenger",27,9,{scrap:4}],
- ["guard","كريمة","الحارسة","تراقب البوابة وتصد الزومبي القريب ليلًا.",6,"gate",22,8,{stone:2}]
+ ["builder","سامر","عامل البناء","يساعدك في البناء ويصلح الأضرار البسيطة أو يجهز خشبًا.",5,"bench",24,8,{wood:4}],
+ ["gardener","ليان","المزارعة","تسقي حقلًا جافًا أو تجمع أعشابًا قرب الملجأ.",7,"produce-store",20,9,{herb:2}],
+ ["medic","ندى","المسعفة","تعالج المصاب القريب أو تجهز حقيبة إسعاف.",9,"health",32,11,{med:1}],
+ ["scout","يونس","الكشّاف","يفرز خردة للملجأ ويمكن إرساله في رحلة استطلاع.",12,"scavenger",27,9,{scrap:4}],
+ ["guard","كريمة","الحارسة","تراقب البوابة وتصد الزومبي القريب ليلًا.",15,"gate",22,8,{stone:2}]
 ];
 const roles=Object.freeze(rows.map(([id,name,role,description,level,facility,taskSeconds,restSeconds,reward],i)=>
  Object.freeze({id,name,role,description,level,facility,taskSeconds,restSeconds,reward:Object.freeze(reward),order:i})));

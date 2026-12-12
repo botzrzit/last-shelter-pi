@@ -757,18 +757,22 @@ body.game-active #gameScreen .game-footer #worldZoom:not([hidden]){display:flex}
 
 /* Compact Pi HUD: unframed shortcut art, separate zoom, and a low resource bar. */
 body.game-active #gameScreen > .shelter-shortcuts{
- display:grid;grid-auto-flow:row;grid-template-columns:repeat(5,38px);
- grid-auto-rows:37px;align-items:center;justify-items:center;gap:2px;
- top:calc(var(--pi-shortcut-top,54px) + 22px);right:var(--pi-hud-end,16px);
+ /* Read down the first column, then down the second. */
+ --pi-shortcut-size:clamp(27px,10vmin,42px);
+ display:grid;grid-auto-flow:column;
+ grid-template-columns:repeat(2,var(--pi-shortcut-size));
+ grid-template-rows:repeat(5,var(--pi-shortcut-size));
+ align-items:center;justify-items:center;gap:2px;
+ top:calc(var(--pi-shortcut-top,54px) + 4px);right:var(--pi-hud-end,16px);
  max-height:none;padding:1px;overflow:visible;
  touch-action:manipulation;pointer-events:none;
 }
 body.game-active #gameScreen > .shelter-shortcuts .mini{
- box-sizing:border-box;width:38px;height:37px;min-height:37px;margin:0;pointer-events:auto;
+ box-sizing:border-box;width:var(--pi-shortcut-size);height:var(--pi-shortcut-size);min-height:0;margin:0;pointer-events:auto;
  border:0;border-radius:0;background:none;box-shadow:none;filter:none;
 }
 body.game-active #gameScreen > .shelter-shortcuts .mini .ui-glyph{
- width:25px;height:25px;object-fit:contain;
+ width:clamp(20px,6.6vmin,27px);height:clamp(20px,6.6vmin,27px);object-fit:contain;
  filter:drop-shadow(0 1px 1px #251309) drop-shadow(0 0 2px #251309b5);
 }
 body.game-active #gameScreen > .shelter-shortcuts .mini:active{transform:scale(.9)}
