@@ -14,10 +14,11 @@
 /* Use display, not transparency: hidden buttons must not receive taps or keyboard focus. */
 body.game-active #gameScreen.play-hud-hidden > .game-head{justify-content:flex-end}
 body.game-active #gameScreen.play-hud-hidden > .game-head > :not(.game-head-actions),
-body.game-active #gameScreen.play-hud-hidden .game-head-actions > :not(#playHudToggle),
+body.game-active #gameScreen.play-hud-hidden .game-head-actions > :not(#playHudToggle,#weaponMode),
 body.game-active #gameScreen.play-hud-hidden > .game-footer,
 body.game-active #gameScreen.play-hud-hidden > .shelter-shortcuts,
-body.game-active #gameScreen.play-hud-hidden :is(#worldGoal,#labTools,.action-pad){
+body.game-active #gameScreen.play-hud-hidden .action-pad > :not(#attackBtn),
+body.game-active #gameScreen.play-hud-hidden :is(#worldGoal,#labTools){
  display:none!important;
 }
 body.game-active #gameScreen.play-hud-hidden #playHudToggle{background:#23291ce0;border-color:#aa9765}
