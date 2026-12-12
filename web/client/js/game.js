@@ -409,7 +409,7 @@ function showSurvivorSkills(onBack){
  const details={health:healthMaximum()+" / 200",movement:"+"+(ranks.movement*2.5)+"%",gather:"−"+(ranks.gather*5)+"%",
   carry:carried+" / "+SKILLS.carryLimit(ranks.carry),stamina:SKILLS.staminaSeconds(ranks.stamina).toFixed(1)+" "+worldText("ثانية")};
  showModal(`<section class="building-panel facility-sheet survivor-skills" aria-labelledby="skillsTitle">
-  <header class="facility-header"><div class="survivor-skills-identity"><span class="survivor-skills-portrait"><img src="assets/crew/survivor-portrait-v121.webp" alt="" decoding="async"></span><div><h2 class="facility-title" id="skillsTitle" tabindex="-1">${glyph("character")} مهارات الناجي</h2><p>نقطة مهارة لكل مستوى جديد للشخصية. لا تُشترى النقاط بالعملات.</p></div></div><b class="facility-level"><bdi id="skillsPoints">${points}</bdi> نقاط متاحة</b></header>
+  <header class="facility-header"><div class="survivor-skills-identity"><span class="survivor-skills-portrait"><img src="assets/survivor-v150/portrait-v151.webp" alt="" decoding="async"></span><div><h2 class="facility-title" id="skillsTitle" tabindex="-1">${glyph("character")} مهارات الناجي</h2><p>نقطة مهارة لكل مستوى جديد للشخصية. لا تُشترى النقاط بالعملات.</p></div></div><b class="facility-level"><bdi id="skillsPoints">${points}</bdi> نقاط متاحة</b></header>
   <div class="bag-body skills-body" id="skillsBody" tabindex="0">
    <ul>${SKILLS.list.map(q=>{
     const cap=ranks[q.id]>=SKILLS.rankMax||q.id==="health"&&healthMaximum()>=200;
@@ -2102,7 +2102,9 @@ function newArrow(g,p,v,{crew=false}={}){
  const {dx,dy,target}=v,perch=!crew?towerShotSpec(g):null;
  const scale=perch?TOWER_RIDER_DRAW_SCALE:1;
  const bowScale=crew&&p.id==="gardener"?(window.LastShelterLayanCombatArt?.scale??.58):crew&&p.id!=="guard"?.58:.54;
- const tip=window.LastShelterBowArt?.tip?.(dx,dy,bowScale*scale,crew?p.id:"survivor",v.heading);
+ const selectedTip=!crew&&window.LastShelterPiSurvivorFrames?.origin("bow",dx,dy,v.heading);
+ const tip=selectedTip?{x:selectedTip.x*scale,y:selectedTip.y*scale}:window.LastShelterBowArt?.tip?.(dx,dy,bowScale*scale,crew?p.id:"survivor",v.heading);
+ if(!crew&&window.LastShelterPiSurvivorFrames)p.sheetAim={id:"bow",dx,dy,at:performance.now(),heading:v.heading};
  const boundary=(position,axis,edge)=>axis>1e-4?(edge-9-position)/axis:axis< -1e-4?(9-position)/axis:Infinity;
  const edge=Math.min(boundary(p.x,dx,WW),boundary(p.y,dy,HH));
  const reach=Math.min(weapon.range,Math.max(3,edge));
@@ -2162,7 +2164,9 @@ function fire(aim=null){
  const dx=Math.cos(angle),dy=Math.sin(angle);
  p.shotX=dx;p.shotY=dy;p.dirX=dx;p.dirY=dy;
  p.shotWeapon=tool;p.shotAt=performance.now();playSfx(tool==="pistol"?"pistol":"rifle",{gain:weapon.volume});
- const muzzle=typeof window!=="undefined"?window.LastShelterSurvivorFire?.muzzle?.(dx,dy,tool):null,perch=towerShotSpec(game);
+ const frames=window.LastShelterPiSurvivorFrames;
+ if(frames)p.sheetAim={id:tool,dx,dy,at:p.shotAt};
+ const muzzle=frames?.origin(tool,dx,dy)??window.LastShelterSurvivorFire?.muzzle?.(dx,dy,tool),perch=towerShotSpec(game);
  const scale=perch?TOWER_RIDER_DRAW_SCALE:1;
  const offX=(muzzle?.x??dx*21)*scale+(perch?perch.deck.x-p.x:0),offY=(muzzle?.y??(dy*16-24))*scale+(perch?perch.deck.y-p.y:0);
  game.bullets.push({x:p.x,y:p.y,vx:dx*weapon.speed,vy:dy*weapon.speed,offX,offY,travel:0,
@@ -2420,6 +2424,23 @@ function drawMiningChop(p,w,flip){
  ctx.drawImage(B.img,f*B.fw,0,B.fw,B.fh,-heelX*scale,-heelY*scale,B.fw*scale,B.fh*scale);
  ctx.restore();return true;
 }
+function drawSelectedPiPose(p,now){
+ const f=window.LastShelterPiSurvivorFrames;if(!f)return false;
+ const w=game?.work,bp=p.bowPose,a=p.axeSwing;
+ // These jobs deliberately retain the exact existing Pi artwork.
+ if(w&&!w.walk){
+  if(w.target?.kind!=="rock")return false;
+  const target=w.contact||w.target;
+  return f.draw(ctx,p,{now,work:{kind:"rock",dx:target.x-p.x,time:w.time,period:MINE_SWING_PERIOD,impact:MINE_HIT*MINE_SWING_PERIOD}});
+ }
+ const bow=bp&&bp.age<(window.LastShelterBowArt?.duration??.72)?{...bp,id:"bow",elapsed:bp.age}:null;
+ const axe=a&&{dx:a.dx??p.dirX,dy:a.dy??p.dirY,elapsed:a.time,impact:AXE_CONTACT,total:AXE_DURATION};
+ const id=p.shotWeapon??"rifle",elapsed=(now-(p.shotAt??-1e9))/1000;
+ const shot=elapsed>=0&&elapsed<(window.LastShelterSurvivorFire?.durationFor?.(id)??.26)?
+  {id,dx:p.shotX??p.dirX,dy:p.shotY??p.dirY,elapsed}:null;
+ const aim=(!p.visualGait||p.visualGait==="idle"||p.towerRaised)?f.held(p,equippedTool(),now):null;
+ return f.draw(ctx,p,{now,bow,axe,shot,aim});
+}
 function drawPlayer(p){
  const S=PLAYER_SPRITE,now=performance.now();
  const teamArt=window.LastShelterSurvivorTeamArt?.ready();
@@ -2427,6 +2448,7 @@ function drawPlayer(p){
   ctx.fillStyle=teamArt?"rgba(25,23,17,.34)":"rgba(5,12,14,.38)";
   ctx.beginPath();ctx.ellipse(p.x+1,p.y+(teamArt?4:5),teamArt?10:14,teamArt?4.6:10,0,0,Math.PI*2);ctx.fill();
  }
+ if(drawSelectedPiPose(p,now))return;
  const bow=window.LastShelterBowArt,bp=p.bowPose;
  const shot=bp&&bp.age<bow?.duration;
  if(shot&&bow.draw(ctx,"survivor",p,{dx:bp.dx,dy:bp.dy,elapsed:bp.age,heading:bp.heading,gait:"idle"}))return;
@@ -3877,9 +3899,7 @@ function drawWorldCharacters(g,cam,vw,vh){
   if(z.x<cam.x-50||z.x>cam.x+vw+50||z.y<cam.y-22||z.y>cam.y+vh+78)continue;
   const dx=z.lookX??g.player.x-z.x,dy=z.lookY??g.player.y-z.y,q=LEADERS?.get(z.type);
   if(q&&!g.photoStudio?.clean)LEADERS.ring(ctx,z,q);
-  if(!art?.draw(ctx,z,{dx,dy,moving:z.isWalking!==false,attack:!!z.isStriking,now})){
-   ctx.fillStyle="#77866a";ctx.beginPath();ctx.ellipse(z.x,z.y-8,z.r*.75,z.r*1.1,0,0,Math.PI*2);ctx.fill();
-  }
+  art?.draw(ctx,z,{dx,dy,moving:z.isWalking!==false,attack:!!z.isStriking,now});
   if(q){if(!g.photoStudio?.clean)LEADERS.badge(ctx,z,q);continue;}
   if(z.investigating){
    const y=z.y-(z.type==="crawler"?43:66);
@@ -5020,7 +5040,7 @@ function showFieldGuide(group="wildlife"){
  const tabs=[["wildlife","حيوانات"],["zombies","أنواع الزومبي"]];
  const entries=fieldGuideEntries(group);
  const artwork=p=>p.id==="deer"?'field-art--deer':p.id==="bear"?'field-art--bear':p.legacy?'field-art--legacy':'field-art--zombie';
- const image=p=>group==="zombies"?` style="background-image:url('assets/zombies/${p.id}${p.legacy?'':'-full'}.webp')"`:"";
+ const image=p=>group==="zombies"?` style="background-image:url('${window.LastShelterZombieArt?.preview?.(p.id)||'assets/zombies/walker-full.webp'}')"`:"";
  showModal(`<section class="building-panel facility-sheet field-guide" aria-labelledby="fieldGuideTitle">
   <header class="facility-header"><div><h2 class="facility-title" id="fieldGuideTitle">${glyph("book")} دليل الميدان</h2><p>حيوانات الخريطة وأنواع غارات الليل حسب تقدّمك</p></div></header>
   <div class="bag-body" id="fieldGuideBody" tabindex="0">

@@ -57,11 +57,11 @@ function setMuted(n){
  muted=next;director?.mute(next);
  if(next)stop();
 }
-function attach(audio){
+function attach(audio,{natureGain=.60}={}){
  if(!audio||audio.state==="closed")return false;
  if(context!==audio){
   stop();context=audio;failed.clear();failedUntil.clear();warmOnce=false;
-  director=new lib.AudioDirector(catalog,{base:"assets/soundscape-v124/",contextFactory:()=>audio,
+  director=new lib.AudioDirector(catalog,{base:"assets/soundscape-v124/",contextFactory:()=>audio,natureGain,
    onWarning:(_err,file)=>{if(file){failed.add(file);failedUntil.set(file,performance.now()+25_000);}}});
   apply();director.mute(muted);
  }

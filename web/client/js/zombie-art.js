@@ -1,4 +1,4 @@
-/* Last Shelter: illustrated, four-view zombie motion, separate from gameplay. */
+/* Last Shelter Pi: approved whole-body cartoon atlases, no realistic fallback. */
 (()=>{
 "use strict";
 const roster=window.LastShelterZombieRoster;
@@ -16,19 +16,22 @@ const extraArt=new Map();
 const neutralSkin=Object.freeze({atlas:"walker"});
 const figure=z=>z.leaderArt||z.type||"walker";
 const skinFor=id=>Object.hasOwn(skins,id)?skins[id]:roster?.get(id)?{atlas:id}:neutralSkin;
+const pathFor=type=>`assets/zombies/${type}-full.webp`;
+const preview=id=>pathFor(skinFor(id).atlas);
+const drawable=image=>!!image?.complete&&image.naturalWidth===768&&image.naturalHeight===1120;
 function atlas(type){
- const path=`assets/zombies/${type}-full.webp`;
+ const path=pathFor(type);
  const retained=window.LastShelterAssetLoader?.image?.(path);
- if(retained?.complete&&retained.naturalWidth)return retained;
+ if(drawable(retained))return retained;
  if(!extraArt.has(type)){const img=new Image();img.decoding="async";img.src=path;extraArt.set(type,img);}
  return extraArt.get(type);
 }
 function preload(types){for(const type of types)atlas(skinFor(type).atlas);}
 function resolveFrame(z){
  const skin=skinFor(figure(z)), img=atlas(skin.atlas);
- if(img?.complete&&img.naturalWidth)return {skin,img};
+ if(drawable(img))return {skin,img};
  const backup=atlas("walker");
- return backup?.complete&&backup.naturalWidth?{skin:neutralSkin,img:backup}:null;
+ return drawable(backup)?{skin:neutralSkin,img:backup}:null;
 }
 const WALK_SCALE=.44,CELL_W=192,CELL_H=160,GROUND_X=96,GROUND_Y=145;
 const FALL_MS=570,BODY_MS=1920;
@@ -160,5 +163,7 @@ function draw(ctx,z,{dx=z?.dirX,dy=z?.dirY,moving=true,attack=false,now=performa
  shadow(ctx,z);frame(ctx,z,art,row,col,flip,lean);
  return true;
 }
-window.LastShelterZombieArt=Object.freeze({draw,drawFall,head,preload,fallLifetime:BODY_MS});
+// Keep ready cartoon art for enemies whose individual atlas is still decoding.
+preload(["walker","runner","crawler","tank"]);
+window.LastShelterZombieArt=Object.freeze({draw,drawFall,head,preload,preview,fallLifetime:BODY_MS});
 })();

@@ -4,10 +4,10 @@ const select=id=>document.getElementById(id);
 const bar=select("piAssetProgress"),pct=select("piAssetPercent"),message=select("piAssetStatus"),retry=select("piAssetRetry");
 if(!bar||!pct||!message||!retry)return;
 const completed=new Set(),retained=new Map();
-const keep=/^assets\/(?:loot-[ab]\/|sprites\/(?:survivor-|player)|zombies\/(?:walker|sprinter|armored|warden)-full\.webp$|crew\/(?:neda-patient-|(?:samer|layan|neda|younes|karima)-classic-(?:walk|run|work|pair)))/;
+const keep=/^assets\/(?:survivor-v150\/|loot-[ab]\/|sprites\/(?:survivor-|player)|zombies\/(?:walker|sprinter|armored|warden)-full\.webp$|crew\/(?:neda-patient-|(?:samer|layan|neda|younes|karima)-classic-(?:walk|run|work|pair)))/;
 const pathPattern=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
 let files,pending,done=false,cacheSetup;
-const cacheRelease=145,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
+const cacheRelease=155,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
 let serviceWorkers;
 try{serviceWorkers=navigator.serviceWorker;}catch{}
 // A previous worker waiting to be replaced must not serve the new page
@@ -71,7 +71,7 @@ async function download(path){
 async function load(){
  const preparing=prepareCache();
  if(!files){
-  const r=await fetch("assets/pi-entry-files-v145.json",{credentials:"omit",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000)});
+  const r=await fetch("assets/pi-entry-files-v155.json",{credentials:"omit",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error("manifest");
   const list=await r.json();
   if(!Array.isArray(list)||!list.length||list.length>2000||new Set(list).size!==list.length||list.some(p=>typeof p!=="string"||p.includes("..")||!pathPattern.test(p)))throw Error("manifest");

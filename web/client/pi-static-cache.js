@@ -2,8 +2,9 @@
 
 // Bump this generation (and the loader's registration URL) whenever a
 // release changes the media manifest or replaces any file at the same URL.
-const generation=145,prefix="last-shelter-pi-static-v",cacheName=prefix+generation;
-const manifestPath="/assets/pi-entry-files-v145.json";
+// Additive release: preserve existing media cache; all changed art has a new path.
+const generation=155,mediaEpoch=145,prefix="last-shelter-pi-static-v",cacheName=prefix+mediaEpoch;
+const manifestPath="/assets/pi-entry-files-v155.json";
 const assetPath=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
 const mediaPath=/^\/assets\/.+\.(?:webp|png|jpe?g|svg|wav|mp3)$/i;
 const silentGet={credentials:"omit",mode:"same-origin",redirect:"error"};
@@ -35,7 +36,7 @@ self.addEventListener("activate",event=>{
   try{
    // Limit cleanup to this game's own earlier static-media generations.
    for(const name of await caches.keys()){
-    if(name.startsWith(prefix)&&/^\d+$/.test(name.slice(prefix.length))&&Number(name.slice(prefix.length))<generation)await caches.delete(name);
+    if(name.startsWith(prefix)&&/^\d+$/.test(name.slice(prefix.length))&&Number(name.slice(prefix.length))<mediaEpoch)await caches.delete(name);
    }
   }catch{}
   await self.clients.claim();

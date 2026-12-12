@@ -58,7 +58,7 @@ function protagonistCard(player){
  const points=Math.min(49,Math.max(0,Math.floor(Number(player.points)||0)));
  const name=player.name?`<bdi data-no-i18n>${esc(player.name)}</bdi>`:esc(MESSAGES.defaultName);
  return `<article class="crew-member crew-protagonist" aria-labelledby="crewProtagonistName">
-  <div class="crew-portrait crew-player-art"><img src="assets/crew/survivor-portrait-v121.webp" loading="eager" decoding="async" alt=""></div>
+  <div class="crew-portrait crew-player-art"><img src="assets/survivor-v150/portrait-v151.webp" loading="eager" decoding="async" alt=""></div>
   <div class="crew-member-main"><div class="crew-member-heading"><div><h3 id="crewProtagonistName">${name}</h3><p>${MESSAGES.protagonist}</p></div><b class="crew-state">${MESSAGES.you}</b></div>
    <div class="crew-protagonist-stats"><span>${word(MESSAGES.playerLevel)} <bdi id="crewPlayerLevel">${level}</bdi></span>
     <span>${word(MESSAGES.availableSkills)} <bdi id="crewPlayerPoints">${points}</bdi></span></div>

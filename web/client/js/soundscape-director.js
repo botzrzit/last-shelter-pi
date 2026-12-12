@@ -2,6 +2,7 @@
 "use strict";
 /* Audition mixing engine, now bound to the game’s existing AudioContext. */
 const GROUPS = Object.freeze({ambience:.60,music:.44,steps:.60,sfx:.78,voices:.35,ui:.53,vehicle:.58});
+const NATURE_CUES = new Set(["birds","wind","night","water","rain","foliage","distant_dog"]);
 const ROLES = {zombie_short:1,zombie_long:1,zombie_alert:2,zombie_attack:3};
 const COOLDOWNS = {step_dirt:.11,step_grass:.11,step_wood:.11,step_hard:.11,ui_click:.07,radio:.5};
 const clamp = (x,l=0,h=1) => Math.max(l,Math.min(h,Number.isFinite(x)?x:l));
@@ -31,8 +32,8 @@ function planAudioWorld({night=false,zone="forest",raining=false,driving=false,t
 }
 
 class AudioDirector {
- constructor(catalog, {base="./sounds/", fetcher=globalThis.fetch?.bind(globalThis), contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(), storage=null, onWarning=()=>{}}={}){
-  this.catalog=catalog;this.base=base;this.fetcher=fetcher;this.factory=contextFactory;this.storage=storage;this.onWarning=onWarning;
+ constructor(catalog, {base="./sounds/", fetcher=globalThis.fetch?.bind(globalThis), contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(), storage=null, natureGain=1, onWarning=()=>{}}={}){
+  this.catalog=catalog;this.base=base;this.fetcher=fetcher;this.factory=contextFactory;this.storage=storage;this.onWarning=onWarning;this.natureGain=clamp(natureGain);
   this.masterVolume=.84;this.muted=false;this.levels={...GROUPS};this.speed=0;
   this.buffers=new Map();this.groups=new Map();this.loops=new Map();this.active=new Set();this.last=new Map();this.selected=new Map();
   this.wanted=new Map();this.revision=0;this.voice=null;this.ct=null;this.unlocked=false;
@@ -119,7 +120,7 @@ class AudioDirector {
    this.retire(this.voice,.030,at);
    at+=.039;
   }
-  const strength=clamp(volume)*(1-clamp(distance/Math.max(1,range)))**1.22;
+  const strength=clamp(volume)*(NATURE_CUES.has(id)?this.natureGain:1)*(1-clamp(distance/Math.max(1,range)))**1.22;
   if(strength===0)return false;
   this.selected.set(id,index);
   const item=this.start(buffer,id,{gain:strength,pan:clamp(pan,-1,1),rate:clamp(rate,.90,1.11),at});
@@ -134,6 +135,7 @@ class AudioDirector {
  async world(state,{force=false}={}){
   if(!this.unlocked)return false;
   const wanted=planAudioWorld(state);
+  for(const [id,gain] of wanted)if(NATURE_CUES.has(id))wanted.set(id,gain*this.natureGain);
   if(!force&&same(wanted,this.wanted))return true;
   this.wanted=wanted;const rev=++this.revision;
   const wait=[];
