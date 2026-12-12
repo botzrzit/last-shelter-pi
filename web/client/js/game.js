@@ -178,6 +178,7 @@ function capture(){
  const p=g.player,saveSpot=(g.fortVisit||g.fortHidden)&&FORT?{...p,...FORT.exit}:g.towerRide?.entry||p;
  save.base={layout:BASE_LAYOUT,ever:[...g.built],walls:g.barricades.filter(w=>w.hp>0).map(w=>({...w})),
   trees:Object.fromEntries(g.trees.filter(t=>t.cut).map(t=>[t.id,t.regrow])),
+  treeGrove:captureTreeGrove(g),
   rocks:Object.fromEntries(g.rocks.filter(r=>r.cut).map(r=>[r.id,r.regrow])),
   mining:g.work?.target.kind==="rock"?{id:g.work.target.id,time:g.work.walk?(g.work.savedTime||0):g.work.time}:null,
   pendingWall:g.work&&["wall","reinforce","repair"].includes(g.work.target.kind)?{id:g.work.target.site||g.work.target.id,kind:g.work.target.kind,time:g.work.walk?(g.work.savedTime||0):g.work.time}:null,
@@ -529,7 +530,7 @@ function frontierSolids(p,radius=390){
   let hit=frontierCollisionCache.get(row);if(!hit){hit=landmarkHitboxes(row);frontierCollisionCache.set(row,hit);}return hit;
  });
 }
-function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut).map(t=>({...t,hw:8,hh:8})),...game.rocks.filter(r=>!r.cut),...game.barricades.flatMap(shelterWallSolids),...landmarkSolids,...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...(LAND?.solids(focus,390)||[]),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
+function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut).map(treeFootprint),...game.rocks.filter(r=>!r.cut),...game.barricades.flatMap(shelterWallSolids),...landmarkSolids,...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...(LAND?.solids(focus,390)||[]),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
 function hits(x,y,r,b){let dx=Math.max(Math.abs(x-b.x)-b.hw,0),dy=Math.max(Math.abs(y-b.y)-b.hh,0);return dx*dx+dy*dy<r*r}
 function moveBody(p,dx,dy,obs=solids(p)){const bounds=game?.lab?.bounds;
  const drive=!!(CAR&&game?.driving&&p===game.player);
@@ -723,18 +724,19 @@ function beginWork(u){
  if(game?.towerRide)return;
  const c=cost(u);
  if(u.kind==="rock"&&!game.rocks.some(r=>r.id===u.id&&!r.cut))return;
+ if(u.kind==="tree"&&!game.trees.some(t=>t.id===u.id&&!t.cut))return;
  if(u.kind==="reinforce"&&!game.barricades.some(b=>b.site===u.site&&b.site&&!b.gate&&!b.reinforced))return;
  if(!canPay(c)||(!u.kind&&(level(u.id)>=u.max||account()<requiredLevel(u)||!prepBudget(c)))||(u.kind==="wall"&&u.ring>0&&!prepBudget(c)))return;
  if(u.kind==="repair"&&!findRepairTarget(u))return;
  if(u.kind==="wall"&&(!game.wallSites.some(w=>w.id===u.id)||game.barricades.some(b=>b.site===u.id)))return;
  game.work={target:u,...c,time:0,duration:workDuration(u),walk:true};$("workProgress").value=0;
  if(u.kind==="tree"){
-  const tr=game.trees.find(t=>t.id===u.id),p=game.player;
-  const free=sx=>{const x=tr.x+sx*CHOP_DX,y=tr.y+CHOP_DY;return x>p.r&&x<WW-p.r&&!solids().some(b=>hits(x,y,p.r,b))};
-  let side=p.x<tr.x?-1:1;
-  if(!free(side)){if(free(-side))side=-side;else{game.work=null;toast("لا يمكن الوصول إلى جذع الشجرة");return}}
-  game.work.walk=true;game.work.side=side;game.work.spot={x:tr.x+side*CHOP_DX,y:tr.y+CHOP_DY};
-  tr.flip=side===1;
+  const tr=game.trees.find(t=>t.id===u.id),p=game.player,side=p.x<tr.x?-1:1;
+  const goals=[side,-side].flatMap(side=>[0,7,-7].map(dy=>({x:tr.x+side*CHOP_DX,y:tr.y+CHOP_DY+dy,side})));
+  const plan=planWorkRoute(p,goals,solids(),treeFootprint(tr));
+  if(!plan){game.work=null;toast("لا يمكن الوصول إلى جذع الشجرة");return}
+  game.work.route=plan.route;game.work.side=plan.goal.side;game.work.spot=plan.route[0];
+  tr.flip=plan.goal.side===1;
  }else{
   const p=game.player,j=game.work,plan=u.kind==="rock"?planMiningApproach(u,p):u.kind?planFoundationApproach(u,p):planFrontApproach(u,p),spot=plan?.goal;
   if(!spot){game.work=null;toast("لا يوجد طريق آمن إلى موقع العمل");return}
@@ -1232,10 +1234,69 @@ function restoreNightEnemies(saved){
   seen.add(type);return true;
  });
 }
-// Tree IDs and regrowth don't change. Reserve room for the full left/right fall
-// and the crown even outside the largest possible wall (x342–1458, y215–985).
+// Harvest slots retain their deadlines and locations, while retired roots stay visible.
 const treeLocations=[[180,600],[1636,600],[486,126],[1360,1166],[169,902],[1500,300],[605,1160],[1150,160],[1124,1169]]
  .map(([x,y],i)=>({id:"tree"+i,x,y})).filter(t=>t.id!=="tree5"&&t.id!=="tree7");
+const TREE_STUMP_LIMIT=2048,TREE_ROOT_SHIFT=650,TREE_NEW_SPACING=80,TREE_RETRY_MS=8000;
+function treeFootprint(t){return {x:t.x,y:t.y-3,hw:13,hh:11}}
+function validGrovePoint(x,y){
+ return Number.isInteger(x)&&Number.isInteger(y)&&x>=64&&x<=WW-64&&y>=64&&y<=HH-64&&
+  !inShelterLootZone(x,y,circleConfigs.length-1,45);
+}
+function groveDeadline(n,now){return Number.isSafeInteger(n)&&n>0?Math.min(n,now+TREE_RECOVERY):0}
+function readTreeGrove(base,legacy,now=Date.now()){
+ const grove=base.treeGrove||{},stumps=[],old=Array.isArray(grove.stumps)?grove.stumps.slice(0,TREE_STUMP_LIMIT):[],seen=new Set();
+ for(const a of old){
+  if(!Array.isArray(a)||!validGrovePoint(a[0],a[1]))continue;
+  const [x,y]=a,key=x+":"+y;
+  if(!seen.has(key)){seen.add(key);stumps.push({x,y,cut:true});}
+ }
+ const trees=treeLocations.map(({id,x,y},index)=>{
+  const a=grove.roots?.[id],has=Array.isArray(a)&&validGrovePoint(a[0],a[1])&&
+   Math.hypot(a[0]-x,a[1]-y)<=TREE_ROOT_SHIFT&&Number.isSafeInteger(a[2])&&a[2]>=0;
+  // Even an already elapsed deadline from an old save is evidence of a cut.
+  const regrow=has?groveDeadline(a[2],now):groveDeadline(base.trees?.[id],now)||(legacy?.trees?.includes(id)?now+TREE_RECOVERY:0);
+  return {id,kind:"tree",name:"شجرة",x:has?a[0]:x,y:has?a[1]:y,homeX:x,homeY:y,index,regrow,cut:regrow>0};
+ });
+ return {trees,treeStumps:stumps};
+}
+function captureTreeGrove(g){
+ return {roots:Object.fromEntries(g.trees.map(t=>[t.id,[t.x,t.y,t.cut?t.regrow:0]])),
+  stumps:(g.treeStumps||[]).map(t=>[t.x,t.y])};
+}
+function replacementTreePoint(g,t){
+ // Deterministic candidates avoid old roots, living trees, loot, paths, and terrain.
+ const nearby=[...g.trees,...g.treeStumps,...(g.forage||[]),...(g.caches||[])],
+  actors=[g.player,...g.zombies,...Object.values(g.crewActors||{}).filter(a=>!a.away)];
+ const spin=(t.index*7+t.x*3+t.y*5)%24;
+ for(const distance of [156,212,276,348,420,500,600])for(let k=0;k<24;k++){
+  const angle=((k*11+spin)%24)*Math.PI/12;
+  const x=Math.round(t.x+Math.cos(angle)*distance),y=Math.round(t.y+Math.sin(angle)*distance);
+  if(!validGrovePoint(x,y)||Math.hypot(x-t.homeX,y-t.homeY)>TREE_ROOT_SHIFT||
+     nearby.some(p=>Math.hypot(p.x-x,p.y-y)<TREE_NEW_SPACING)||
+     actors.some(p=>p&&Math.hypot(p.x-x,p.y-y)<85)||
+     hits(x,y,36,campGateLane)||LAND?.sandy?.(x,y)||LAND?.railDistance?.(x,y)<58||
+     LAND?.lakeSceneryClear?.(["oak",x,y,110])===false||
+     RIVER?.wet?.(x,y,34)||PONDS?.wet?.(x,y,34)||MARSH?.wet?.(x,y,34)||
+     FORT?.clears?.(["oak",x,y,110])===false)continue;
+  if(!solids({x,y}).some(b=>hits(x,y,42,b)))return {x,y};
+ }
+ return null;
+}
+function tickReplacementTrees(g,now=Date.now()){
+ if(g.lab||g.buildTrial||g.photoStudio||!g.treeStumps||g.treeStumps.length>=TREE_STUMP_LIMIT)return false;
+ let changed=false;
+ for(const t of g.trees){
+  if(g.treeStumps.length>=TREE_STUMP_LIMIT)break;
+  if(!t.cut||now<t.regrow||now<(t.retryAt||0))continue;
+  const pt=replacementTreePoint(g,t);
+  if(!pt){t.retryAt=now+TREE_RETRY_MS;continue;}
+  g.treeStumps.push({x:t.x,y:t.y,cut:true});
+  Object.assign(t,pt,{cut:false,regrow:0,flip:false});delete t.fallElapsed;delete t.retryAt;
+  changed=true;
+ }
+ return changed;
+}
 // Keep the starter deposits and IDs, but leave a clear verge around the walls.
 const layout6Rock={rock0:[718,1033],rock1:[1110,1016],rock3:[414,412]};
 const rockLocations=[
@@ -1340,10 +1401,7 @@ function enterWorld(){
    const point=safeLootPoint(x,y);
    return point?[{id,type,...point,contents,nextAt:Number.isFinite(t)&&t>now?Math.min(t,now+CACHE_COOLDOWN):0}]:[];
   }),spawn:base.spawn??.7,paused:false,ended:false,
-  damageFlash:0,autosave:0,trees:treeLocations.map(({id,x,y})=>{
-   const regrow=base.trees?.[id]||(legacy?.trees?.includes(id)?Date.now()+TREE_RECOVERY:0);
-   return {id,kind:"tree",name:"شجرة",x,y,regrow,cut:regrow>Date.now()};
-  }),rocks:rockLocations.map(({id,x,y,art,w})=>{
+  damageFlash:0,autosave:0,...readTreeGrove(base,legacy),rocks:rockLocations.map(({id,x,y,art,w})=>{
    const regrow=Number.isFinite(base.rocks?.[id])?base.rocks[id]:0;
    return {id,x,y,art,w,hw:15,hh:9,kind:"rock",name:"صخور",regrow,cut:regrow>Date.now()};
   }),wallSites,barricades:walls,built:new Set(base.ever||oldIDs)};
@@ -2276,7 +2334,7 @@ function facilityTapScore(f,x,y){
  return inFootprint?Math.hypot(f.x-x,f.y-y)-1000:Math.abs(x-f.x)/b.w+Math.abs(y-(b.y+b.h*.61))/b.h;
 }
 const TREE_FRAMES=[[0,0,152,147,75.6,114.0],[154,0,152,146,75.6,113.4],[308,0,157,148,78.3,115.2],[467,0,172,155,85.8,121.8],[641,0,160,156,79.5,123.0],[803,0,148,146,73.8,112.8],[953,0,152,145,75.6,112.2],[1107,0,155,167,77.5,153],[1264,0,147,169,80,154],[1413,0,145,169,53,154],[1560,0,166,163,43,149],[0,171,162,141,36,126],[164,171,182,130,29,110],[348,171,193,131,26,98],[543,171,83,77,42,56]]; // [x,y,w,h,anchorX,anchorY] per frame
-const TREE_IDLE=7,TREE_STUMP=14,TS=.7,CHOP_DX=21,CHOP_DY=-14,CHOP_CYCLE=1,CHOP_HIT=.5;
+const TREE_IDLE=7,TREE_STUMP=14,TS=.7,CHOP_DX=27,CHOP_DY=-14,CHOP_CYCLE=1,CHOP_HIT=.5;
 const TREE_IMPACT=1.27,TREE_FADE_START=1.30,TREE_FADE_END=2.1;
 function tickFallingTrees(g,dt){
  for(const t of g.trees)if(t.cut&&Number.isFinite(t.fallElapsed)&&t.fallElapsed<TREE_FADE_END){
@@ -3012,7 +3070,7 @@ function update(dt){
   if(g.driving)driveStep(g,dx,dy,pace,dt);
   else {const step=controlledFootStep(p,pace,dt,boost);moveBody(p,dx*step,dy*step);pacedTravel=Math.hypot(p.x-px0,p.y-py0);p.dirX=dx;p.dirY=dy;}
  }
- for(const t of g.trees)if(t.cut&&Date.now()>=t.regrow&&![p,...g.zombies].some(b=>hits(b.x,b.y,b.r,{...t,hw:8,hh:8}))){t.cut=false;delete t.fallElapsed;t.flip=false}
+ if(tickReplacementTrees(g))persist();
  for(const r of g.rocks)if(r.cut&&Date.now()>=r.regrow&&![p,...g.zombies].some(b=>hits(b.x,b.y,b.r,r)))r.cut=false;
  if(CYCLE&&!g.lab&&!g.buildTrial&&g.phase==="day"){
   const day=CYCLE.tick(save.calendar,dt);
@@ -3687,6 +3745,8 @@ function drawWorldCharacters(g,cam,vw,vh){
  const care=g.lab?null:visibleMedicTreatment(g),playerLayer=care?{kind:"paired-care",y:Math.max(care.medic.y,g.player.y)}:g.player;
  const scenery=g.lab?g.lab.obstacles.map((b,i)=>({kind:"lab-obstacle",y:b.y+b.hh,b,i})):[
   ...shelterWallLayers(g,cam,vw,vh),
+  ...g.trees.concat(g.treeStumps||[]).filter(t=>t.x+140>=cam.x&&t.x-140<=cam.x+vw&&t.y+18>=cam.y&&t.y-120<=cam.y+vh)
+   .map(t=>({kind:"harvest-tree",y:t.y,t})),
   ...facilities().map(f=>({kind:"facility",y:f.y+f.hh+2,f})),
   ...Object.values(g.crewActors||{}).filter(p=>!p.away&&p!==care?.medic).map(p=>({kind:"crew",y:p.y,p})),
   ...newProps.concat(LAND?.townPlants||[],LAND?.cityPlants||[],LAND?.industrialPlants||[],RIVER?.props||[],PONDS?.props||[],FRONT?.visible("props",cam.x,cam.y,vw,vh,PONDS&&cam.x+vw>6550&&cam.x<8720&&cam.y+vh>4020&&cam.y<6790?615:RIVER&&cam.x+vw>22400&&cam.x<25800&&cam.y+vh>2370&&cam.y<5070?660:cam.x+vw>29400&&cam.x<33600&&cam.y+vh>11100&&cam.y<14000?835:cam.x+vw>23100&&cam.x<27000&&cam.y+vh>4400&&cam.y<8500?790:cam.x+vw>38100&&cam.x<40700&&cam.y+vh>25000&&cam.y<27100?600:cam.x+vw>10200&&cam.x<13400&&cam.y+vh>4450&&cam.y<6900?785:cam.x+vw>3650&&cam.x<5450&&cam.y+vh>4700&&cam.y<6600?420:180)||[]).map(row=>LAND?.propMargin?.(row)||row).map(row=>RIVER?.margin?.(row)||row).map(row=>PONDS?.margin?.(row)||row).filter(row=>FORT?.clears(row)!==false&&LAND?.lakeSceneryClear?.(row)!==false&&MARSH?.allowProp(row)!==false&&LAND?.railSceneryClear?.(row)!==false).filter(([,x,y,w])=>x+w/2>=cam.x&&x-w/2<=cam.x+vw&&y>=cam.y&&y-w*1.6<=cam.y+vh).map(row=>({kind:"landmark",y:row[2],row})),
@@ -3705,6 +3765,7 @@ function drawWorldCharacters(g,cam,vw,vh){
  for(const z of [...g.zombies,...g.falls,...deer,...(bear?[bear]:[]),...scenery,playerLayer].sort((a,b)=>a.y-b.y)){
   if(z.kind==="shelter-gate-sill"){drawGateSill(z.b,z.r,now);continue;}
   if(z.kind==="shelter-wall"){drawShelterWall(z,cam,vw,vh,now);continue;}
+  if(z.kind==="harvest-tree"){drawTree(z.t);continue;}
   if(z.kind==="paired-care"){
    const a=care.medic,p=g.player;
    ctx.save();ctx.fillStyle="rgba(9,14,11,.30)";ctx.beginPath();
@@ -3997,7 +4058,7 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  if(!g.buildTrial)g.deer?.drawTracks(ctx,g.player,{...cam,w:vw,h:vh});
  for(const row of propOrder)if(row[2]<=g.player.y||overlapsPlayerSprite(row,g.player))drawLandmark(row,cam,vw,vh);
  for(const rock of g.rocks)drawRock(rock,cam,vw,vh);
- for(let t of g.trees)drawTree(t);for(const t of g.wallSites)if(!g.barricades.some(b=>b.site===t.id)){
+ for(const t of g.wallSites)if(!g.barricades.some(b=>b.site===t.id)){
   const r=rect(t),selected=g.selectedFoundation===t.id||g.work?.target.id===t.id;
   const base=WORLD_ART?.rect(ctx,"wall-foundation",r.x,r.y,t.vertical?r.hh*2+5:r.hw*2+5,t.vertical?r.hw*2+3:r.hh*2+4,t.vertical?Math.PI/2:0);
   if(!base||selected){

@@ -4,7 +4,7 @@ const select=id=>document.getElementById(id);
 const bar=select("piAssetProgress"),pct=select("piAssetPercent"),message=select("piAssetStatus"),retry=select("piAssetRetry");
 if(!bar||!pct||!message||!retry)return;
 const completed=new Set(),retained=new Map();
-const keep=/^assets\/(?:loot-[ab]\/|sprites\/(?:survivor-|player)|crew\/(?:neda-patient-|(?:samer|layan|neda|younes|karima)-classic-(?:walk|run|work|pair)))/;
+const keep=/^assets\/(?:loot-[ab]\/|sprites\/(?:survivor-|player)|zombies\/(?:walker|sprinter|armored|warden)-full\.webp$|crew\/(?:neda-patient-|(?:samer|layan|neda|younes|karima)-classic-(?:walk|run|work|pair)))/;
 const pathPattern=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
 let files,pending,done=false;
 const label=()=>"Loading game files";

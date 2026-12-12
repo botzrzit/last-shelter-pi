@@ -738,3 +738,22 @@ body.vehicle-driving #towerAccess,body.vehicle-driving #attackBtn,body.vehicle-d
 #worldMissionOffer:focus-visible{outline:2px solid #ffd493;outline-offset:2px}
 .mission-contract.mission-recommended{border-color:#c78a55;background:#392b20}
 .mission-recommended header small{color:#ffc483;font-weight:700}
+
+/* Last Shelter Pi: distinct zoom dock and reachable Android safe zones. */
+body.game-active #gameScreen .game-footer #worldZoom{align-self:center;pointer-events:auto;flex:none}
+body.game-active #gameScreen .game-footer #worldZoom:not([hidden]){display:flex}
+@media (orientation:portrait),(pointer:coarse){
+ body.game-active #gameScreen{--pi-hud-start:max(16px,calc(env(safe-area-inset-left,0px) + 8px));--pi-hud-end:max(22px,calc(env(safe-area-inset-right,0px) + 10px));--pi-hud-lift:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px));--pi-hud-top:max(8px,env(safe-area-inset-top,0px));--pi-shortcut-top:calc(var(--pi-hud-top) + 48px)}
+ body.game-active #gameScreen .game-head{left:var(--pi-hud-start);right:var(--pi-hud-end);top:var(--pi-hud-top)}
+ body.game-active #gameScreen .mobile-controls{left:var(--pi-hud-start);right:var(--pi-hud-end);bottom:var(--pi-hud-lift)}
+ body.game-active #gameScreen .action-pad{flex-direction:row;gap:4px}
+ body.game-active #gameScreen .action-pad button{width:clamp(48px,10vmin,61px);height:44px;margin:0}
+ body.game-active #gameScreen .game-footer{bottom:calc(var(--pi-hud-lift) + 53px)}
+ body.game-active #gameScreen .game-footer #worldZoom{min-height:44px}
+ body.game-active #gameScreen .game-footer #worldZoom button{min-width:44px}
+ body.game-active #gameScreen .shelter-shortcuts{top:var(--pi-shortcut-top);right:var(--pi-hud-end);grid-auto-flow:row;grid-template-columns:repeat(3,44px);gap:4px;max-height:calc(100% - var(--pi-shortcut-top) - var(--pi-hud-lift) - 53px);overflow:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y}
+ body.game-active #gameScreen .shelter-shortcuts .mini{width:44px;height:44px;margin:0}
+}
+@media (orientation:portrait){
+ body.game-active #gameScreen{--pi-hud-start:max(16px,calc(env(safe-area-inset-top,0px) + 8px));--pi-hud-end:max(60px,calc(env(safe-area-inset-bottom,0px) + 10px));--pi-hud-lift:max(24px,calc(env(safe-area-inset-left,0px) + 12px));--pi-hud-top:max(8px,env(safe-area-inset-right,0px))}
+}

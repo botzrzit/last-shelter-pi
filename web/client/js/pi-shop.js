@@ -31,7 +31,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   initial=PRODUCTS.find(p=>p.id===prefer)||PRODUCTS.find(p=>p.id==="pistol");
  const canTry=p=>gearTrial&&canSandbox(p.id)||crewTrial&&p.id==="crewboost";
  const quote=p=>canTry(p)?`<bdi class="pi-amount" dir="auto">${p.id==="crewboost"?getCrew()?.price??160:getGear()?.trialPrices?.[p.id]??0} رصيد</bdi>`:price(p);
- let selected=initial;
+ let selected=initial,busy=false;
  const cards=products=>products.map(p=>`<button class="pi-pack" type="button" aria-pressed="${p===initial}" data-pack="${p.id}">
   ${art(p)}<span class="pi-pack-title"><strong>${p.name}</strong>${quote(p)}</span>
   <span class="pi-pack-note">${p.note}</span><span class="pi-pack-contents">${Object.entries(FORMAT).filter(([id])=>p[id]).map(([id,[label,file]])=>`<span>${img(file)} <b>${p[id]}</b> ${label}</span>`).join("")}</span>
@@ -40,14 +40,14 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   <header class="facility-header"><div><h2 class="facility-title" id="piShopTitle">${img("warehouse.svg")} متجر الملجأ</h2><p>العتاد والإمدادات بعملة Pi Network</p></div><b class="facility-level pi-preview-badge">${trial?"اختبار منفصل":"Pi Network"}</b></header>
   <nav class="pi-shop-nav" aria-label="أقسام المتجر"><button id="piShopGear" class="secondary" type="button">العتاد</button><button id="piShopCrew" class="secondary" type="button">الفريق</button><button id="piShopSupplies" class="secondary" type="button">الإمدادات</button><span id="piShopLoadout"></span></nav>
   <div class="pi-shop-body" id="piShopBody" role="region" aria-label="قائمة حزم الإمداد" tabindex="0">
-   <p class="pi-shop-note" id="piNotice">${crewTrial?"هذه تجربة مجانية لنشاط الفريق. الرصيد هنا تجريبي ولا يؤثر في حفظك أو رصيد Pi.":trial?"الشراء هنا محاكاة مجانية. لا تُخصم Pi ولا تنتقل المشتريات إلى حفظك الأساسي.":"تظهر موافقة Pi Wallet عند اختيار الشراء. لا تُخصم أي Pi عند تسجيل الدخول."}</p>
+   <p class="pi-shop-note" id="piNotice" role="status" aria-live="polite">${crewTrial?"هذه تجربة مجانية لنشاط الفريق. الرصيد هنا تجريبي ولا يؤثر في حفظك أو رصيد Pi.":trial?"الشراء هنا محاكاة مجانية. لا تُخصم Pi ولا تنتقل المشتريات إلى حفظك الأساسي.":"اضغط حزمة لفتح Pi Wallet. لا تُخصم أي Pi قبل تأكيدك داخل المحفظة."}</p>
    <section class="pi-shelf" aria-labelledby="piGearTitle"><h3 id="piGearTitle">العتاد</h3><div class="pi-packs pi-packs-gear">${cards(PRODUCTS.filter(p=>GEAR.has(p.id)))}</div></section>
    <section class="pi-shelf" aria-labelledby="piCrewTitle"><h3 id="piCrewTitle">الفريق</h3><div class="pi-packs">${cards(PRODUCTS.filter(p=>p.id==="crewboost"))}</div></section>
    <section class="pi-shelf" aria-labelledby="piSupplyTitle"><h3 id="piSupplyTitle">الإمدادات</h3><div class="pi-packs">${cards([PRODUCTS.find(p=>p.id===COIN_PACK),...PRODUCTS.filter(p=>!GEAR.has(p.id)&&p.id!=="crewboost"&&p.id!==COIN_PACK)])}</div></section>
   </div>
   <footer class="facility-footer pi-shop-footer">
    <p id="piSummary" aria-live="polite">${initial.name} · ${quote(initial)}</p>
-   <div class="building-actions"><button type="button" class="primary" id="piPay" aria-describedby="piNotice"${trial?"":" disabled"}>${img(trial?"armory.svg":"lock.webp")} ${trial?"شراء تجريبي":"الدفع غير متاح"}</button>
+   <div class="building-actions">${trial?`<button type="button" class="primary" id="piPay" aria-describedby="piNotice">${img("armory.svg")} شراء تجريبي</button>`:""}
    ${!trial&&typeof openTest==="function"?`<button type="button" class="secondary" id="piShopTest">${testLabel(initial.id)}</button>`:""}
    ${!trial&&typeof openCrewTest==="function"?'<button type="button" class="secondary" id="piCrewTest">جرّب نشاط الفريق</button>':""}
    ${typeof openCoinSupply==="function"?`<button type="button" class="secondary" id="piCoinSupply">${img("coin.svg")} تموين بالعملات</button>`:""}
@@ -62,11 +62,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   const gear=getGear(),crew=getCrew();
   if(loadout&&crewTrial)loadout.textContent=(crew?.boostActive?"النشاط الكلي مفعّل":`${crew?.credits??0} رصيد تجريبي`)+` · ${crew?.coins??0} عملات الملجأ`;
   else if(loadout&&gear)loadout.textContent=`${playerNames[gear.equipped]||playerNames.axe} · ${gear.ammo||0} ذخيرة`+(gearTrial?` · ${gear.credits??0} رصيد تجريبي · ${gear.coins??0} عملات الملجأ`:"");
-  if(checkout&&pay&&!trial){
-   if(!modalRoot.contains(pay))return false;
-   pay.disabled=!checkout.enabled||checkout.running||!selected.amount;
-   pay.textContent=checkout.running?"جارٍ انتظار Pi Wallet…":checkout.enabled?`شراء بـ ${selected.amount} Pi`:"الدفع غير متاح";
-  }
+  if(checkout&&!trial)for(const button of buttons)button.disabled=busy||checkout.running;
   if(trial&&pay){
    if(selected.id==="crewboost"&&crewTrial){
     pay.disabled=!!crew?.boostActive||(crew?.credits??0)<(crew?.price??160);
@@ -84,6 +80,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   for(const other of buttons)other.setAttribute("aria-pressed",String(other===button));
   summary.innerHTML=`${selected.name} · ${quote(selected)}`;
   notice();
+  if(checkout&&!trial)void openPiWallet(next);
  });
  if(trial&&pay)pay.onclick=()=>{
   if(!canTry(selected)||pay.disabled)return;
@@ -91,17 +88,28 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   if(!result?.ok){summary.textContent=result?.error||"تعذّر تنفيذ الشراء التجريبي.";notice();return;}
   summary.innerHTML=`تم الشراء التجريبي: ${selected.name}`;notice();
  };
- if(checkout&&pay&&!trial){
-  const stop=checkout.onChange(()=>{if(!modalRoot.contains(pay)){stop();return;}notice();});
-  pay.onclick=async()=>{
-   if(pay.disabled)return;
-   noticeText.textContent="تابع في Pi Wallet. لن تُضاف الحزمة قبل تأكيد المعاملة.";
-   const result=await checkout.buy(selected,onReceipt||(()=>{}));
-   if(modalRoot.contains(pay)){
-    noticeText.textContent=({verified:"تأكد الدفع. أُرسلت الحزمة إلى حفظ حساب Pi.", recovered:"تمت معالجة الدفعة السابقة. لم تبدأ عملية شراء جديدة.", recorded:"تأكد الدفع وحُفظ الإيصال. أعد فتح المتجر لمزامنة الحزمة.", pending:"قد تكون الدفعة قيد التأكيد. لا تدفع مرة أخرى؛ افتح المتجر للتحقق.",cancelled:"أُلغي الشراء.",unavailable:"تعذّر البدء بالدفع. تحقّق من Pi Browser وحاول لاحقًا."})[result];
-    notice();
-   }
-  };
+ async function openPiWallet(product){
+  if(busy||checkout.running||!product.amount)return;
+  if(!checkout.enabled){
+   noticeText.textContent="الدفع غير متاح الآن. انتظر لحظة ثم اضغط الحزمة مرة أخرى.";
+   void checkout.refresh();
+   return;
+  }
+  busy=true;notice();
+  noticeText.textContent="جارٍ فتح Pi Wallet. لن تُخصم أي Pi قبل تأكيدك داخل المحفظة.";
+  const messages={verified:"تأكد الدفع. أُرسلت الحزمة إلى حفظ حساب Pi.",recovered:"تمت معالجة الدفعة السابقة. لم تبدأ عملية شراء جديدة.",recorded:"تأكد الدفع وحُفظ الإيصال. أعد فتح المتجر لمزامنة الحزمة.",pending:"قد تكون الدفعة قيد التأكيد. لا تدفع مرة أخرى؛ افتح المتجر للتحقق.",cancelled:"أُلغي الشراء.",unavailable:"تعذّر البدء بالدفع. تحقّق من Pi Browser وحاول لاحقًا."};
+  try{
+   const result=await checkout.buy(product,onReceipt||(()=>{}));
+   if(modalRoot.contains(noticeText))noticeText.textContent=messages[result]||messages.unavailable;
+  }catch{
+   if(modalRoot.contains(noticeText))noticeText.textContent=messages.unavailable;
+  }finally{
+   busy=false;
+   if(modalRoot.contains(noticeText))notice();
+  }
+ }
+ if(checkout&&!trial){
+  const stop=checkout.onChange(()=>{if(!modalRoot.contains(noticeText)){stop();return;}notice();});
   void checkout.refresh();
  }
  if(test)test.onclick=()=>openTest(canSandbox(selected.id)?selected.id:"pistol");
