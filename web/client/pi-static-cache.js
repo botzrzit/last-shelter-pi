@@ -2,8 +2,8 @@
 
 // Bump this generation (and the loader's registration URL) whenever a
 // release changes the media manifest or replaces any file at the same URL.
-const generation=143,prefix="last-shelter-pi-static-v",cacheName=prefix+generation;
-const manifestPath="/assets/pi-entry-files-v141.json";
+const generation=144,prefix="last-shelter-pi-static-v",cacheName=prefix+generation;
+const manifestPath="/assets/pi-entry-files-v144.json";
 const assetPath=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
 const mediaPath=/^\/assets\/.+\.(?:webp|png|jpe?g|svg|wav|mp3)$/i;
 const silentGet={credentials:"omit",mode:"same-origin",redirect:"error"};

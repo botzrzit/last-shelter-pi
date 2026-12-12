@@ -2486,7 +2486,7 @@ function movementIntent(){
 function zombieSound(cue,z,gain=.75){
  if(!game||!z||!sound)return false;
  const p=game.player,dx=z.x-p.x,d=Math.hypot(dx,z.y-p.y);
- const range=cue==="zombieAlert"?255:cue==="zombieStep"?154:245;
+ const range=cue==="zombieAlert"?255:cue==="zombieStep"?154:cue==="zombieWallImpact"?170:cue==="zombiePlayerImpact"?110:245;
  if(d>=range)return false;
  const weight=Math.max(0,1-d/range),pan=Math.max(-.9,Math.min(.9,dx/136));
  const rate=z.type==="armored"||z.type==="tank"?.82:z.type==="sprinter"||z.type==="runner"?1.15:z.type==="crawler"?.9:1;
@@ -2853,7 +2853,7 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
   z.isStriking=true;
   const beat=zombieWallBeats.get(z);
   if(!beat||beat.wall!==wall||beat.day!==!!z.day||t>=beat.next){
-   zombieSound("zombieAttack",z,.52);zombieWallBeats.set(z,{wall,day:!!z.day,next:t+(q?LEADERS.cadence(q,z):.8)});
+   zombieSound("zombieWallImpact",z,.76);zombieWallBeats.set(z,{wall,day:!!z.day,next:t+(q?LEADERS.cadence(q,z):.8)});
   }
   if(g.assault&&g.raid){CYCLE.tag(g.raid,"walls",id);if(wall.hp<=0)CYCLE.tag(g.raid,"broken",id);}
  }else zombieWallBeats.delete(z);
@@ -2863,9 +2863,25 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
   z.audioTravel=(z.audioTravel||0)+travelled;
   if(z.audioTravel>=stride){z.audioTravel%=stride;zombieSound("zombieStep",z,.56);}
  }
- if(chasing&&!obstacle&&inReach()){
+ // Attack audio follows the existing reach/cooldown. It never changes damage timing.
+ const gapToSurvivor=Math.hypot(z.x-p.x,z.y-p.y);
+ const melee=chasing&&!obstacle&&inReach();
+ const ready=chasing&&!obstacle&&!p.dead&&gapToSurvivor<z.r+45&&z.attack<=.22&&!zombieTrace(z,p,1,obs);
+ if(ready&&!z.audioWindup){
+  z.audioWindup=true;
+  zombieSound("zombieAttack",z,.92);
+ }else if(z.audioWindup&&!ready&&!melee){
+  if(chasing&&!obstacle&&gapToSurvivor<z.r+65)zombieSound("zombieClawSwish",z,.72);
+  z.audioWindup=false;
+ }
+ if(melee){
   z.isStriking=true;z.attack-=dt;
-  if(z.attack<=0){g.health-=z.damage;z.attack=q?LEADERS.cadence(q,z):z.pack?.62:.7;g.damageFlash=.12;zombieSound("zombieAttack",z,.66)}
+  if(z.attack<=0){
+   g.health-=z.damage;z.attack=q?LEADERS.cadence(q,z):z.pack?.62:.7;g.damageFlash=.12;
+   if(!z.audioWindup)zombieSound("zombieAttack",z,.85);
+   z.audioWindup=false;
+   zombieSound("zombiePlayerImpact",z,1);
+  }
  }
 }
 function ageArrowMarks(g,dt){
