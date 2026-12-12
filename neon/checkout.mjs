@@ -33,9 +33,15 @@ function json(status, data) {
 const bytes = hex => Uint8Array.from(hex.match(/../g), v => Number.parseInt(v, 16));
 const hex = bin => [...new Uint8Array(bin)].map(x => x.toString(16).padStart(2, '0')).join('');
 const randomId = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+const epochMillis = value => {
+  const parsed=typeof value==='number'?value:
+    typeof value==='string'&&/^[1-9]\d{0,15}$/.test(value)?Number(value):NaN;
+  if(!Number.isSafeInteger(parsed)||parsed<=0)fail(500,'order_timestamp_invalid');
+  return parsed;
+};
 const orderBytes = (o) => new TextEncoder().encode(JSON.stringify([
   'last-shelter.pi.mainnet.v1',o.id,o.uid,o.sku,o.amount_stroops,o.grants_json,o.memo,
-  o.currency,o.network,o.recipient,o.issued_ms,o.expires_ms,
+  o.currency,o.network,o.recipient,epochMillis(o.issued_ms),epochMillis(o.expires_ms),
 ]));
 const importKey = (key) => crypto.subtle.importKey('raw',bytes(key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 const sign = async (o, key) => hex(await crypto.subtle.sign('HMAC',key,orderBytes(o)));
@@ -125,8 +131,8 @@ async function checkPayment(p,o,pid,key) {
      (p.asset_code!==undefined && p.asset_code!==CURRENCY) ||
      (p.asset_type!==undefined && p.asset_type!=='native') ||
      (p.asset_issuer!==undefined && p.asset_issuer!==null)) fail(409,'payment_mismatch');
-  const at=Date.parse(p.created_at);
-  if(!Number.isFinite(at)||at<o.issued_ms-CLOCK_SKEW_MS||at>o.expires_ms+CLOCK_SKEW_MS) fail(409,'payment_mismatch');
+  const at=Date.parse(p.created_at),issued=epochMillis(o.issued_ms),expires=epochMillis(o.expires_ms);
+  if(!Number.isFinite(at)||at<issued-CLOCK_SKEW_MS||at>expires+CLOCK_SKEW_MS) fail(409,'payment_mismatch');
   if(p.status?.cancelled!==false || p.status?.user_cancelled!==false) fail(409,'payment_cancelled_or_unknown');
   return p;
 }
@@ -235,6 +241,8 @@ export async function handlePi(request,env,{fetcher=globalThis.fetch,now=Date.no
       return json(200,receipt(verified));
     } finally { await db.release(id,nonce); }
   } catch(e) {
-    return e instanceof HttpError?json(e.status,{error:e.code}):json(500,{error:'internal_error'});
+    const status=e instanceof HttpError?e.status:500,code=e instanceof HttpError?e.code:'internal_error';
+    if(path==='/api/pi/approve'||path==='/api/pi/complete')console.warn('pi_checkout_rejected',path,status,code);
+    return json(status,{error:code});
   }
 }
