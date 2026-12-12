@@ -15,6 +15,10 @@ const messages={
  waiting:"Approve sign-in in Pi Browser.",
  browser:"Open the game in Pi Browser, then try signing in.",
  consent:"Sign-in didn’t finish. Tap Continue with Pi to try again.",
+ piDenied:"Pi sign-in was cancelled or denied. Tap Continue with Pi to try again. (PI-01)",
+ piTimeout:"Pi Browser didn’t reply in time. Return to the game and try again. (PI-02)",
+ piRejected:"Pi Browser couldn’t authorize this game. Tap Continue with Pi to try again. (PI-03)",
+ piNoToken:"Pi Browser replied without a sign-in token. Tap Continue with Pi to try again. (PI-04)",
  unavailable:"Pi sign-in is unavailable at this address.",
  loadingAssets:"Signed in. The shelter will open when the game files are ready.",
  loadingWorld:"Signed in. Checking your saved progress…",
@@ -24,7 +28,7 @@ const messages={
 function status(key){out.textContent=messages[key]||messages.consent}
 function deadline(promise,ms){
  return new Promise((resolve,reject)=>{
-  const t=setTimeout(()=>reject(Error("timeout")),ms);
+  const t=setTimeout(()=>reject(Object.assign(Error("timeout"),{shelterDeadline:true})),ms);
   Promise.resolve(promise).then(v=>{clearTimeout(t);resolve(v);},e=>{clearTimeout(t);reject(e);});
  });
 }
@@ -108,14 +112,24 @@ async function requestLogin(){
  try{
   // Invoke the official SDK inside the actual click, before any await.
   const login=await deadline(readyPi.authenticate(["username"],()=>{}),90000);
-  if(typeof login?.accessToken!=="string"||!/^[A-Za-z0-9_.~+/=-]{16,4096}$/.test(login.accessToken))throw Error("token");
+  if(typeof login?.accessToken!=="string"||!/^[A-Za-z0-9_.~+/=-]{16,4096}$/.test(login.accessToken)){status("piNoToken");return;}
   phase="session";
   const account=await call("/session",{method:"POST",headers:{Authorization:"Bearer "+login.accessToken,"Content-Type":"application/json"},body:"{}"});
   if(!account?.authenticated){status("session");return;}
   const confirmed=await call("/session");
   if(!confirmed?.authenticated||confirmed.accountRef!==account.accountRef){status("storage");return;}
   await openGame(confirmed);
- }catch{status(phase==="pi"?"consent":"session");}
+ }catch(error){
+  if(phase!=="pi"){status("session");return;}
+  // Categorize locally; do not display or report raw SDK messages, tokens or account data.
+  const code=typeof error?.code==="string"?error.code:"";
+  const name=typeof error?.name==="string"?error.name:"";
+  const msg=typeof error?.message==="string"?error.message:typeof error==="string"?error:"";
+  const reason=(code+" "+name+" "+msg).slice(0,512);
+  if(error?.shelterDeadline===true||/timeout|timed.out|time.limit/i.test(reason)){status("piTimeout");return;}
+  if(/cancel|reject.*permission|permission.*denied|user.*denied|consent.*denied/i.test(reason)){status("piDenied");return;}
+  status("piRejected");
+ }
  finally{inProgress=false;action.disabled=false;}
 }
 window.addEventListener("shelterlegalaccepted",()=>void loadGame());
