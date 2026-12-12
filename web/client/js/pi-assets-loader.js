@@ -32,7 +32,7 @@ async function download(path){
 }
 async function load(){
  if(!files){
-  const r=await fetch("assets/pi-entry-files-v137.json",{credentials:"omit",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000)});
+  const r=await fetch("assets/pi-entry-files-v141.json",{credentials:"omit",mode:"same-origin",redirect:"error",signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error("manifest");
   const list=await r.json();
   if(!Array.isArray(list)||!list.length||list.length>2000||new Set(list).size!==list.length||list.some(p=>typeof p!=="string"||p.includes("..")||!pathPattern.test(p)))throw Error("manifest");

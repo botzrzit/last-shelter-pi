@@ -1544,7 +1544,7 @@ function refreshHud(){
  $("combatTimer").hidden=!!g.photoStudio||!night&&!g.lab;
  $("waveTimeline").hidden=!!g.photoStudio||!night&&!g.lab;
  refreshTowerHud(g);refreshVehicleHud(g);
- const dayClock=$("worldClock"),missionsBtn=$("sideMissions"),arrow=$("waypointArrow"),interact=$("missionInteract");
+ const dayClock=$("worldClock"),missionsBtn=$("sideMissions"),interact=$("missionInteract");
  dayClock.hidden=!CYCLE||!!g.lab||!!g.buildTrial;
  missionsBtn.hidden=!missionsAllowed();
  $("sideCrew").hidden=!crewAllowed(g);
@@ -1552,7 +1552,7 @@ function refreshHud(){
  $("coinWallet").hidden=!COINS||!!g.lab;
  if(COINS&&!g.lab)$("coinCount").textContent=wallet();
  if(g.lab){
-  $("nightBtn").hidden=true;$("waypointHint").hidden=true;arrow.hidden=true;$("worldMission").hidden=true;interact.hidden=true;
+  $("nightBtn").hidden=true;$("waypointHint").hidden=true;g.wayfinderTarget=null;$("worldMission").hidden=true;interact.hidden=true;
   if($("worldMissionOffer"))$("worldMissionOffer").hidden=true;
   $("accountTag").textContent="ساحة الاختبار";$("characterTag").textContent=g.lab.mode==="all"?`الأنواع ${g.lab.count}`:ROSTER.get(g.lab.mode).name;
   $("tutorial").textContent=g.lab.result||(g.shopTrial?"تجربة المتجر · لا تخصم Pi ولا تغيّر حفظك":"تجربة منفصلة · لا تغيّر حفظك");
@@ -1565,11 +1565,13 @@ function refreshHud(){
  const atCamp=withinCamp(g.player);
  const wallIncomplete=starterLeft()>0;
  $("nightBtn").hidden=!!g.photoStudio||night||!atCamp||wallIncomplete;$("nightBtn").disabled=wallIncomplete||!!g.work||!!g.driving;
- const nav=$("waypointHint"),target=currentWaypoint(),hint=waypointText(g.player,target);
- g.wayfinderTarget=target;
- nav.hidden=!hint;if(nav.textContent!==hint)nav.textContent=hint;
- arrow.hidden=!target||Math.hypot(target.x-g.player.x,target.y-g.player.y)<32;
- if(!arrow.hidden)arrow.style.setProperty("--heading",Math.round(Math.atan2(target.y-g.player.y,target.x-g.player.x)*180/Math.PI)+"deg");
+ const nav=$("waypointHint"),target=currentWaypoint(),wayfinder=window.LastShelterPiWayfinder;
+ const language=window.ShelterI18n?.getLanguage?.()??document.documentElement.lang??"en";
+ const steps=wayfinder?.remainingSteps(g.player,target)??null;
+ g.wayfinderTarget=target;g.wayfinderLanguage=language;
+ const hint=steps===null?"":wayfinder.formatSteps(steps,language)+" "+worldText("خطوة");
+ nav.hidden=!hint||!!g.buildTrial||!!g.photoStudio||!!window.LastShelterPlayHud?.isHidden?.();
+ if(nav.textContent!==hint)nav.textContent=hint;
  if(!dayClock.hidden){
   const remaining=Math.max(0,night?nightDuration()-g.elapsed:CYCLE.DAY_SECONDS-save.calendar.elapsed);
   const text=`${CYCLE.clock(save.calendar,g.phase,g.elapsed,nightDuration())} · ${night?"الفجر":"الظلام"} ${fmt(Math.ceil(remaining))}`;
@@ -3366,14 +3368,6 @@ function explorationLabel(p){
  return p.y<BASE_H?"اتبع الطريق نحو المعالم":"الطريق الجنوبي";
 }
 const bearings=["شرق","جنوب شرقي","جنوب","جنوب غربي","غرب","شمال غربي","شمال","شمال شرقي"];
-function waypointText(p,target=currentWaypoint()){
- if(!target)return "";
- const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
- const name=target.name;
- if(target.id.startsWith("story-")&&STORY.near(storyData(),p))return "وصلت إلى "+name+" · افتح الدفتر";
- if(d<48)return `وصلت إلى ${name}`;
- return `${name} · ${bearings[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8]} · ${Math.round(d)} خطوة`;
-}
 function showExpedition(view=game?.mapView||(FRONT&&FRONT.oldDistance(game?.player.x,game?.player.y)>0?"world":"local")){
  if(!WORLD||!game?.paused)return;
  if(!FRONT)view="local";game.mapView=view;
@@ -4094,7 +4088,7 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  LAND?.drawLampPools?.(ctx,cam,vw,vh,g.phase==="night");
  ctx.restore();
  if(!g.photoStudio&&!g.buildTrial&&!window.LastShelterPlayHud?.isHidden?.()){
-  window.LastShelterPiWayfinder?.draw(ctx,g.player,g.wayfinderTarget,{camera:cam,scale,width:canvas.clientWidth,height:canvas.clientHeight});
+  window.LastShelterPiWayfinder?.draw(ctx,g.player,g.wayfinderTarget,{camera:cam,scale,width:canvas.clientWidth,height:canvas.clientHeight,language:g.wayfinderLanguage});
  }
  if(g.damageFlash>0){ctx.fillStyle="#ff4b4b33";ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight)}
 }
@@ -5708,7 +5702,7 @@ const soundButton=$("soundBtn");
 function syncSoundControl(){
  const icon=sound?"sound-on":"sound-off",label=sound?"كتم الصوت":"تفعيل الصوت";
  $("soundGlyph").src=glyphPath(icon);
- $("sideSoundGlyph").src=glyphPath(icon);
+ $("sideSoundGlyph").src="assets/ui/hud-v141/"+(sound?"sound":"sound-off")+".svg";
  $("sideSound").setAttribute("aria-label",label);$("sideSound").setAttribute("title",label);$("sideSound").setAttribute("aria-pressed",String(sound));
  if(typeof window!=="undefined"){
   window.LastShelterAudio?.setMuted(!sound);
