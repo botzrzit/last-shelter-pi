@@ -37,7 +37,7 @@ const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
 const CAR=window.LastShelterVehicle;
-const BUILD_REV="130", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="157", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
 $("gameScreen")?.classList?.add("original-edge-layout");
@@ -1970,6 +1970,12 @@ if(PI_MODE){
  window.addEventListener("pageshow",recoverPiPacks);
  setTimeout(recoverPiPacks,0);
 }
+const paintedTool=id=>["pistol","rifle","bow"].includes(id)?id:"legacy";
+if(typeof Image==="function"){
+ const hudAtlas=new Image();
+ hudAtlas.onload=()=>$("gameScreen")?.classList?.add("painted-hud-ready");
+ hudAtlas.src="assets/ui/painted-hud/atlas.webp";
+}
 function refreshWeaponHud(){
  if(!game)return;
  updateOriginalLoadout();
@@ -1979,6 +1985,7 @@ function refreshWeaponHud(){
  const next=availableTools();
  const hint=next.length>1?"تبديل السلاح (X)":huntEnabled()?"اصنع قوسًا في ورشة العمل أو استعمل الفأس.":"الفأس هو السلاح المتاح.";
  const mode=$("weaponMode"),action=$("attackBtn"),icon=glyphPath(p.icon);
+ if(action.dataset)action.dataset.paintedIcon=towerStone?"legacy":paintedTool(tool);
  mode.setAttribute("aria-pressed",String(tool==="axe"));
  mode.setAttribute("aria-label",p.name+details+" · "+hint);
  mode.setAttribute("title",hint);
@@ -2198,7 +2205,7 @@ function build(){if(!game||game.lab||game.ended||game.paused||game.work||game.to
  const site=game.wallSites.filter(f=>interactionDistance(f)<=55&&!game.barricades.some(b=>b.site===f.id)).sort((a,b)=>interactionDistance(a)-interactionDistance(b))[0];
  if(site){beginWork(site);return}
  if(!prepBudget({w:20,e:2})){toast("احتفظ بالخشب والطاقة لإكمال السور");return}if(energy()<2){toast("الطاقة غير كافية");return}if(save.wood<20||save.scrap<8){toast("تحتاج 20 خشب و8 خردة للبناء");return}let p=game.player;let candidate={x:p.x+p.dirX*55,y:p.y+p.dirY*55,hw:18,hh:8};if([...solids(),...game.wallSites.map(rect),...buildings.map(effectivePlot),...(FARM&&openedRing()===2?FARM.plots.map(p=>({...p,hw:p.w/2,hh:p.h/2})):[])].some(b=>Math.abs(b.x-candidate.x)<b.hw+18&&Math.abs(b.y-candidate.y)<b.hh+8)||hits(p.x,p.y,p.r,candidate)){toast('المكان غير مناسب للبناء');return}save.wood-=20;save.scrap-=8;save.energy-=2;game.barricades.push({x:p.x+Math.cos(Math.atan2(p.dirY,p.dirX))*55,y:p.y+Math.sin(Math.atan2(p.dirY,p.dirX))*55,hp:wallHP()});persist();toast("تم وضع حاجز دفاعي");missionEvent({type:"construction",amount:1})}
-function heal(){if(!game||game.lab||game.ended||game.paused)return;if(save.med<=0){toast("لا توجد حقائب إسعاف");return}if(game.health>=game.maxHealth){toast("الصحة ممتلئة");return}save.med--;const before=game.health;game.health=Math.min(game.maxHealth,game.health+medHeal(level("health")));$("health").textContent=Math.ceil(game.health);playSfx("heal",{gain:.66});playCue("heal");persist();toast("استعدت "+Math.round(game.health-before)+" نقطة صحة");missionEvent({type:"heal",amount:1})}
+function heal(){if(!game||game.lab||game.ended||game.paused)return;if(save.med<=0){toast("لا توجد حقائب إسعاف");return}if(game.health>=game.maxHealth){toast("الصحة ممتلئة");return}save.med--;if($("med"))$("med").textContent=save.med;const before=game.health;game.health=Math.min(game.maxHealth,game.health+medHeal(level("health")));$("health").textContent=Math.ceil(game.health);playSfx("heal",{gain:.66});playCue("heal");persist();toast("استعدت "+Math.round(game.health-before)+" نقطة صحة");missionEvent({type:"heal",amount:1})}
 function stopStoryAudio(){$("modalContent").querySelector?.("#storyTapeAudio")?.pause?.()}
 function showModal(html){if(game?.paused)window.LastShelterGameAudio?.stop();stopStoryAudio();stopSupplyTicker();resetPad();clearAttack();$("modalContent").innerHTML=html;$("modal").classList.remove("hidden")}
 function closeModal(){stopStoryAudio();stopSupplyTicker();stopFarmTicker();$("modal").classList.add("hidden")}
@@ -4119,12 +4126,11 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  WORLD_LIFE?.details(ctx,cam,vw,vh,envTime,isNight,reduceStoryMotion.matches,livingGroundClear);
  ctx.save();ctx.globalAlpha=.48;
  for(const row of wornTrail)drawLandmark(row,cam,vw,vh);
- if(farmUnlocked()&&farmPlots().length>=5)for(const row of farmAisle)drawLandmark(row,cam,vw,vh);
  ctx.globalAlpha=.61;
  for(const row of newVegetation)drawLandmark(row,cam,vw,vh);
  ctx.restore();
  for(const row of cover)drawLandmark(row,cam,vw,vh);
- if(farmVisible())FARM.draw(ctx,farmerData(),cam,vw,vh,Date.now(),farmLayout());
+ if(farmVisible())FARM.draw(ctx,farmerData(),cam,vw,vh,Date.now(),farmLayout(),g.farmGesture);
  for(const row of WORLD?.decor||[])if(LAND?.lakeSceneryClear?.(row)!==false)drawLandmark(LAND?.fieldMargin?.(row)||row,cam,vw,vh);
  for(const row of LAND?.ruralScenery||[])if(LAND?.lakeSceneryClear?.(row)!==false)drawLandmark(row,cam,vw,vh);
  if(FRONT){
@@ -4177,6 +4183,7 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  shadeScene(cam,vw,vh,g);
  LAND?.drawLampPools?.(ctx,cam,vw,vh,isNight);
  if(isNight)WORLD_LIFE?.lamp(ctx,cam,vw,vh,facilities().filter(f=>level(f.id)>0&&facilityCondition(f.id)>0),envTime,reduceStoryMotion.matches);
+ if(g.farmGesture?.tilling)FARM.drawTillingDust(ctx,g.farmGesture);
  if(!g.photoStudio?.clean&&farmVisible())FARM.drawClocks(ctx,farmerData(),cam,vw,vh,Date.now(),farmLayout());
  ctx.restore();
  if(!g.photoStudio&&!g.buildTrial&&!window.LastShelterPlayHud?.isHidden?.()){
@@ -4859,7 +4866,7 @@ function drawCrewActor(p,time){
 function farmUnlocked(){return !!FARM&&ringFinished(2)}
 function progressiveFarm(){return !constructionSave&&!game?.crewTrial&&!game?.photoStudio;}
 const farmVisible=()=>farmUnlocked()||!!FARM;
-const farmLayout=()=>progressiveFarm()||!farmUnlocked()?true:"original-trial";
+const farmLayout=()=>!farmUnlocked()?true:progressiveFarm()?"organized":"original-trial";
 const farmPlots=()=>FARM.activePlots(farmerData(),farmLayout());
 const farmExpansionStock=()=>({level:account(),wood:save.wood,stone:save.stone,energy:energy()});
 function buildFarmPlot(id){
@@ -4905,13 +4912,28 @@ function useFarmNearby(){
  button.hidden=true;
  if(q.action==="plant"){openFarm(q.plot,true);return;}
  if(!freezeForPanel())return;
- if(q.action==="harvest"){applyFarmAction(q.plot.id,"harvest");resumeGame();return;}
  if(!farmAction(q.plot.id,q.action))resumeGame();
 }
 function openFarm(plot,quick=false){
  if(!farmVisible()||!game||game.ended||game.paused||game.work||game.farmGesture||game.driving)return;
  if(plot&&!FARM.near(game.player,plot)){toast("اقترب من الحقل أولًا");return}
  if(freezeForPanel()){const b=$("farmNearby");if(b)b.hidden=true;showFarm(plot?.id,0,quick);}
+}
+function planFieldTilling(player,plot,obstacles){
+ const span=plot.w*.28,y=plot.y+5;
+ const stops=[-1,0,1].map((half)=>({x:plot.x+half*span,y,facing:half<=0?1:-1}));
+ const orders=player.x>plot.x?[[2,1,0],[0,1,2]]:[[0,1,2],[2,1,0]];
+ for(const order of orders){
+  let from=player;const passes=[];
+  for(const i of order){
+   const stance=stops[i],path=planWorkRoute(from,[stance],obstacles);
+   if(!path)break;
+   passes.push({stance,route:path.route.slice(),mark:{x:stance.x,y:plot.y}});
+   from={...player,x:stance.x,y:stance.y};
+  }
+  if(passes.length===3)return passes;
+ }
+ return null;
 }
 function farmAction(id,action,arg,autoWater=action==="plant"){
  if(!farmVisible()||!game?.paused||game.ended||game.work||game.farmGesture||game.driving||game.phase!=="day")return false;
@@ -4921,11 +4943,16 @@ function farmAction(id,action,arg,autoWater=action==="plant"){
  if(clip){
   // Validate against a copy so nothing is consumed before the visible contact.
   if(!FARM.change(structuredClone(farmerData()),id,action,arg,Date.now(),farmBoosts()))return false;
-  const goals=[-1,1].map(side=>({x:plot.x+side*32,y:plot.y+9})).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
-  const path=planWorkRoute(p,goals,solids(p));
+  const harvest=action==="harvest",crop=harvest?FARM.view(farmerData(),id,Date.now()).crop:null;
+  const goals=[-1,1].map(side=>({x:plot.x+side*(harvest?plot.w*.29:32),y:plot.y+(harvest?7:9)})).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+  const obstacles=solids(p);
+  const passes=action==="prepare"?planFieldTilling(p,plot,obstacles):null;
+  const path=action==="prepare"?(passes&&{goal:passes[0].stance,route:passes[0].route}):planWorkRoute(p,goals,obstacles);
   if(!path){toast(defenseText("لا يوجد ممر مفتوح إلى الحقل","No clear path to the field"));return false;}
   p.axeSwing=null;p.bowCharge=null;p.pendingArrow=null;p.bowPose=null;p.shotAt=undefined;
   game.farmGesture={id:action,arg,plot,elapsed:0,walkTime:0,route:path.route.slice(),onPlot:false,didApply:false,autoWater,facing:path.goal.x<plot.x?1:-1};
+  if(crop){game.farmGesture.crop=crop;FIELD_ACTIONS.prepareCrop?.(crop);}
+  if(passes)Object.assign(game.farmGesture,{tilling:true,passes,pass:0,worked:[],facing:passes[0].stance.facing});
   resumeGame();return true;
  }
  if(!applyFarmAction(id,action,arg))return false;
@@ -4937,16 +4964,34 @@ function tickFarmGesture(g,dt){
  if(g.ended||g.phase!=="day"||g.work||g.driving||keys.attack||movementIntent().pace){
   g.farmGesture=null;return;
  }
+ if(a.dust)a.dust.age+=dt;
  if(a.route.length){
   a.walkTime+=dt;
   if(a.walkTime>2.8){g.farmGesture=null;return;}
   const q=a.route[0],x=q.x-p.x,y=q.y-p.y,d=Math.hypot(x,y);
   if(d<.85){a.route.shift();return;}
-  const step=Math.min(d,140*dt);
+  const step=Math.min(d,(a.tilling?100:140)*dt);
   p.dirX=x/d;p.dirY=y/d;moveBody(p,p.dirX*step,p.dirY*step);
   return;
  }
  a.onPlot=true;p.dirX=a.facing;p.dirY=0;a.elapsed=Math.min(clip.duration,a.elapsed+dt);
+ if(a.tilling){
+  const current=a.passes[a.pass];
+  if(!a.didApply&&a.elapsed>=clip.contact){
+   a.didApply=true;a.worked.push(current.mark);
+   a.dust={x:Math.max(a.plot.x-a.plot.w*.42,Math.min(a.plot.x+a.plot.w*.42,p.x+a.facing*19)),y:p.y+7,age:0};
+   playSfx("harvest",{gain:.22,rate:.89});
+  }
+  if(a.elapsed<clip.duration)return;
+  const next=a.passes[++a.pass];
+  if(next){
+   Object.assign(a,{onPlot:false,elapsed:0,walkTime:0,didApply:false,route:next.route.slice(),facing:next.stance.facing});
+  }else{
+   if(FARM.near(p,a.plot))applyFarmAction(a.plot.id,"prepare",null);
+   g.farmGesture=null;
+  }
+  return;
+ }
  if(!a.didApply&&a.elapsed>=clip.contact){
   a.didApply=true;
   if(!FARM.near(p,a.plot)||!applyFarmAction(a.plot.id,a.id,a.arg)){g.farmGesture=null;return;}
@@ -5115,7 +5160,7 @@ function updateOriginalLoadout(){
  const tools=availableTools(),equipped=equippedTool(),signature=tools.join(",")+"|"+equipped;
  if(rack.dataset.selection===signature)return;
  rack.dataset.selection=signature;
- rack.innerHTML=tools.map(id=>`<button class="mini" type="button" data-quick-tool="${id}" aria-label="${worldText(PLAYER_TOOLS[id].name)}" title="${worldText(PLAYER_TOOLS[id].name)}" aria-pressed="${id===equipped}">${equipmentGlyph(id,PLAYER_TOOLS[id].icon)}</button>`).join("");
+ rack.innerHTML=tools.map(id=>`<button class="mini" type="button" data-quick-tool="${id}" data-painted-icon="${paintedTool(id)}" aria-label="${worldText(PLAYER_TOOLS[id].name)}" title="${worldText(PLAYER_TOOLS[id].name)}" aria-pressed="${id===equipped}">${equipmentGlyph(id,PLAYER_TOOLS[id].icon)}</button>`).join("");
  for(const button of rack.querySelectorAll("[data-quick-tool]"))button.onclick=()=>{
   if(!game?.paused&&!game?.ended&&availableTools().includes(button.dataset.quickTool))setCombatMode(button.dataset.quickTool);
  };
@@ -5151,7 +5196,22 @@ function showWorldCards(){
 }
 function setupOriginalConsole(){
  const screen=$("gameScreen"),dock=$("topSupplyDock"),lower=$("survivorDock");
- const supply=screen?.querySelector?.(".quick-resources");
+ const supply=screen?.querySelector?.(".quick-resources"),healButton=$("healBtn"),medCount=$("med");
+ if(screen&&typeof Image==="function"){
+  const art=new Image();
+  art.onload=()=>screen.classList?.add("supply-art-ready");
+  art.src="assets/ui/painted-hud/supplies-atlas.webp";
+ }
+ // Move the existing heal action and stock counter. Keep the same click/key logic.
+ const oldMedRow=medCount?.closest?.(".resource-glyph");
+ if(healButton?.appendChild&&oldMedRow&&lower?.appendChild){
+  lower.appendChild(healButton);
+  healButton.setAttribute("aria-label",defenseText("استخدم إسعافًا","Use first aid"));
+  healButton.setAttribute("title",defenseText("علاج سريع","Quick heal"));
+  healButton.classList?.add("quick-heal");
+  const mark=document.createElement("i");mark.className="supply-painted-icon";mark.dataset.supplyArt="aid";mark.setAttribute("aria-hidden","true");
+  healButton.appendChild(mark);healButton.appendChild(medCount);oldMedRow.remove();
+ }
  if(dock?.appendChild&&supply?.querySelectorAll){
   dock.appendChild(supply);
   if(COINS){
@@ -5166,6 +5226,8 @@ function setupOriginalConsole(){
    const stat=row.querySelector("b")?.id;if(!stat||!icons[stat])continue;
    const icon=row.querySelector("img");if(icon)icon.src="assets/ui/supply-bronze/"+icons[stat]+".svg";
    row.dataset.resource=icons[stat];
+   const mark=document.createElement("i");mark.className="supply-painted-icon";
+   mark.dataset.supplyArt=icons[stat];mark.setAttribute("aria-hidden","true");row.appendChild(mark);
    const btn=document.createElement("button");btn.className="resource-plus";btn.type="button";btn.textContent="+";
    const coin=stat==="supplyCoinCount";
    btn.setAttribute("aria-label",coin?defenseText("طرق كسب عملات الملجأ","Earn shelter coins"):defenseText("تموين "+labels[stat],"Shop for "+stat));
@@ -6046,6 +6108,7 @@ document.addEventListener("click",event=>{
 syncSoundControl();
 addEventListener("fullscreenchange",()=>{
  const full=!!document.fullscreenElement;
+ const fullscreen=$("fullscreenBtn");if(fullscreen?.dataset)fullscreen.dataset.paintedIcon=full?"legacy":"fullscreen";
  for(const [btn,mark] of [["fullscreenBtn","fullscreenGlyph"],["menuBtn","menuGlyph"]]){
   $(mark).src=glyphPath(full?"exit-fullscreen":"fullscreen");
   $(btn).setAttribute("aria-label",full?"إنهاء ملء الشاشة":"ملء الشاشة");

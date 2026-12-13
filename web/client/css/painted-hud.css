@@ -1,0 +1,54 @@
+/* Approved icon atlas; layout, events and button labels remain unchanged. */
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"]){
+ position:relative;isolation:isolate;
+ border-color:transparent;box-shadow:none;background:transparent;
+}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"])::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ border-radius:inherit;background-image:url("../assets/ui/painted-hud/atlas.webp");
+ background-repeat:no-repeat;background-size:var(--paint-size);
+ background-position:var(--paint-pos);
+ filter:drop-shadow(0 1px 1px #0c0706b8);
+}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"]) > :is(img,svg),body.game-active #gameScreen.original-edge-layout.painted-hud-ready #sideFarm[data-painted-icon] > span{visibility:hidden}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"]):focus-visible{outline:2px solid #fff1af;outline-offset:2px}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"]):active::before{filter:brightness(1.2)}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"]):disabled::before{opacity:.52}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready #survivorDock #ownedTools button[aria-pressed="true"][data-painted-icon]:not([data-painted-icon="legacy"]){
+ border-color:transparent;box-shadow:none;background:transparent;
+ outline:2px solid #ffde83;outline-offset:0;
+}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready #sideSound[aria-pressed="false"]::before{filter:grayscale(.68) brightness(.74)}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready #sideSound[aria-pressed="false"]::after{
+ content:"";position:absolute;width:63%;height:2px;left:19%;top:50%;
+ background:#fff0cb;box-shadow:0 1px 2px #100904;transform:rotate(-43deg);pointer-events:none;
+}
+/* Keep the existing eye and system-fullscreen states legible after switching. */
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready #playHudToggle[aria-pressed="true"]::before{opacity:.45}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready #playHudToggle[aria-pressed="true"] > svg{visibility:visible;position:relative;z-index:1}
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready #fullscreenBtn[data-painted-icon="legacy"] > img{visibility:visible}
+/* The action pad is circular; the sheet has its own square border. The
+   artwork fits inside the existing target instead of cropping its corners. */
+body.game-active #gameScreen.original-edge-layout.painted-hud-ready .action-pad button[data-painted-icon]:not([data-painted-icon="legacy"])::before{inset:3px;border-radius:8px}
+[data-painted-icon="map"]{--paint-size:825.80645% 310.45455%;--paint-pos:1.55556% 2.59179%;}
+[data-painted-icon="bag"]{--paint-size:875.21368% 310.45455%;--paint-pos:15.82139% 2.59179%;}
+[data-painted-icon="missions"]{--paint-size:875.21368% 310.45455%;--paint-pos:29.05182% 2.59179%;}
+[data-painted-icon="sprout"]{--paint-size:906.19469% 310.45455%;--paint-pos:42.09660% 2.59179%;}
+[data-painted-icon="tools"]{--paint-size:935.15982% 310.45455%;--paint-pos:54.45599% 2.59179%;}
+[data-painted-icon="crew"]{--paint-size:970.61611% 310.45455%;--paint-pos:66.35819% 2.59179%;}
+[data-painted-icon="shop"]{--paint-size:961.50235% 310.45455%;--paint-pos:78.09264% 2.59179%;}
+[data-painted-icon="crate"]{--paint-size:1029.14573% 310.45455%;--paint-pos:89.23743% 2.59179%;}
+[data-painted-icon="wall"]{--paint-size:1061.13990% 310.45455%;--paint-pos:99.94609% 2.59179%;}
+[data-painted-icon="sound"]{--paint-size:829.14980% 339.80100%;--paint-pos:1.61022% 50.41494%;}
+[data-painted-icon="story"]{--paint-size:878.96996% 339.80100%;--paint-pos:15.70248% 50.41494%;}
+[data-painted-icon="cards"]{--paint-size:875.21368% 339.80100%;--paint-pos:28.99669% 50.41494%;}
+[data-painted-icon="rank"]{--paint-size:898.24561% 339.80100%;--paint-pos:42.47253% 50.41494%;}
+[data-painted-icon="gear"]{--paint-size:989.37198% 339.80100%;--paint-pos:79.03313% 50.41494%;}
+[data-painted-icon="pistol"]{--paint-size:1066.66667% 346.70051%;--paint-pos:11.15302% 93.82716%;}
+[data-painted-icon="rifle"]{--paint-size:1107.02703% 346.70051%;--paint-pos:21.47075% 93.82716%;}
+[data-painted-icon="bow"]{--paint-size:1137.77778% 346.70051%;--paint-pos:31.42398% 93.82716%;}
+[data-painted-icon="aid"]{--paint-size:1150.56180% 346.70051%;--paint-pos:41.06952% 93.82716%;}
+[data-painted-icon="field"]{--paint-size:1050.25641% 346.70051%;--paint-pos:60.92822% 93.82716%;}
+[data-painted-icon="pause"]{--paint-size:1177.01149% 346.70051%;--paint-pos:80.62967% 93.82716%;}
+[data-painted-icon="hide"]{--paint-size:1157.06215% 346.70051%;--paint-pos:90.16569% 93.82716%;}
+[data-painted-icon="fullscreen"]{--paint-size:1119.12568% 346.70051%;--paint-pos:100.00000% 93.82716%;}

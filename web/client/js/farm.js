@@ -16,20 +16,23 @@ const AUTO_GROWTH=1.65, HOE_ART="assets/defense-prep/hoe.webp";
 const path=(crop,kind)=>"assets/farm/"+crop+(kind?("-"+kind):"")+".webp";
 const count=(n,d=0)=>Number.isInteger(n)?Math.min(999,Math.max(0,n)):d;
 // Inside the first ring, south of the workshop route, with a clear space before the older field rows.
-const starterPlot=Object.freeze({...plots[0],x:626,y:715,w:76,h:40});
-const originalTrialPlots=Object.freeze([starterPlot,...plots.slice(1)]);
+const fieldWidth=70,fieldHeight=38;
+const starterPlot=Object.freeze({...plots[0],x:626,y:715,w:fieldWidth,h:fieldHeight});
+const organizedPlots=Object.freeze(plots.map((p,i)=>Object.freeze({
+ ...p,x:542+(i%4)*83,y:828+Math.floor(i/4)*56,w:fieldWidth,h:fieldHeight
+})));
 const fieldLevels=[1,5,7,9,11,13,15,17];
 function activePlots(data,progressive=false){
- if(progressive==="original-trial")return originalTrialPlots;
+ if(progressive==="original-trial")return organizedPlots;
  if(!progressive)return plots;
  const known=new Set([plots[0].id,...(Array.isArray(data?.builtPlots)?data.builtPlots:[])]);
  for(const p of plots)if(data?.beds?.[p.id]||data?.plans?.[p.id]||data?.prepared?.[p.id]===false||data?.trampled?.[p.id])known.add(p.id);
- return plots.filter(p=>known.has(p.id)).map(p=>p.n===1?starterPlot:p);
+ return organizedPlots.filter(p=>known.has(p.id)).map(p=>p.n===1&&progressive!=="organized"?starterPlot:p);
 }
 function nextPlot(data){
  const built=new Set(activePlots(data,true).map(p=>p.id)),plot=plots.find(p=>!built.has(p.id));
  if(!plot)return null;
- return {plot,level:fieldLevels[plot.n-1],wood:12+4*(plot.n-2),stone:5+2*(plot.n-2),energy:3+Math.floor((plot.n-2)/2)};
+ return {plot:organizedPlots[plot.n-1],level:fieldLevels[plot.n-1],wood:12+4*(plot.n-2),stone:5+2*(plot.n-2),energy:3+Math.floor((plot.n-2)/2)};
 }
 function buildPlot(data,plotId,stock){
  const plan=nextPlot(data);
@@ -123,11 +126,12 @@ function sprite(ctx,file,x,y,w){
  const h=i.naturalHeight*w/i.naturalWidth;
  ctx.drawImage(i,x-w/2,y-h,w,h);
 }
-function drawStubble(ctx,p){
+function drawStubble(ctx,p,worked){
  // Seeded by plot number: the same crop remnants persist after reloading.
  ctx.save();ctx.lineCap="round";
  for(let n=0;n<18;n++){
   const x=p.x+((n*37+p.n*11)%67)-33,y=p.y+((n*19+p.n*7)%29)-13;
+  if(worked?.some(c=>Math.abs(c.x-x)<p.w/6+2))continue;
   ctx.strokeStyle=n%3?"#a88851":"#dfba76";ctx.lineWidth=n%4===0?1.4:.9;
   ctx.beginPath();ctx.moveTo(x-3,y+2);ctx.lineTo(x+3,y-2-(n%3));ctx.stroke();
   ctx.fillStyle=n%2?"#725c34":"#8e793e";ctx.fillRect(x+1,y+2,3,1.4);
@@ -144,25 +148,54 @@ function quickOffer(data,player,now,progressive=false){
  return action?{plot,action}:null;
 }
 const followUp=(id,step,state)=>id==="plant"&&step==="dry"&&state===true?"water":null;
-function draw(ctx,data,cam,vw,vh,now,progressive=false){
+// Sample one real bed from the painted strip so every plot has the same perspective.
+function drawOrganizedBed(ctx,p,tile,worked){
+ const x=p.x-p.w/2,y=p.y-p.h/2;
+ ctx.save();
+ ctx.fillStyle="#3c2d20";ctx.fillRect(x-1,y+1,p.w+2,p.h+2);
+ if(tile.complete&&tile.naturalWidth===730)ctx.drawImage(tile,203,5,158,85,x,y,p.w,p.h);
+ else {ctx.fillStyle="#886245";ctx.fillRect(x,y,p.w,p.h);ctx.fillStyle="#4d3223";ctx.fillRect(x+3,y+3,p.w-6,p.h-6);}
+ // Dark, fresh furrows appear a section at a time, only after the hoe strikes.
+ for(const c of worked||[]){
+  const l=Math.max(x+4,c.x-p.w/6),r=Math.min(x+p.w-4,c.x+p.w/6);
+  ctx.fillStyle="rgba(43,24,14,.29)";ctx.fillRect(l,y+4,r-l,p.h-8);
+  ctx.lineWidth=.75;
+  for(let k=0;k<4;k++){
+   const yy=y+7+k*7;ctx.strokeStyle=k%2?"#b48157a0":"#352115bf";
+   ctx.beginPath();ctx.moveTo(l,yy+1);ctx.quadraticCurveTo((l+r)/2,yy-1,r,yy+.5);ctx.stroke();
+  }
+ }
+ ctx.restore();
+}
+function drawTillingDust(ctx,gesture){
+ if(!gesture?.tilling||!gesture.dust)return;
+ const d=gesture.dust,t=d.age/.54;if(t>=1)return;
+ ctx.save();
+ for(let i=0;i<9;i++){
+  const dx=((i*23)%19-9)*(t+.5),dy=-(4+(i*7)%12)*t;
+  ctx.fillStyle=i%2?"#cba06b":"#906041";ctx.globalAlpha=(1-t)*(.28+(i%3)*.14);
+  ctx.beginPath();ctx.ellipse(d.x+dx,d.y+dy,1.2+t*2,1+t,0,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function draw(ctx,data,cam,vw,vh,now,progressive=false,gesture=null){
  if(!data)return;
- const soil=path("plot"),tile=img(soil);
+ const soil=path("plot"),tile=img(soil),rowTile=progressive?img("assets/world-art/farm-strip.webp"):null;
  const rendered=new Set(),active=activePlots(data,progressive);
- for(const {x,y,w,h} of strips)if(active.filter(p=>p.y===y).length===4)if(x+w/2>=cam.x&&x-w/2<=cam.x+vw&&y+h/2>=cam.y&&y-h/2<=cam.y+vh
+ for(const {x,y,w,h} of strips)if(!progressive&&active.filter(p=>p.y===y).length===4)if(x+w/2>=cam.x&&x-w/2<=cam.x+vw&&y+h/2>=cam.y&&y-h/2<=cam.y+vh
    &&window.LastShelterWorldArt?.rect(ctx,"farm-strip",x,y,w,h))rendered.add(y);
  for(const p of active){
   if(p.x+p.w/2<cam.x||p.x-p.w/2>cam.x+vw||p.y+p.h/2<cam.y||p.y-p.h/2-36>cam.y+vh)continue;
   const hasStrip=rendered.has(p.y);
-  if(!hasStrip&&tile.complete&&tile.naturalWidth)ctx.drawImage(tile,p.x-p.w/2,p.y-p.h/2,p.w,p.h);
+  const worked=gesture?.tilling&&gesture.plot.id===p.id?gesture.worked:null;
+  if(progressive)drawOrganizedBed(ctx,p,rowTile,worked);
+  else if(!hasStrip&&tile.complete&&tile.naturalWidth)ctx.drawImage(tile,p.x-p.w/2,p.y-p.h/2,p.w,p.h);
   else if(!hasStrip){ctx.save();ctx.fillStyle="#54422e";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.43,p.h*.42,0,0,Math.PI*2);ctx.fill();ctx.restore();}
-  if(progressive&&p.n===1){
-   ctx.save();ctx.strokeStyle="#382b20";ctx.lineWidth=5;ctx.strokeRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);
-   ctx.strokeStyle="#a57d50";ctx.lineWidth=2;ctx.strokeRect(p.x-p.w/2,p.y-p.h/2,p.w,p.h);ctx.restore();
-  }
   if(data.trampled?.[p.id])window.LastShelterWorldArt?.rect(ctx,"trampled-bed",p.x,p.y,76,40);
   const phase=view(data,p.id,now);
   if(phase.state==="prep"){
-   if(!data.trampled?.[p.id]&&window.LastShelterFarmActions)drawStubble(ctx,p);
+   if(!data.trampled?.[p.id]&&window.LastShelterFarmActions)drawStubble(ctx,p,worked);
+   if(worked)continue;
    const hoe=img(HOE_ART);
    if(hoe.complete&&hoe.naturalWidth)sprite(ctx,HOE_ART,p.x+17,p.y+15,25);
    else {ctx.save();ctx.strokeStyle="#dcb889";ctx.lineWidth=2;ctx.beginPath();
@@ -196,5 +229,5 @@ function drawClocks(ctx,data,cam,vw,vh,now,progressive=false){
 const at=(x,y,data,progressive=false)=>activePlots(data,progressive).filter(p=>Math.abs(p.x-x)<=p.w/2+4&&Math.abs(p.y-y)<=p.h/2+7).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
 const near=(p,b)=>Math.hypot(p.x-b.x,p.y-b.y)<=112;
 const harvestArt=c=>path(c.id,c.harvest?"harvest":c.stages.at(-1));
-window.LastShelterFarm=Object.freeze({plots,strips,crops,read,stage,view,automaticTask,change,trample,draw,drawClocks,quickOffer,followUp,activePlots,nextPlot,buildPlot,clock,at,near,path,harvestArt,hoeArt:HOE_ART});
+window.LastShelterFarm=Object.freeze({plots,strips,crops,read,stage,view,automaticTask,change,trample,draw,drawTillingDust,drawClocks,quickOffer,followUp,activePlots,nextPlot,buildPlot,clock,at,near,path,harvestArt,hoeArt:HOE_ART});
 })();

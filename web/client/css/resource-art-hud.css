@@ -1,0 +1,42 @@
+/* Resource artwork uses the supplied sprites, never the printed sample values. */
+body.game-active #gameScreen.original-edge-layout #topSupplyDock{width:min(calc(100% - var(--edge-left) - var(--edge-right)),508px)}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{
+ grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.15vw,12px);
+}
+#gameScreen.original-edge-layout .supply-painted-icon{display:none}
+body.game-active #gameScreen.original-edge-layout.supply-art-ready .supply-painted-icon{
+ display:block;background:url("../assets/ui/painted-hud/supplies-atlas.webp") var(--sprite-pos)/var(--sprite-size) no-repeat;
+ clip-path:polygon(var(--sprite-outline));pointer-events:none;
+}
+body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>.supply-painted-icon{
+ position:absolute;z-index:1;left:-2px;top:50%;transform:translateY(-50%);
+ width:clamp(22px,6.5vmin,30px);height:clamp(22px,6.5vmin,30px);
+}
+body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>img{
+ visibility:hidden;
+}
+body.game-active #gameScreen.original-edge-layout #survivorDock #healBtn.quick-heal{
+ pointer-events:auto;display:grid;place-items:center;flex:none;position:relative;margin:0;padding:0;
+ width:clamp(40px,10vmin,47px);height:clamp(40px,10vmin,47px);min-height:0;
+ border:1px solid #be9871;border-radius:9px;color:#fff6df;background:linear-gradient(155deg,#603329,#241710);
+ box-shadow:0 1px 3px #0806049c;touch-action:manipulation;
+}
+body.game-active #gameScreen.original-edge-layout #survivorDock #healBtn.quick-heal:active{filter:brightness(1.22)}
+#survivorDock #healBtn.quick-heal>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.game-active #gameScreen.original-edge-layout #survivorDock #healBtn.quick-heal>img{width:72%;height:72%;object-fit:contain;visibility:visible}
+body.game-active #gameScreen.original-edge-layout.supply-art-ready #survivorDock #healBtn.quick-heal>img{visibility:hidden}
+body.game-active #gameScreen.original-edge-layout #survivorDock #healBtn.quick-heal::before{display:none}
+#survivorDock #healBtn.quick-heal>.supply-painted-icon{position:absolute;inset:4px 5px 6px 3px}
+#survivorDock #healBtn.quick-heal>b{
+ position:absolute;right:1px;bottom:1px;z-index:2;border-radius:5px;padding:1px 3px;
+ background:#18100f;border:1px solid #bd9269;font-size:11px;line-height:1.05;font-variant-numeric:tabular-nums;
+}
+@media (orientation:landscape) and (max-width:530px),(orientation:portrait) and (max-height:530px){
+ body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>.supply-painted-icon{width:22px;height:22px}
+}
+[data-supply-art="energy"]{--sprite-size:1638.40000% 406.54762%;--sprite-pos:3.27613% 0.97087%;--sprite-outline:49% 4%,95% 4%,99% 10%,75% 37%,96% 37%,98% 48%,18% 96%,10% 96%,13% 86%,26% 56%,2% 56%,1% 49%,36% 10%;}
+[data-supply-art="wood"]{--sprite-size:1083.59788% 446.40523%;--sprite-pos:28.77891% 0.94340%;--sprite-outline:0% 64%,7% 48%,20% 39%,24% 29%,43% 15%,67% 4%,77% 4%,88% 9%,93% 20%,92% 35%,98% 50%,94% 66%,84% 76%,61% 91%,46% 96%,22% 94%,10% 87%;}
+[data-supply-art="stone"]{--sprite-size:1066.66667% 467.80822%;--sprite-pos:56.19612% 1.30354%;--sprite-outline:0% 54%,12% 35%,18% 26%,32% 20%,40% 7%,61% 1%,74% 8%,82% 31%,90% 35%,98% 51%,98% 72%,92% 85%,70% 94%,40% 95%,14% 88%,3% 76%;}
+[data-supply-art="scrap"]{--sprite-size:1039.59391% 449.34211%;--sprite-pos:83.57645% 1.69492%;--sprite-outline:1% 54%,13% 45%,20% 22%,48% 1%,64% 4%,80% 10%,83% 23%,90% 32%,97% 52%,98% 64%,87% 78%,57% 93%,44% 99%,19% 91%,2% 80%;}
+[data-supply-art="coin"]{--sprite-size:1013.86139% 408.98204%;--sprite-pos:0.65005% 96.70543%;--sprite-outline:1% 49%,10% 31%,27% 23%,33% 12%,45% 4%,63% 1%,80% 4%,89% 12%,92% 24%,92% 62%,96% 79%,87% 89%,65% 93%,31% 99%,14% 92%,4% 77%;}
+[data-supply-art="aid"]{--sprite-size:1044.89796% 408.98204%;--sprite-pos:56.37149% 63.17829%;--sprite-outline:0% 61%,10% 39%,39% 19%,57% 6%,68% 3%,82% 7%,92% 16%,97% 31%,96% 47%,83% 59%,55% 80%,28% 94%,15% 92%,4% 81%;}
