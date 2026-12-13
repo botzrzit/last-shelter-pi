@@ -30,6 +30,7 @@ function clears([id,x,y,w=0]){
 const nearGate=p=>!!p&&Math.abs(p.x-G.x)<108&&Math.abs(p.y-G.y)<144;
 const threshold=p=>!!p&&Math.abs(p.x-door.x)<34&&p.y>=door.y&&p.y<=door.y+34;
 const pathToCounter=p=>[{x:p.x,y:door.y+22},{x:door.x,y:door.y+22},inside].filter(q=>Math.hypot(q.x-p.x,q.y-p.y)>1);
+const BOW_STARTER_ARROWS=8;
 const baseSku=[
  ["wood","خشب",40,22,30,5,"مواد","wood.webp","أخشاب مفروزة للبناء."],
  ["scrap","خردة",24,22,31,5,"مواد","scrap.webp","قطع متينة للترقيات."],
@@ -43,9 +44,10 @@ const baseSku=[
  ["fuel","علبة وقود",1,20,29,4,"رحلات","vehicle.svg","تضيف حتى 55٪ إلى خزان السيارة عند استعمالها."],
  ["med","حقائب إسعاف",3,18,26,4,"رحلات","med.webp","للعودة من رحلة صعبة."],
  ["ammo","ذخيرة",35,28,39,4,"رحلات","ammo.svg","تضاف إلى ذخيرة العتاد داخل اللعبة."],
+ ["bow","قوس الصيد",1,20,28,1,"رحلات","bow.svg","قوس صيد مع ٨ سهام بداية."],
  ["arrows","سهام",16,16,23,4,"رحلات","arrow.svg","تضاف إلى حقيبة القوس."],
  ["herb","أعشاب",10,11,16,4,"رحلات","forage-herb.svg","خامات لصناعة الإسعاف."]
-].map(([id,name,qty,price,regular,limit,group,icon,detail])=>Object.freeze({id,name,qty,price,regular,limit,group,icon,detail}));
+].map(([id,name,qty,price,regular,limit,group,icon,detail])=>Object.freeze({id,name,qty,price,regular,limit,group,icon,detail,...(id==="bow"?{starterArrows:BOW_STARTER_ARROWS}:{})}));
 const garden=window.LastShelterFarm;
 const gardeningSku=(garden?.crops??[]).map(c=>{
  const price=4+Math.floor(c.unlock/2);
@@ -79,6 +81,8 @@ function quote(raw,day,source,id){
 function order(raw,day,source,id,coins,inventory={}){
  const q=quote(raw,day,source,id);
  if(!q)return {error:"unknown"};
+ if(id==="bow"&&inventory.bow===true)return {error:"owned"};
+ if(id==="bow"&&Number(inventory.arrows||0)+BOW_STARTER_ARROWS>99999)return {error:"carry"};
  if(q.left<=0)return {error:"stock"};
  if(!Number.isSafeInteger(coins)||coins<q.price)return {error:"funds"};
  const {p}=q;

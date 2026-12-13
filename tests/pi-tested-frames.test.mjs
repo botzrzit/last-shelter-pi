@@ -38,10 +38,10 @@ test('the tested movement works across all headings and mirrors only the left si
 });
 test('versioned bootstrap keeps Pi verification and cache generation, without purging unchanged media',()=>{
  const html=read('index.html'),login=read('js/pi-login-gate.js'),loader=read('js/pi-assets-loader.js'),sw=read('pi-static-cache.js');
- assert.match(html,/pi-survivor-frames\.js\?v=156[^]*pi-login-gate\.js\?v=158/);
+ assert.match(html,/pi-survivor-frames\.js\?v=156[^]*pi-login-gate\.js\?v=159/);
  assert.match(login,/if\(!active\|\|loaded\|\|loading/);
  assert.match(login,/if\(!window\.LastShelterAssetLoader\?\.ready\)/);
- assert.match(login,/script\("js\/game\.js\?v=158"\)/);
+ assert.match(login,/script\("js\/game\.js\?v=159"\)/);
  assert.match(loader,/cacheRelease=157/);
  assert.match(sw,/generation=157,mediaEpoch=145/);
 });

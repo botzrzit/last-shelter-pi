@@ -37,7 +37,7 @@ const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
 const CAR=window.LastShelterVehicle;
-const BUILD_REV="158", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="159", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
 $("gameScreen")?.classList?.add("original-edge-layout");
@@ -4371,7 +4371,7 @@ function tickFort(g,dt){
 function marketDay(){return save.calendar?.day||1;}
 function marketStock(){
  const base={...save.forage,wood:save.wood,scrap:save.scrap,stone:save.stone,med:save.med,
-  ammo:save.armory.ammo,arrows:save.armory.arrows,car:!!save.vehicle?.owned,can:!!save.vehicle?.can};
+  ammo:save.armory.ammo,arrows:save.armory.arrows,bow:save.armory.bow,car:!!save.vehicle?.owned,can:!!save.vehicle?.can};
  for(const p of FORT.sku)if(p.inventory){
   const stored=p.inventory==="meals"?save.meals:save.farm?.[p.inventory];
   base[p.id]=stored?.[p.key]??(p.inventory==="seeds"?2:0);
@@ -4398,15 +4398,19 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
  const picked=selected&&catalog.some(p=>p.id===selected)&&FORT.quote(save.marketStock,marketDay(),source,selected);
  const choice=picked&&FORT.order(save.marketStock,marketDay(),source,selected,wallet(),marketStock());
  const errors={funds:"ما يكفيك رصيد لتلك الصفقة.",stock:"نفد هذا الصنف اليوم. ارجع بعد الفجر.",
-  vehicle:"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.",carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
+  owned:defenseText("قوس الصيد موجود في حقيبتك بالفعل.","You already own a hunting bow."),vehicle:"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.",carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
  const problem=!marketAvailability(source)?"location":picked?choice?.error:null;
  const pose=news?.pose??(problem?"skeptical":picked?(picked.p.group==="مواد"?"interested":"approving"):"neutral");
- const line=news?.line??(problem?errors[problem]:picked?picked.p.detail:"حيّاك. اختر ما تحتاجه، والسعر على الطاولة.");
+ const itemName=p=>p.id==="bow"?defenseText(p.name,"Hunting bow"):p.name;
+ const itemDetail=p=>p.id==="bow"?defenseText(p.detail,"Hunting bow with 8 starter arrows."):p.detail;
+ const line=news?.line??(problem?errors[problem]:picked?itemDetail(picked.p):"حيّاك. اختر ما تحتاجه، والسعر على الطاولة.");
  const quote=p=>FORT.quote(save.marketStock,marketDay(),source,p.id);
  const card=p=>{
   const q=quote(p);
+  const status=p.id==="bow"&&save.armory.bow?defenseText("في الحقيبة","Already owned"):q.left?"متاح":"نفد اليوم";
+  const label=p.id==="bow"?defenseText("١ قوس + ٨ سهام","1 bow + 8 arrows"):p.qty;
   return `<button class="secondary fort-sku" type="button" id="fortSku-${p.id}" aria-pressed="${selected===p.id}">
-  <img class="ui-glyph" src="${p.inventory?p.icon:"assets/ui/icons/"+p.icon}" alt=""><span><b>${p.name}</b><small><bdi>${p.qty}</bdi> · ${q.left?"متاح":"نفد اليوم"}</small></span><bdi>${q.price} ◉</bdi></button>`;
+  <img class="ui-glyph" src="${p.inventory?p.icon:"assets/ui/icons/"+p.icon}" alt=""><span><b>${itemName(p)}</b><small><bdi>${label}</bdi> · ${status}</small></span><bdi>${q.price} ◉</bdi></button>`;
  };
  showModal(`<section class="building-panel facility-sheet fort-shop" aria-labelledby="fortMarketTitle">
   <header class="facility-header"><div><h2 class="facility-title" id="fortMarketTitle">${glyph("warehouse")} ${sheetTitle}</h2><p>${atFort?"أسعار أقل من تموين الملجأ لنفس الكمية. لا يُستخدم Pi.":"تموين بعملات الملجأ. الأسعار أقل عند شراء نفس الكمية من سوق الحصن."}</p></div><b class="facility-level">${glyph("coin")} <bdi id="fortWallet">${wallet()}</bdi></b></header>
@@ -4417,7 +4421,7 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
   <aside class="fort-counter">
    ${atFort?`<img class="fort-portrait" src="assets/fort-market/rashid-${pose}.webp" alt="راشد، قائد الحصن"><b>راشد · قائد الحصن</b>`:""}
    <p id="fortLine" role="status">${line}</p>
-   ${picked?`<b>${picked.p.name} · <bdi>${picked.p.qty}</bdi></b><p>المتبقّي اليوم: <bdi>${picked.left}</bdi></p>
+   ${picked?`<b>${itemName(picked.p)} · <bdi>${picked.p.qty}</bdi></b><p>المتبقّي اليوم: <bdi>${picked.left}</bdi></p>
    <p>${glyph("coin")} <bdi>${picked.price}</bdi> عملة ${atFort?`<small class="fort-reference">في متجر الملجأ: <bdi>${picked.p.regular}</bdi></small>`:""}</p>`:""}
   </aside></div>
   <footer class="facility-footer"><div class="building-actions"><button type="button" class="secondary" id="fortExit">${atFort?"غادر السوق":defenseText("رجوع","Back")}</button>
@@ -4438,6 +4442,10 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
   if(q.error){redraw(selected,{pose:"skeptical",line:errors[q.error]},"fortSku-"+selected);return;}
   const {id,qty}=q.p;
   if(id==="fuel")vehicleData().can=true;
+  else if(id==="bow"){
+   save.armory.bow=true;
+   save.armory.arrows=armoryAmmo(save.armory.arrows+q.p.starterArrows);
+  }
   else if(q.p.inventory){
    const box=q.p.inventory==="meals"?(save.meals??=KITCHEN.read()):farmerData()[q.p.inventory];
    box[q.p.key]=(box[q.p.key]||0)+qty;
@@ -4448,7 +4456,7 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
   save.coins=COINS.read(wallet()-q.cost);save.marketStock=q.next;persist();
   if(game){refreshHud();refreshWeaponHud();}
   playSfx("coins",{gain:.60});
-  redraw(selected,{pose:"approving",line:q.p.inventory==="seeds"?defenseText("تم الشراء. ستجد البذور في قائمة الزراعة.","Purchased. Seeds are in the planting menu."):q.p.inventory==="produce"?defenseText("تم الشراء. المحاصيل جاهزة في مخزون المطعم.","Purchased. Ingredients are in the kitchen stock."):"تمّت الصفقة. تلقى مشترياتك في الحقيبة."},"fortSku-"+selected);
+  redraw(selected,{pose:"approving",line:id==="bow"?defenseText("تم الشراء: القوس و٨ سهام في حقيبتك.","Purchased: hunting bow and 8 arrows added to your inventory."):q.p.inventory==="seeds"?defenseText("تم الشراء. ستجد البذور في قائمة الزراعة.","Purchased. Seeds are in the planting menu."):q.p.inventory==="produce"?defenseText("تم الشراء. المحاصيل جاهزة في مخزون المطعم.","Purchased. Ingredients are in the kitchen stock."):"تمّت الصفقة. تلقى مشترياتك في الحقيبة."},"fortSku-"+selected);
  };
 }
 const CREW_BOOST_PRICE=160;
