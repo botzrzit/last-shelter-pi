@@ -60,7 +60,8 @@ test("first aid uses the original heal action from the weapon dock",()=>{
  assert.match(g,/lower\.appendChild\(healButton\)/);
  assert.match(g,/healButton\.appendChild\(medCount\);oldMedRow\.remove\(\)/);
  assert.match(g,/\$\("healBtn"\)\.onclick=heal/);
- assert.match(css,/gap:clamp\(6px,1\.15vw,12px\)/);
- assert.match(css,/clamp\(22px,6\.5vmin,30px\)/);
+ assert.match(css,/gap:var\(--supply-clear\)/);
+ assert.match(css,/padding:0;border:0;background:transparent/);
+ assert.match(css,/--supply-icon:clamp\(16px,4\.85vmin,27px\)/);
  assert(!css.includes('play-hud-hidden'));
 });

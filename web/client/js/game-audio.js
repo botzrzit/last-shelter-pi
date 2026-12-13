@@ -80,7 +80,7 @@ function play(name,opts={}){
  // Retry it on new interactions after a cooldown rather than fetching each frame.
  if(event.files.every(f=>failed.has(f)&&performance.now()<(failedUntil.get(f)??0)))return false;
  if(mix.effects===0||mix.master===0)return true;
- void director.play(id,{volume:opts.gain??1,pan:opts.pan??0,rate:opts.rate??1}).catch(()=>{});
+ void director.play(id,{volume:opts.gain??1,pan:opts.pan??0,rate:opts.rate??1,maxDelay:opts.maxDelay}).catch(()=>{});
  return true;
 }
 function voice(name,played){

@@ -37,7 +37,7 @@ const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
 const CAR=window.LastShelterVehicle;
-const BUILD_REV="159", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="165", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
 $("gameScreen")?.classList?.add("original-edge-layout");
@@ -807,7 +807,11 @@ function fieldUpdate(dt){
   const target=j.target,kind=target.kind;
   // Trigger on the same contact phase as the pick/tool animation, not on tapping the action.
   if(kind==="rock"&&crossed(MINE_SWING_PERIOD,MINE_HIT*MINE_SWING_PERIOD))playSfx("mine",{gain:.9});
-  if(kind==="tree"&&crossed(CHOP_CYCLE,CHOP_HIT))playSfx("wood",{gain:.78});
+  if(kind==="tree"&&crossed(CHOP_CYCLE,CHOP_HIT)){
+   const lastHit=Math.floor((j.time-CHOP_HIT)/CHOP_CYCLE)*CHOP_CYCLE+CHOP_HIT;
+   // Near completion the trunk crack is the final contact; do not stack a wood hit on top.
+   if(j.duration-lastHit>TREE_CONTACT_CROSSFADE)playSfx("wood",{gain:.58,maxDelay:.12});
+  }
   if(kind==="wall"&&j.time>=1.5&&crossed(.44,1.58))playSfx("build",{gain:.54});
   if((kind==="repair"||kind==="reinforce")&&crossed(.46,.29))playSfx("repair",{gain:.58});
   if(!kind&&j.time>=j.duration*.53&&crossed(.66,j.duration*.53))playSfx("build",{gain:.48});
@@ -836,7 +840,7 @@ function fieldUpdate(dt){
      damaged.hp+=fixed;playCue("repair");toast(`أُصلح ${damaged.gate?"الباب":"السور"} · +${Math.round(fixed)} متانة`);missionEvent({type:"repair",wall:damaged.site,amount:1});
     }else if(f.kind==="tree"){
      const t=g.trees.find(t=>t.id===f.id),wood=WOOD_PER_TREE+(perks("scavenger").chopWood||0);
-     t.cut=true;t.regrow=Date.now()+TREE_RECOVERY;t.fallElapsed=0;playSfx("treeFallStart",{gain:.83});save.wood+=wood;gain(8,0);missionEvent({type:"gather",resource:"wood",amount:wood});toast(`جمعت ${wood} خشبًا`);
+     t.cut=true;t.regrow=Date.now()+TREE_RECOVERY;t.fallElapsed=0;playSfx("treeFallStart",{gain:.61,maxDelay:.12});save.wood+=wood;gain(8,0);missionEvent({type:"gather",resource:"wood",amount:wood});toast(`جمعت ${wood} خشبًا`);
     }else if(f.kind==="wall"){
      game.selectedFoundation=null;
      const first=!g.built.has(f.id);
@@ -1242,8 +1246,10 @@ function hurtZombie(z,damage,cause="gun",soundCause=cause){
   if(g.falls.length>=18)g.falls.shift();
   g.falls.push({kind:"zombie-fall",type:z.type||"walker",x:z.x,y:z.y,r:z.r,...(leader?{leaderArt:leader.art,leaderScale:leader.scale}:{}),age:0,cause,flip:(z.lookX??(g.player.x-z.x))<0});
  }
- if(!g.lab&&!inShelterLootZone(z.x,z.y,activePerimeter(),30)&&Math.random()<.12)
-  g.supplies.push({x:z.x,y:z.y,type:Math.random()<.6?"wood":"scrap",life:16});
+ if(!g.lab&&!inShelterLootZone(z.x,z.y,activePerimeter(),30)&&Math.random()<.12){
+  const type=Math.random()<.6?"wood":"scrap",point=zombieDropPoint(z,g);
+  if(point)g.supplies.push({...point,type,life:16});
+ }
 }
 const MAIN_NIGHT_SECONDS=CYCLE?.NIGHT_SECONDS??300;
 const nightDuration=(trial=!!game?.buildTrial)=>trial?Math.min(65,24+4*(save.night-1)):MAIN_NIGHT_SECONDS;
@@ -1289,6 +1295,7 @@ function captureTreeGrove(g){
 function replacementTreePoint(g,t){
  // Deterministic candidates avoid old roots, living trees, loot, paths, and terrain.
  const nearby=[...g.trees,...g.treeStumps,...(g.forage||[]),...(g.caches||[])],
+  groundLoot=[...(g.forage||[]),...(g.caches||[]),...(g.supplies||[]),...(g.carParts||[]),...(g.carDepot?[g.carDepot]:[])],
   actors=[g.player,...g.zombies,...Object.values(g.crewActors||{}).filter(a=>!a.away)];
  const spin=(t.index*7+t.x*3+t.y*5)%24;
  for(const distance of [156,212,276,348,420,500,600])for(let k=0;k<24;k++){
@@ -1301,6 +1308,8 @@ function replacementTreePoint(g,t){
      LAND?.lakeSceneryClear?.(["oak",x,y,110])===false||
      RIVER?.wet?.(x,y,34)||PONDS?.wet?.(x,y,34)||MARSH?.wet?.(x,y,34)||
      FORT?.clears?.(["oak",x,y,110])===false)continue;
+  const canopy=lootTreeBox({x,y});
+  if(groundLoot.some(q=>lootBoxesOverlap(canopy,lootArtBox(q.x,q.y,q.contents?62:34))))continue;
   if(!solids({x,y}).some(b=>hits(x,y,42,b)))return {x,y};
  }
  return null;
@@ -1358,15 +1367,91 @@ const CACHE_COOLDOWN=36*60_000;
 // Also leave room for tilled beds, planted sprites and their between-row walkway.
 const campGateLane=Object.freeze({x:HOME_X,y:959,hw:68,hh:179});
 const farmSiteClearances=(FARM?.strips||[]).map(({x,y,w,h})=>({x,y:y-6,hw:w/2+6,hh:h/2+10}));
-function safeLootPoint(x,y){
- const obstacles=[campGateLane,...farmSiteClearances,...landmarkSolids,...frontierSolids({x,y},145),...ALL_LOOT_WALLS(),...buildings,...buildings.map(effectivePlot),...treeLocations.map(t=>({...t,hw:12,hh:12})),...rockLocations.map(r=>({...r,hw:15,hh:9}))];
- const outside=(px,py)=>!inShelterLootZone(px,py,circleConfigs.length-1,44);
- for(let d=0;d<=100;d+=8)for(let k=0;k<(d?12:1);k++){
-  const a=k*Math.PI/6,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
-  if(px>28&&px<WW-28&&py>28&&py<HH-28&&outside(px,py)&&!obstacles.some(b=>hits(px,py,22,b)))return {x:px,y:py};
+// Reserve the painted footprint, not just the trunk collider. Loot sprites are
+// bottom-anchored, so their visible top needs its own clearance from a canopy.
+function lootArtBox(x,y,size){return {x,y:y+5-size*.49,hw:size/2+4,hh:size*.49+4};}
+function lootBoxesOverlap(a,b){return Math.abs(a.x-b.x)<a.hw+b.hw&&Math.abs(a.y-b.y)<a.hh+b.hh;}
+let lootTreeBounds,lootStumpBounds;
+function computeLootTreeBounds(stump){
+ const frames=stump?[TREE_FRAMES[TREE_STUMP]]:TREE_FRAMES.slice(TREE_IDLE,TREE_STUMP);
+ // Include both fall directions so a cut tree doesn't land on a crate.
+ const top=Math.max(...frames.map(f=>f[5]))*TS,bottom=Math.max(...frames.map(f=>f[3]-f[5]))*TS;
+ const hw=Math.max(...frames.flatMap(f=>[f[4],f[2]-f[4]]))*TS;
+ return {offset:(bottom-top)/2,hw,hh:(top+bottom)/2};
+}
+function lootTreeBox(t,stump=false){
+ const {offset,hw,hh}=stump?(lootStumpBounds??=computeLootTreeBounds(true)):(lootTreeBounds??=computeLootTreeBounds(false));
+ return {x:t.x,y:t.y+offset,hw,hh};
+}
+function lootCanopyBox(row){
+ const [id,x,y,w]=row;
+ if(!/oak|palm|pine|bush|berries|stump|branch|^log$/i.test(id))return null;
+ const h=LAND?.broadleafFile?.(row)?w*1.03:LAND?.berryFile?.(row)?w:landmarkHeight(row);
+ return h?{x,y:y-h/2+4,hw:w*.58,hh:h/2+8}:null;
+}
+let lootFixedCanopies;
+const lootTerrainCache=new Map(),LOOT_TILE=256;
+function lootTerrainBoxes(point){
+ const x=Math.floor(point.x/LOOT_TILE)*LOOT_TILE+LOOT_TILE/2,y=Math.floor(point.y/LOOT_TILE)*LOOT_TILE+LOOT_TILE/2;
+ const key=x+":"+y,cached=lootTerrainCache.get(key);
+ if(cached)return cached;
+ const range=640,center={x,y};
+ lootFixedCanopies??=[...propOrder,...newProps,...(LAND?.ruralScenery||[]),...(LAND?.townPlants||[]),
+  ...(LAND?.cityPlants||[]),...(LAND?.industrialPlants||[]),...(WORLD?.decor||[]).map(row=>LAND?.fieldMargin?.(row)||row),...(RIVER?.props||[]),...(PONDS?.props||[])]
+  .flatMap(row=>[lootCanopyBox(row)].filter(Boolean));
+ const inRange=b=>Math.abs(b.x-x)<range+b.hw&&Math.abs(b.y-y)<range+b.hh;
+ const frontierBoxes=FRONT?.oldDistance(x+range,y+range)>=0?FRONT.visible("props",x-range,y-range,2*range,2*range,680).flatMap(old=>{
+  let row=LAND?.propMargin?.(old)||old;
+  row=RIVER?.margin?.(row)||row;row=PONDS?.margin?.(row)||row;
+  if(Math.abs(row[1]-x)>range||Math.abs(row[2]-y)>range||FORT?.clears(row)===false||LAND?.lakeSceneryClear?.(row)===false||MARSH?.allowProp(row)===false||LAND?.railSceneryClear?.(row)===false)return [];
+  const box=lootCanopyBox(row);
+  return box?[box]:landmarkHitboxes(row);
+ }):[];
+ const terrain=LAND?.visible?.({x:x-range,y:y-range},2*range,2*range)||[];
+ const boxes=[...lootFixedCanopies,...frontierBoxes,...terrain.filter(s=>/^splitpine-/.test(s.file))
+   .map(s=>({x:s.x,y:s.y-s.w*s.ratio/2,hw:s.w*.58,hh:s.w*s.ratio/2+8})),
+  ...rockLocations.map(r=>({x:r.x,y:r.y-r.w*.4,hw:r.w*.5,hh:r.w*.5})),...landmarkSolids,...(HUNT?.obstacle?[HUNT.obstacle]:[]),
+  ...(LAND?.solids(center,range)||[]),...(RIVER?.solids(center,range)||[]),...(PONDS?.solids(center,range)||[]),
+  ...(MARSH?.solids(center,range)||[]),...(REGIONS?.solids(center,range)||[])
+ ].filter(inRange);
+ if(lootTerrainCache.size>=48)lootTerrainCache.delete(lootTerrainCache.keys().next().value);
+ lootTerrainCache.set(key,boxes);
+ return boxes;
+}
+function lootPlacementBoxes(point,radius,trees,stumps){
+ const {x,y}=point,range=radius+125;
+ const near=b=>Math.abs(b.x-x)<range&&Math.abs(b.y-y)<range;
+ return [...lootTerrainBoxes(point),...(FORT?.solids(false,false,point)||[]),
+  ...trees.filter(near).map(t=>lootTreeBox(t)),...stumps.filter(near).map(t=>lootTreeBox(t,true))
+ ].filter(b=>Math.abs(b.x-x)<range+b.hw&&Math.abs(b.y-y)<range+b.hh);
+}
+function safeLootPoint(x,y,size=34,{trees=treeLocations,stumps=[],dropGame=null,ring=circleConfigs.length-1,margin=44}={}){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ const radius=dropGame?144:288;
+ const point={x,y},obstacles=lootPlacementBoxes(point,radius,trees,stumps);
+ const ground=(dropGame?dropGame.barricades.map(rect):[campGateLane,...farmSiteClearances,...ALL_LOOT_WALLS(),...buildings,
+  ...buildings.map(effectivePlot),...(CAR?[CAR.footprint(CAR.WRECK)]:[])])
+  .filter(b=>Math.abs(b.x-x)<radius+b.hw+22&&Math.abs(b.y-y)<radius+b.hh+22);
+ for(let d=0;d<=radius;d+=8)for(let k=0;k<(d?16:1);k++){
+  const a=k*Math.PI/8,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
+  if(px<=size/2+6||px>=WW-size/2-6||py<=size||py>=HH-28||inShelterLootZone(px,py,ring,margin)||
+    ground.some(b=>hits(px,py,22,b))||!lootGroundAllowed(px,py,dropGame))continue;
+  const box=lootArtBox(px,py,size),feet={x:px,y:py,hw:14,hh:14};
+  if(!obstacles.some(b=>lootBoxesOverlap(b,box)||lootBoxesOverlap(b,feet)))return {x:px,y:py};
  }
- // Don't fall back to an indoor spawn if a future location is authored inside.
- return outside(x,y)?{x,y}:null;
+ return null;
+}
+function lootGroundAllowed(x,y,g){
+ return !LAND?.lakeInside?.(x,y)&&!RIVER?.wet?.(x,y,16)&&!PONDS?.wet?.(x,y,16)&&!MARSH?.wet?.(x,y,16);
+}
+function zombieDropPoint(z,g){
+ return safeLootPoint(z.x,z.y,34,{trees:g.trees,stumps:g.treeStumps,dropGame:g,ring:activePerimeter(),margin:30});
+}
+function restoreLooseSupplies(g,supplies){
+ return (Array.isArray(supplies)?supplies:[]).filter(outsideSupply).flatMap(s=>{
+  const point=zombieDropPoint(s,g);
+  return point?[{...s,...point}]:[];
+ });
 }
 const ALL_LOOT_WALLS=()=>{
  if(!ALL_LOOT_WALLS.cache)ALL_LOOT_WALLS.cache=allWallSites().map(rect);
@@ -1405,28 +1490,29 @@ function enterWorld(){
  if(base.player&&Number.isFinite(base.player.x)&&Number.isFinite(base.player.y)){
   Object.assign(player,{x:Math.min(WW-16,Math.max(16,base.player.x)),y:Math.min(HH-16,Math.max(16,base.player.y)),dirX:base.player.dirX||0,dirY:base.player.dirY||0});
  }
- const phase=base.phase==="night"?"night":"day";
+ const phase=base.phase==="night"?"night":"day",treeGrove=readTreeGrove(base,legacy);
  game={photoStudio:constructionSave&&save.photoFixture?{scene:"camp",focus:null,leader:LEADERS?.entries.at(-1)?.id,zoom:1,clean:false}:null,
   buildTrial:!!constructionSave,crewTrial:!!constructionSave&&save.practiceCrew===true,crewActors:{},raid:CYCLE?.report(phase==="night"?base.raid:null),assault:phase==="night"&&!!base.assault,defenseWatch:phase==="night"?Math.max(0,Math.min(nightDuration(!!constructionSave),Number(base.defenseWatch)||0)):0,storyWatch:phase==="night"?Math.max(0,Math.min(nightDuration(!!constructionSave),Number(base.storyWatch)||0)):0,phase,elapsed:phase==="night"?Math.max(0,base.elapsed||0):0,kills:phase==="night"?base.kills||0:0,
   maxHealth,health:Math.max(1,Math.min(maxHealth,base.health??maxHealth)),player,zombies:restoreNightEnemies(base.zombies).filter(z=>phase==="night"||z.day&&z.pack),
   packTime:Math.max(0,Math.min(3600,Number(base.packTime)||0)),packDelay:Math.max(0,Math.min(8,Number(base.packDelay)||0)),
   packCursor:Math.max(0,Math.trunc(Number(base.packCursor)||0)),
   leaderSpawned:phase==="night"&&(base.leaderSpawned===true||(Array.isArray(base.zombies)&&base.zombies.some(z=>LEADERS?.get(z?.type)))),
-  bullets:[],traces:[],falls:[],spawnSerial:Math.max(0,Math.trunc(base.spawnSerial)||0),nightRosterCursor:Math.max(0,Math.trunc(base.nightRosterCursor??base.spawnSerial)||0),combatMode:"axe",supplies:Array.isArray(base.supplies)?base.supplies.filter(outsideSupply):[],
+  bullets:[],traces:[],falls:[],spawnSerial:Math.max(0,Math.trunc(base.spawnSerial)||0),nightRosterCursor:Math.max(0,Math.trunc(base.nightRosterCursor??base.spawnSerial)||0),combatMode:"axe",supplies:[],
   deer:WORLD&&typeof window!=="undefined"&&window.LastShelterDeer?window.LastShelterDeer.create(WORLD.deerSpawns,{width:WW,height:HH,cooldowns:save.deerCooldowns}):null,
   forage:forageLocations.flatMap(([id,type,x,y,amount])=>{
    const t=base.forageCooldowns?.[id],now=Date.now();
-   const point=safeLootPoint(x,y);
+   const point=safeLootPoint(x,y,34,{trees:treeGrove.trees,stumps:treeGrove.treeStumps});
    return point?[{id,type,...point,amount,nextAt:Number.isFinite(t)&&t>now?Math.min(t,now+FORAGE_TYPES[type].cooldown):0}]:[];
   }),caches:WORLD_CACHES.flatMap(([id,type,x,y,contents])=>{
    const t=base.forageCooldowns?.[id],now=Date.now();
-   const point=safeLootPoint(x,y);
+   const point=safeLootPoint(x,y,type==="locker"?62:56,{trees:treeGrove.trees,stumps:treeGrove.treeStumps});
    return point?[{id,type,...point,contents,nextAt:Number.isFinite(t)&&t>now?Math.min(t,now+CACHE_COOLDOWN):0}]:[];
   }),spawn:base.spawn??.7,paused:false,ended:false,
-  damageFlash:0,autosave:0,...readTreeGrove(base,legacy),rocks:rockLocations.map(({id,x,y,art,w})=>{
+  damageFlash:0,autosave:0,...treeGrove,rocks:rockLocations.map(({id,x,y,art,w})=>{
    const regrow=Number.isFinite(base.rocks?.[id])?base.rocks[id]:0;
    return {id,x,y,art,w,hw:15,hh:9,kind:"rock",name:"صخور",regrow,cut:regrow>Date.now()};
   }),wallSites,barricades:walls,built:new Set(base.ever||oldIDs)};
+ game.supplies=restoreLooseSupplies(game,base.supplies);
  if(game.phase==="night")for(const z of game.zombies)if(z.day&&z.pack){
   z.day=false;z.dayAggro=false;delete z.heardStep;z.siege=!!(game.assault&&withinCamp(player));
  }
@@ -1553,7 +1639,9 @@ function finishNight(won){
  $("backToDay").onclick=resumeGame;
 }
 function refreshHud(){
- const g=game,night=g.phase==="night",brief=window.LastShelterQuietCards,now=brief?performance.now():0;
+ const g=game,night=g.phase==="night";
+ if(g.batchingHud){g.batchingHud.pending=true;return;}
+ const brief=window.LastShelterQuietCards,now=brief?performance.now():0;
  syncCameraZoom();
  const board=$("rebuildLive"),project=rebuildAllowed()?save.reconstruction:null;
  if(board){
@@ -1687,7 +1775,8 @@ function vehicleEnabled(g=game){return !!(CAR&&WORLD&&g&&!g.lab&&(!g.buildTrial|
 function vehicleData(){return save.vehicle??=CAR.read(null,WW,HH);}
 function setupVehicle(g){
  const free=(x,y,r)=>x>r&&x<WW-r&&y>r&&y<HH-r&&!solids({x,y}).some(b=>hits(x,y,r,b));
- const supplyGround=(x,y,r)=>!inShelterLootZone(x,y,circleConfigs.length-1,54)&&free(x,y,r);
+ const supplyGround=(x,y,r)=>!inShelterLootZone(x,y,circleConfigs.length-1,54)&&free(x,y,r)&&
+  !lootPlacementBoxes({x,y},0,g.trees,g.treeStumps||[]).some(b=>lootBoxesOverlap(lootArtBox(x,y,r*2),b));
  g.carWreck=CAR.freePoint(CAR.WRECK,CAR.RADIUS+8,free);
  g.carDepot=CAR.freePoint(CAR.DEPOT,22,supplyGround);
  g.carParts=CAR.PARTS.map(p=>CAR.freePoint(p,20,supplyGround)).filter(Boolean);
@@ -2234,12 +2323,39 @@ function resumeGame(){
  raf=requestAnimationFrame(loop);
 }
 addEventListener("blur",()=>{keys={};resetPad();clearAttack()});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){window.LastShelterGameAudio?.stop();keys={};resetPad();clearAttack()}});
+document.addEventListener("visibilitychange",()=>{
+ // Freeze active simulation time in a hidden tab, including when Android suspends rAF.
+ last=performance.now();
+ if(document.hidden){window.LastShelterGameAudio?.stop();keys={};resetPad();clearAttack()}
+});
+// Keep existing collision step sizes while recovering normal frame delays. Equal
+// substeps avoid a near-zero final update picking an idle pose or losing footfalls.
+function advanceActiveFrame(g,seconds){
+ if(document.hidden||!Number.isFinite(seconds)||seconds<=0)return 0;
+ const budget=Math.min(.105,seconds);
+ const count=Math.ceil(budget/.035),step=budget/count;
+ let advanced=0;
+ const hud=count>1?{pending:false}:null;
+ if(hud)g.batchingHud=hud;
+ try{
+  for(let i=0;i<count&&game===g&&!g.ended&&!g.paused;i++){
+   update(step);advanced+=step;
+  }
+ }finally{
+  if(hud){
+   delete g.batchingHud;
+   if(hud.pending&&game===g)refreshHud();
+  }
+ }
+ return advanced;
+}
 function loop(now){
  if(!game||game.ended||game.paused||PI_MODE&&!window.LastShelterPiLogin?.isVerified()){
   window.LastShelterGameAudio?.stop();return;
  }
- const dt=Math.max(0,Math.min(.035,(now-last)/1000));last=now;update(dt);
+ const activeSeconds=Math.max(0,(now-last)/1000);last=now;
+ if(document.hidden){raf=requestAnimationFrame(loop);return;}
+ const dt=advanceActiveFrame(game,activeSeconds);
  if(game)updateSoundscape(game,dt);
  render();if(game&&!game.paused&&!game.ended)raf=requestAnimationFrame(loop);
 }
@@ -2381,13 +2497,18 @@ function facilityTapScore(f,x,y){
 }
 const TREE_FRAMES=[[0,0,152,147,75.6,114.0],[154,0,152,146,75.6,113.4],[308,0,157,148,78.3,115.2],[467,0,172,155,85.8,121.8],[641,0,160,156,79.5,123.0],[803,0,148,146,73.8,112.8],[953,0,152,145,75.6,112.2],[1107,0,155,167,77.5,153],[1264,0,147,169,80,154],[1413,0,145,169,53,154],[1560,0,166,163,43,149],[0,171,162,141,36,126],[164,171,182,130,29,110],[348,171,193,131,26,98],[543,171,83,77,42,56]]; // [x,y,w,h,anchorX,anchorY] per frame
 const TREE_IDLE=7,TREE_STUMP=14,TS=.7,CHOP_DX=27,CHOP_DY=-14,CHOP_CYCLE=1,CHOP_HIT=.5;
-const TREE_IMPACT=1.27,TREE_FADE_START=1.30,TREE_FADE_END=2.1;
+const TREE_FALL_FIRST=10,TREE_FALL_GROUNDED=13,TREE_FALL_FRAME_TIME=.25;
+const TREE_IMPACT=(TREE_FALL_GROUNDED-TREE_FALL_FIRST)*TREE_FALL_FRAME_TIME;
+const TREE_FADE_START=1.30,TREE_FADE_END=2.1,TREE_CONTACT_CROSSFADE=.20;
+function fallingTreeFrame(elapsed){
+ return Math.min(TREE_FALL_GROUNDED,TREE_FALL_FIRST+Math.floor(elapsed/TREE_FALL_FRAME_TIME));
+}
 function tickFallingTrees(g,dt){
  for(const t of g.trees)if(t.cut&&Number.isFinite(t.fallElapsed)&&t.fallElapsed<TREE_FADE_END){
   const before=t.fallElapsed;t.fallElapsed+=dt;
   if(before<TREE_IMPACT&&t.fallElapsed>=TREE_IMPACT){
    const distance=Math.hypot(g.player.x-t.x,g.player.y-t.y);
-   if(distance<250)playSfx("treeLand",{gain:Math.max(.24,.91-distance/290)});
+   if(distance<250)playSfx("treeLand",{gain:.78*(1-distance/250)**1.2,maxDelay:.12});
   }
  }
 }
@@ -2403,9 +2524,9 @@ function drawTree(t){
  if(!TREE_SPRITE.ready){ctx.fillStyle="#70543a";ctx.fillRect(t.x-5,t.y-5,10,14);if(!t.cut){ctx.fillStyle="#416b42";ctx.beginPath();ctx.arc(t.x,t.y-10,19,0,7);ctx.fill()}return}
  if(t.cut){
   const e=t.fallElapsed??99;
-  if(e<TREE_FADE_START){drawTreeFrame(t,Math.min(13,10+Math.floor(e/.25)),1,t.flip);return}
+  if(e<TREE_FADE_START){drawTreeFrame(t,fallingTreeFrame(e),1,t.flip);return}
   drawTreeFrame(t,TREE_STUMP,1);
-  if(e<TREE_FADE_END)drawTreeFrame(t,13,1-(e-TREE_FADE_START)/(TREE_FADE_END-TREE_FADE_START),t.flip);
+  if(e<TREE_FADE_END)drawTreeFrame(t,TREE_FALL_GROUNDED,1-(e-TREE_FADE_START)/(TREE_FADE_END-TREE_FADE_START),t.flip);
   return;
  }
  const w=game&&game.work;let fi=TREE_IDLE;

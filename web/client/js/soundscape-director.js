@@ -105,14 +105,14 @@ class AudioDirector {
   };
   source.start(at);this.ramp(trim.gain,gain,fadeIn,at);if(!loop)this.active.add(item);return item;
  }
- async play(id,{volume=1,pan=0,distance=0,range=225,variant=null,rate=1}={}){
+ async play(id,{volume=1,pan=0,distance=0,range=225,variant=null,rate=1,maxDelay=.65}={}){
   const event=this.catalog[id];if(!this.unlocked||!event||event.loop||this.muted||distance>=range)return false;
   const now=this.ct.currentTime;
   if(now-(this.last.get(id)??-Infinity)<(COOLDOWNS[id]??.10))return false;
   this.last.set(id,now);
   const index=Number.isInteger(variant)&&variant>=0&&variant<event.files.length ? variant : pick(event.files,this.selected.get(id));
   const buffer=await this.load(event.files[index]);
-  if(!buffer||this.muted||now+.65<this.ct.currentTime)return false;
+  if(!buffer||this.muted||now+maxDelay<this.ct.currentTime)return false;
   if(this.active.size>=12)return false;
   let at=this.ct.currentTime;
   if(event.group==="voices"&&this.voice){

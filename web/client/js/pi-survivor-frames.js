@@ -16,9 +16,12 @@ function paint(ctx,p,id,f,flip=false,run=null){
 }
 const step=(progress,length)=>Math.min(length-1,Math.max(0,Math.floor(length*(Number.isFinite(progress)?progress:0))));
 function runBeat(heading,phase){
- const cycle=((phase%1+1)%1)*2;
- const spring=Math.pow(Math.max(0,Math.sin(2*Math.PI*(cycle-.23))),1.6);
- return {lean:heading===0||heading===4?.132+.022*spring:0,lift:3.4*spring};
+ // Every half cycle places the lifted body on the actual passing-foot pose
+ // (cels 2 and 6), then settles in time for the next heel strike.
+ const stepPhase=((phase*2%1)+1)%1;
+ const t=(stepPhase-.625)/.245;
+ const flight=Math.max(0,1-t*t)**2;
+ return {lean:heading===0||heading===4?.16+.02*flight:0,lift:2.15*flight};
 }
 function motion(ctx,p,{heading,gait,phase,now}){
  const walk=({0:"walk-side-v153",2:"walk-south-v153",4:"walk-side-v153",6:"walk-north-v153"})[heading];

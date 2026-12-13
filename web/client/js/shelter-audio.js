@@ -107,7 +107,7 @@ function flush(){
  if(!context||context.state!=="running"||muted)return;
  const list=waiting;waiting=[];
  for(const q of list){
-  if(performance.now()-q.t>350)continue;
+  if(performance.now()-q.t>(q.opts.maxDelay??.35)*1000)continue;
   if(sampleBuffer(q.name))start(q.name,q.opts);
   else if(bankLoading(q.name))waiting.push(q);
  }
