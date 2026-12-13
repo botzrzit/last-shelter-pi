@@ -32,7 +32,7 @@ body.game-active #gameScreen.original-edge-layout #survivorDock #healBtn.quick-h
 
 /* Reference HUD: five independent slim plates, protruding artwork, one + at the far edge. */
 body.game-active #gameScreen.original-edge-layout #topSupplyDock{
- --supply-clear:clamp(10px,2vw,28px);
+ --supply-clear:clamp(16px,2.85vw,34px);
  --supply-icon:clamp(16px,4.85vmin,27px);
  --supply-height:clamp(20px,5.7vmin,32px);
  --supply-plus:clamp(15px,4.15vmin,23px);
@@ -42,6 +42,7 @@ body.game-active #gameScreen.original-edge-layout #topSupplyDock{
 }
 body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{
  grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--supply-clear);
+ padding:0;border:0;background:transparent;box-shadow:none;
 }
 body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{
  box-sizing:border-box;
@@ -53,7 +54,7 @@ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph
 }
 body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph>img,
 body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>.supply-painted-icon{
- position:absolute;z-index:1;left:-4px;top:50%;transform:translateY(-50%);
+ position:absolute;z-index:1;left:-2px;top:50%;transform:translateY(-50%);
  width:var(--supply-icon);height:var(--supply-icon);
 }
 body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph b{
@@ -84,9 +85,9 @@ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus:
 @media (max-width:660px){
  body.game-active #gameScreen.original-edge-layout #topSupplyDock{
   width:min(84%,408px);
-  --supply-clear:clamp(8px,2.3vw,14px);
+  --supply-clear:clamp(15px,3.6vw,23px);
  }
 }
 @media (max-width:370px){
- body.game-active #gameScreen.original-edge-layout #topSupplyDock{width:calc(100% - 28px)}
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock{width:calc(100% - 24px);--supply-clear:12px;--supply-icon:15px;--supply-plus:14px}
 }
