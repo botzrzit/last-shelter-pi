@@ -120,7 +120,7 @@ body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > #sideSt
  grid-column:2;grid-row:6;transform:none;
 }
 #survivorDock .survivor-kills{min-width:39px;text-align:center}
-body.game-active #gameScreen.original-edge-layout :is(#worldGoal,#worldReadouts,#fieldUpgrade,#weaponMode){
+body.game-active #gameScreen.original-edge-layout :is(#worldGoal,#worldReadouts,#fieldUpgrade:not([data-work-kind="gather"]),#weaponMode){
  visibility:hidden!important;pointer-events:none!important;
 }
 body.game-active #gameScreen.original-edge-layout #topSupplyDock{
@@ -214,4 +214,13 @@ body.game-active #gameScreen.original-edge-layout.play-hud-hidden #topSupplyDock
  body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{padding-inline-start:19px;height:27px}
  body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph img{width:26px;height:26px}
  body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{width:18px;height:18px;min-width:18px;font-size:14px}
+}
+
+/* Keep only the contextual gathering action visible at the edge. */
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade[data-work-kind="gather"]:not([hidden]){
+ position:fixed;z-index:7;left:calc(var(--edge-left) + 4px);bottom:calc(var(--edge-bottom) + 102px);
+ width:max-content;max-width:min(48%,250px);grid-template-columns:minmax(0,1fr) auto;
+}
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade[data-work-kind="gather"] #fieldButton:not([hidden]){
+ min-height:44px;touch-action:manipulation;pointer-events:auto;
 }

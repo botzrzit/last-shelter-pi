@@ -37,7 +37,7 @@ const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
 const CAR=window.LastShelterVehicle;
-const BUILD_REV="157", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="158", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
 $("gameScreen")?.classList?.add("original-edge-layout");
@@ -766,6 +766,7 @@ function rushWork(){
 }
 function fieldUpdate(dt){
  const g=game,box=$("fieldUpgrade"),btn=$("fieldButton"),bar=$("workProgress"),repair=$("repairBtn"),rush=$("rushWork");
+ box.dataset.workKind="";
  repair.hidden=true;
  if(g.towerRide||g.driving){box.hidden=bar.hidden=rush.hidden=true;return;}
  const rushPrice=COINS?.rushCost(g.work)||0;
@@ -865,6 +866,7 @@ function fieldUpdate(dt){
   }
  }
  const u=nearby();
+ if(["tree","rock"].includes(g.work?.target?.kind||u?.kind))box.dataset.workKind="gather";
  const reach=(u?.id===g.selectedFoundation||u?.site===g.selectedReinforcement)?AUTO_APPROACH:55;
  box.hidden=!g.work&&(!u||u.d>reach);bar.hidden=!g.work;btn.hidden=!!g.work;
  if(box.hidden)return;
@@ -1010,6 +1012,7 @@ $("fieldButton").onclick=()=>{
   const pan=Math.max(-.78,Math.min(.78,(b.x-game.player.x)/116));
   playSfx(b.open?"woodGateOpen":"woodGateClose",{gain:.84,pan});playCue("gate");persist();return;
  }
+ if(u.kind==="tree"||u.kind==="rock"){startGather(u);return;}
  beginWork(u);
 };
 const CAMERA_ZOOMS=Object.freeze([1.5,1.25,1,.84,.70,.56]),ZOOM_KEY="lastShelterCameraZoomV2";
@@ -1066,6 +1069,17 @@ function setCameraZoom(delta){
  syncCameraZoom();
  if(game.paused)render();
 }
+function gatherAt(x,y){
+ const rock=game.rocks.find(r=>!r.cut&&interactionDistance(r)<=AUTO_APPROACH&&Math.abs(r.x-x)<=r.hw+9&&y>=r.y-r.hh-18&&y<=r.y+r.hh+8);
+ if(rock)return rock;
+ return game.trees.filter(t=>!t.cut&&interactionDistance(t)<=AUTO_APPROACH&&Math.abs(t.x-x)<=42&&y>=t.y-103&&y<=t.y+8)
+  .sort((a,b)=>Math.hypot(a.x-x,(a.y-28-y)*.45)-Math.hypot(b.x-x,(b.y-28-y)*.45))[0]??null;
+}
+function startGather(target){
+ if(!game||game.paused||game.ended||game.work||game.towerRide||game.driving||game.lab)return false;
+ if(!canPay(cost(target))){toast(defenseText("الطاقة غير كافية","Not enough energy"));return false;}
+ beginWork(target);return !!game.work;
+}
 canvas.addEventListener("click",ev=>{
  if(!game||game.paused||game.ended||game.work||game.towerRide)return;
  if(game.lab||game.photoStudio)return;
@@ -1088,8 +1102,8 @@ canvas.addEventListener("click",ev=>{
  if(site)return;
  const wall=game.barricades.find(b=>b.site&&reinforceTarget(b).d<=AUTO_APPROACH&&Math.abs(b.x-x)<=b.hw+4&&y>=b.y-b.hh-29&&y<=b.y+b.hh+4);
  if(wall){game.selectedReinforcement=wall.site;return}
- const rock=game.rocks.find(r=>!r.cut&&interactionDistance(r)<=AUTO_APPROACH&&Math.abs(r.x-x)<=r.hw+9&&y>=r.y-r.hh-18&&y<=r.y+r.hh+8);
- if(rock){beginWork(rock);return}
+ const resource=gatherAt(x,y);
+ if(resource){startGather(resource);return;}
  const target=facilities().filter(f=>{
   const d=facilityBounds(f,level(f.id));
   return Math.abs(x-f.x)<=d.w/2+5&&y>=d.y-7&&y<=d.y+d.h+6;
@@ -2204,7 +2218,7 @@ function build(){if(!game||game.lab||game.ended||game.paused||game.work||game.to
  if(near&&!near.kind&&near.d<=55){openBuilding(near);return}
  const site=game.wallSites.filter(f=>interactionDistance(f)<=55&&!game.barricades.some(b=>b.site===f.id)).sort((a,b)=>interactionDistance(a)-interactionDistance(b))[0];
  if(site){beginWork(site);return}
- if(!prepBudget({w:20,e:2})){toast("احتفظ بالخشب والطاقة لإكمال السور");return}if(energy()<2){toast("الطاقة غير كافية");return}if(save.wood<20||save.scrap<8){toast("تحتاج 20 خشب و8 خردة للبناء");return}let p=game.player;let candidate={x:p.x+p.dirX*55,y:p.y+p.dirY*55,hw:18,hh:8};if([...solids(),...game.wallSites.map(rect),...buildings.map(effectivePlot),...(FARM&&openedRing()===2?FARM.plots.map(p=>({...p,hw:p.w/2,hh:p.h/2})):[])].some(b=>Math.abs(b.x-candidate.x)<b.hw+18&&Math.abs(b.y-candidate.y)<b.hh+8)||hits(p.x,p.y,p.r,candidate)){toast('المكان غير مناسب للبناء');return}save.wood-=20;save.scrap-=8;save.energy-=2;game.barricades.push({x:p.x+Math.cos(Math.atan2(p.dirY,p.dirX))*55,y:p.y+Math.sin(Math.atan2(p.dirY,p.dirX))*55,hp:wallHP()});persist();toast("تم وضع حاجز دفاعي");missionEvent({type:"construction",amount:1})}
+ if(!prepBudget({w:20,e:2})){toast("احتفظ بالخشب والطاقة لإكمال السور");return}if(energy()<2){toast("الطاقة غير كافية");return}if(save.wood<20||save.scrap<8){toast("تحتاج 20 خشب و8 خردة للبناء");return}let p=game.player;let candidate={x:p.x+p.dirX*55,y:p.y+p.dirY*55,hw:18,hh:8};if([...solids(),...game.wallSites.map(rect),...buildings.map(effectivePlot),...(farmVisible()?farmPlots().map(p=>({...p,hw:p.w/2,hh:p.h/2})):[])].some(b=>Math.abs(b.x-candidate.x)<b.hw+18&&Math.abs(b.y-candidate.y)<b.hh+8)||hits(p.x,p.y,p.r,candidate)){toast('المكان غير مناسب للبناء');return}save.wood-=20;save.scrap-=8;save.energy-=2;game.barricades.push({x:p.x+Math.cos(Math.atan2(p.dirY,p.dirX))*55,y:p.y+Math.sin(Math.atan2(p.dirY,p.dirX))*55,hp:wallHP()});persist();toast("تم وضع حاجز دفاعي");missionEvent({type:"construction",amount:1})}
 function heal(){if(!game||game.lab||game.ended||game.paused)return;if(save.med<=0){toast("لا توجد حقائب إسعاف");return}if(game.health>=game.maxHealth){toast("الصحة ممتلئة");return}save.med--;if($("med"))$("med").textContent=save.med;const before=game.health;game.health=Math.min(game.maxHealth,game.health+medHeal(level("health")));$("health").textContent=Math.ceil(game.health);playSfx("heal",{gain:.66});playCue("heal");persist();toast("استعدت "+Math.round(game.health-before)+" نقطة صحة");missionEvent({type:"heal",amount:1})}
 function stopStoryAudio(){$("modalContent").querySelector?.("#storyTapeAudio")?.pause?.()}
 function showModal(html){if(game?.paused)window.LastShelterGameAudio?.stop();stopStoryAudio();stopSupplyTicker();resetPad();clearAttack();$("modalContent").innerHTML=html;$("modal").classList.remove("hidden")}
@@ -4303,7 +4317,7 @@ function openPiShop(fromPause=false,prefer="pistol"){
  const getCrew=()=>typeof crewStoreState==="function"?crewStoreState():null,crewTrial=getCrew()?.trial;
  window.LastShelterShop.show({showModal,onClose,modalRoot:$("modalContent"),prefer,getGear,
   bindScroll:body=>attachFarmScroll(body,true),
-  openCoinSupply:FORT&&COINS&&!trial&&!crewTrial?()=>showFortMarket("camp",null,()=>openPiShop(fromPause,prefer)):null,
+  openCoinSupply:FORT&&COINS&&!trial&&!crewTrial?()=>openCoinSupplyMarket({back:()=>openPiShop(fromPause,prefer)}):null,
   getCrew,onCrewTry:crewTrial?()=>tryCrewBoost():null,
   onTry:trial?sku=>tryShopPack(sku):null,
   checkout:window.LastShelterPiCheckout,onReceipt:deliverPiPack});
@@ -4368,6 +4382,12 @@ function marketAvailability(source){
  return !arenaSave&&!constructionSave&&(!window.LastShelterLegal||window.LastShelterLegal.ready())&&
   (source==="fort"?game?.fortHidden&&game.paused:source==="camp"&&(!game||game.paused&&game.phase==="day"&&withinCamp(game.player)&&!game.driving));
 }
+function openCoinSupplyMarket({back=null,item=null,shelf=null}={}){
+ if(!FORT||!COINS||game?.lab||game?.ended||game?.photoStudio||arenaSave||constructionSave)return false;
+ if(game&&!game.paused&&!freezeForPanel())return false;
+ const exit=back??(()=>game?.paused?resumeGame():closeModal());
+ showFortMarket("camp",item,exit,null,shelf);return true;
+}
 function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=null){
  if(!FORT||!COINS||source==="fort"&&!game?.fortHidden)return;
  const catalog=FORT.sku;
@@ -4378,8 +4398,8 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
  const picked=selected&&catalog.some(p=>p.id===selected)&&FORT.quote(save.marketStock,marketDay(),source,selected);
  const choice=picked&&FORT.order(save.marketStock,marketDay(),source,selected,wallet(),marketStock());
  const errors={funds:"ما يكفيك رصيد لتلك الصفقة.",stock:"نفد هذا الصنف اليوم. ارجع بعد الفجر.",
-  vehicle:vehicleMissionAvailable()?"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.":vehicleMissionLockText,carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
- const problem=picked?(!marketAvailability(source)?"location":choice?.error):null;
+  vehicle:"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.",carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
+ const problem=!marketAvailability(source)?"location":picked?choice?.error:null;
  const pose=news?.pose??(problem?"skeptical":picked?(picked.p.group==="مواد"?"interested":"approving"):"neutral");
  const line=news?.line??(problem?errors[problem]:picked?picked.p.detail:"حيّاك. اختر ما تحتاجه، والسعر على الطاولة.");
  const quote=p=>FORT.quote(save.marketStock,marketDay(),source,p.id);
@@ -4400,7 +4420,7 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
    ${picked?`<b>${picked.p.name} · <bdi>${picked.p.qty}</bdi></b><p>المتبقّي اليوم: <bdi>${picked.left}</bdi></p>
    <p>${glyph("coin")} <bdi>${picked.price}</bdi> عملة ${atFort?`<small class="fort-reference">في متجر الملجأ: <bdi>${picked.p.regular}</bdi></small>`:""}</p>`:""}
   </aside></div>
-  <footer class="facility-footer"><div class="building-actions"><button type="button" class="secondary" id="fortExit">${atFort?"غادر السوق":"العودة للمتجر"}</button>
+  <footer class="facility-footer"><div class="building-actions"><button type="button" class="secondary" id="fortExit">${atFort?"غادر السوق":defenseText("رجوع","Back")}</button>
    <button type="button" class="primary" id="fortBuy" ${!picked||problem?"disabled":""}>شراء بعملات الملجأ</button></div></footer>
  </section>`);
  attachFarmScroll($("fortShopBody"),true);
@@ -4409,7 +4429,7 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
   showFortMarket(source,id,back,status,active);
   $("fortShopBody").scrollTop=before;const f=$(focusId);if(!f?.disabled)f?.focus();
  };
- $("fortExit").onclick=()=>atFort?resumeGame():back?.();
+ $("fortExit").onclick=()=>atFort?resumeGame():back?back():game?.paused?resumeGame():closeModal();
  groups.forEach((g,i)=>{$("fortGroup-"+i).onclick=()=>{showFortMarket(source,null,back,null,g);$("fortGroup-"+i)?.focus?.();};});
  for(const p of catalog)if($("fortSku-"+p.id))$("fortSku-"+p.id).onclick=()=>redraw(p.id,null,"fortSku-"+p.id);
  $("fortBuy").onclick=()=>{
@@ -5230,14 +5250,14 @@ function setupOriginalConsole(){
    mark.dataset.supplyArt=icons[stat];mark.setAttribute("aria-hidden","true");row.appendChild(mark);
    const btn=document.createElement("button");btn.className="resource-plus";btn.type="button";btn.textContent="+";
    const coin=stat==="supplyCoinCount";
-   btn.setAttribute("aria-label",coin?defenseText("طرق كسب عملات الملجأ","Earn shelter coins"):defenseText("تموين "+labels[stat],"Shop for "+stat));
+   btn.setAttribute("aria-label",coin?defenseText("التموين بعملات الملجأ","Supply with shelter coins"):defenseText("تموين "+labels[stat],"Shop for "+stat));
    btn.onclick=()=>{
     if(!game||game.paused||game.lab||game.ended)return;
-    if(coin){$("coinWallet")?.click();return;}
+    if(coin){openCoinSupplyMarket();return;}
     if(game.phase!=="day"||!withinCamp(game.player)||game.driving){
      toast(defenseText("التموين متاح داخل الملجأ نهارًا.","Supplies are available inside the shelter by day."));return;
     }
-    if(freezeForPanel())showFortMarket("camp",stat==="energy"?null:stat,resumeGame,null,stat==="energy"?"طعام":stat==="med"?"رحلات":"مواد");
+    openCoinSupplyMarket({item:stat==="energy"?null:stat,shelf:stat==="energy"?"طعام":stat==="med"?"رحلات":"مواد"});
    };
    row.appendChild(btn);
   }
