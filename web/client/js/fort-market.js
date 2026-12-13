@@ -30,7 +30,7 @@ function clears([id,x,y,w=0]){
 const nearGate=p=>!!p&&Math.abs(p.x-G.x)<108&&Math.abs(p.y-G.y)<144;
 const threshold=p=>!!p&&Math.abs(p.x-door.x)<34&&p.y>=door.y&&p.y<=door.y+34;
 const pathToCounter=p=>[{x:p.x,y:door.y+22},{x:door.x,y:door.y+22},inside].filter(q=>Math.hypot(q.x-p.x,q.y-p.y)>1);
-const sku=Object.freeze([
+const baseSku=[
  ["wood","خشب",40,22,30,5,"مواد","wood.webp","أخشاب مفروزة للبناء."],
  ["scrap","خردة",24,22,31,5,"مواد","scrap.webp","قطع متينة للترقيات."],
  ["stone","حجر",23,24,33,4,"مواد","stone.svg","للأسوار والتدعيم."],
@@ -45,7 +45,26 @@ const sku=Object.freeze([
  ["ammo","ذخيرة",35,28,39,4,"رحلات","ammo.svg","تضاف إلى ذخيرة العتاد داخل اللعبة."],
  ["arrows","سهام",16,16,23,4,"رحلات","arrow.svg","تضاف إلى حقيبة القوس."],
  ["herb","أعشاب",10,11,16,4,"رحلات","forage-herb.svg","خامات لصناعة الإسعاف."]
-].map(([id,name,qty,price,regular,limit,group,icon,detail])=>Object.freeze({id,name,qty,price,regular,limit,group,icon,detail})));
+].map(([id,name,qty,price,regular,limit,group,icon,detail])=>Object.freeze({id,name,qty,price,regular,limit,group,icon,detail}));
+const garden=window.LastShelterFarm;
+const gardeningSku=(garden?.crops??[]).map(c=>{
+ const price=4+Math.floor(c.unlock/2);
+ return {id:"seed-"+c.id,key:c.id,inventory:"seeds",name:"بذور "+c.name,qty:4,price,regular:price+3,limit:3,group:"بذور",
+  icon:garden.harvestArt(c),detail:c.unlock>0?"يمكن تخزينها الآن. الزراعة تتطلب مطعمًا مستوى "+c.unlock+".":"جاهزة للزراعة في حقول الملجأ."};
+});
+const foodSku=[
+ ...["wheat","carrot","onion","potato","tomato","cucumber","corn"].map((key,i)=>{
+  const c=garden?.crops.find(x=>x.id===key);if(!c)return null;
+  const price=6+i%3;
+  return {id:"produce-"+key,key,inventory:"produce",name:c.name+" للطهي",qty:4,price,regular:price+4,limit:3,group:"طعام",icon:garden.harvestArt(c),detail:"يُضاف للمحاصيل المخزنة ويستخدم في وصفات المطعم."};
+ }),
+ ...["bread","soup","wrap"].map((key,i)=>{
+  const r=window.LastShelterRestaurant?.get(key);if(!r)return null;
+  const price=9+i*2;
+  return {id:"meal-"+key,key,inventory:"meals",name:r.name+" جاهز",qty:2,price,regular:price+5,limit:2,group:"طعام",icon:i===0?garden.harvestArt(garden.crops[0]):"assets/ui/icons/restaurant.svg",detail:"وجبة جاهزة في حقيبة الطعام. تستعيد حتى "+r.energy+" طاقة لكل وجبة."};
+ })
+].filter(Boolean);
+const sku=Object.freeze([...baseSku,...gardeningSku.map(Object.freeze),...foodSku.map(Object.freeze)]);
 const lookup=id=>sku.find(p=>p.id===id);
 function stock(raw,day,source){
  const date=Number.isSafeInteger(day)&&day>0?day:1;
@@ -64,7 +83,7 @@ function order(raw,day,source,id,coins,inventory={}){
  if(!Number.isSafeInteger(coins)||coins<q.price)return {error:"funds"};
  const {p}=q;
  if(p.id==="fuel"&&(!inventory.car||inventory.can))return {error:!inventory.car?"vehicle":"carry"};
- const cap=p.id==="ammo"||p.id==="arrows"?99999:999999;
+ const cap=p.inventory?999:p.id==="ammo"||p.id==="arrows"?99999:999999;
  if(p.id!=="fuel"&&Number(inventory[p.id]||0)+p.qty>cap)return {error:"carry"};
  const d=stock(raw,day,source),other=source==="fort"?"camp":"fort";
  return {p,cost:q.price,next:{day:d.date,[source]:{...d.sold,[p.id]:d.sold[p.id]+1},[other]:stock(raw,day,other).sold}};

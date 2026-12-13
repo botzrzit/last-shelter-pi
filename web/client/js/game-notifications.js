@@ -1,12 +1,12 @@
 (() => {
 "use strict";
 const smallScreen="(orientation: landscape) and (max-height: 340px), (orientation: portrait) and (max-width: 340px)";
-function create(host,{doc=host.ownerDocument,media=window.matchMedia?.(smallScreen),later=setTimeout,cancel=clearTimeout}={}){
+function create(host,{doc=host.ownerDocument,media=window.matchMedia?.(smallScreen),later=setTimeout,cancel=clearTimeout,quiet=false}={}){
  const pending=[],active=[];
- const limit=()=>media?.matches?1:2;
+ const limit=()=>quiet||media?.matches?1:2;
  function trim(){
   // Stale pickup confirmations may be dropped in a burst; preserve urgent alerts.
-  while(pending.length>8){
+  while(pending.length>(quiet?4:8)){
    const oldestRoutine=pending.findIndex(n=>!n.urgent);
    pending.splice(Math.max(0,oldestRoutine),1);
   }
@@ -23,7 +23,8 @@ function create(host,{doc=host.ownerDocument,media=window.matchMedia?.(smallScre
    card.dir="auto";card.textContent=n.text;
    n.card=card;active.push(n);host.appendChild(card);
    // More time to read long, localized warnings. Repeated input won't renew it.
-   n.timer=later(()=>{remove(n);display();},Math.min(5400,Math.max(2600,1690+n.text.length*34)));
+   const wait=quiet&&!n.urgent?Math.min(3500,Math.max(1600,980+n.text.length*22)):Math.min(5400,Math.max(2600,1690+n.text.length*34));
+   n.timer=later(()=>{remove(n);display();},wait);
   }
  }
  function park(n){

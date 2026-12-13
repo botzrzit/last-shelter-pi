@@ -220,5 +220,5 @@ function mapView(player,seen,marker){
  ${marker?circle(marker.x,marker.y,6,"map-target"):""}
  ${circle(chip(player.x,0,width),chip(player.y,0,height),3,"map-player")}</svg>`;
 }
-window.LastShelterWorld=Object.freeze({width,height,oldWidth,oldHeight,zones,structures,solids,props,decor,deerSpawns,caches,drawGround,drawStructure,mapView});
+window.LastShelterWorld=Object.freeze({width,height,oldWidth,oldHeight,zones,paths:Object.freeze(paths),structures,solids,props,decor,deerSpawns,caches,drawGround,drawStructure,mapView});
 })();

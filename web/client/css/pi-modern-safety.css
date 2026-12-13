@@ -1,0 +1,39 @@
+.farm-packet-sheet .farm-choice{justify-content:flex-start;gap:9px;padding:4px 8px;min-width:0;min-height:49px}
+.farm-packet-sheet .farm-choice>span:last-child{min-width:0;overflow-wrap:anywhere}
+.farm-packet-sheet .farm-choice.progress-locked{opacity:.9}
+.farm-packet-sheet .farm-choice:disabled{cursor:default}
+.farm-seed-packet{width:49px;height:42px;flex:0 0 49px;display:grid;place-items:center;filter:drop-shadow(0 2px 2px #100b05a0)}
+.farm-choice .farm-seed-painted img{width:100%;height:100%;object-fit:contain;border-radius:7px}
+.farm-seed-tin{position:relative;border-radius:9px/6px;border:1px solid #5e472d;
+ background:linear-gradient(90deg,#513c25a0,transparent 27% 71%,#46321d85),linear-gradient(180deg,#ab9871 0 10%,var(--seed-ink) 10% 23%,#e7c78f 23% 82%,var(--seed-ink) 82% 92%,#9e865e 92%)}
+.farm-seed-tin:before,.farm-seed-tin:after{content:"";position:absolute;inset:1px 2px auto;height:4px;
+ border-radius:50%;border-top:1px solid #f9e0ad99;border-bottom:1px solid #4e3b2b88;pointer-events:none}
+.farm-seed-tin:after{inset:auto 2px 1px;height:3px}
+.farm-choice .farm-seed-tin img{width:31px;height:27px;object-fit:contain;position:relative}
+#farmNearby{position:absolute;z-index:6;transform:translate(-50%,-50%);min-width:62px;min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid #d8ce92;background:#2b3d23f2;color:#fff3ca;box-shadow:0 3px 12px #1012089e;font-size:13px;touch-action:manipulation;white-space:nowrap}
+#farmNearby:focus-visible{outline:2px solid #fff3ca;outline-offset:2px}
+
+.farm-expand{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border:1px dashed #ae9c6b;border-radius:8px;background:#373b25}
+.farm-expand small{display:block;color:#efe2be;margin-top:3px}.farm-expand .secondary{min-height:40px;margin:0;padding:6px 10px}.farm-expand button:disabled{opacity:.5}
+.fort-category{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.fort-category button{margin:0;min-height:36px;border-radius:8px;padding:4px 8px;font-size:11px}.fort-category button[aria-pressed="true"]{border-color:#e3c081;background:#54452e;color:#fff2c9}
+.farm-tab-clock{display:block;color:#edf4cb;font-size:11px;font-variant-numeric:tabular-nums;direction:ltr}
+/* Pi Browser can report zero insets even while the phone navigation bar is visible. */
+body.game-active #gameScreen.original-edge-layout{
+ --edge-left:max(13px,calc(env(safe-area-inset-left,0px) + 8px));
+ --edge-right:max(21px,calc(env(safe-area-inset-right,0px) + 12px));
+ --edge-bottom:max(22px,calc(env(safe-area-inset-bottom,0px) + 14px));
+ --edge-top:max(7px,env(safe-area-inset-top,0px));
+ --original-hud-start:var(--edge-left);--original-hud-end:var(--edge-right);--original-hud-lift:var(--edge-bottom);--original-hud-top:var(--edge-top);
+ --hud-key:clamp(28px,calc((var(--hud-h) - 190px)/6),44px);
+}
+body.game-active #gameScreen.original-edge-layout .mobile-controls{left:var(--edge-left);right:var(--edge-right);bottom:var(--edge-bottom)}
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts{right:var(--edge-right);left:var(--edge-left)}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock{max-width:calc(100% - var(--edge-left) - var(--edge-right))}
+@media(orientation:portrait){
+ body.game-active #gameScreen.original-edge-layout{
+  --edge-left:max(14px,calc(env(safe-area-inset-top,0px) + 8px));
+  --edge-right:max(30px,calc(env(safe-area-inset-bottom,0px) + 16px));
+  --edge-bottom:max(14px,calc(env(safe-area-inset-left,0px) + 10px));
+  --edge-top:max(8px,env(safe-area-inset-right,0px));
+ }
+}

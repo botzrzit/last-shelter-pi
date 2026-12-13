@@ -7,7 +7,7 @@ class Image{
  set src(url){this.path=url;this.complete=true;const b=fs.readFileSync(new URL(url,root));const h=b.readUInt32LE(21);this.naturalWidth=(h&0x3fff)+1;this.naturalHeight=((h>>14)&0x3fff)+1;}
 }
 const window={};vm.runInNewContext(read('js/pi-survivor-frames.js'),{window,Image});
-const F=window.LastShelterPiSurvivorFrames,manifest=JSON.parse(read('assets/pi-entry-files-v155.json'));
+const F=window.LastShelterPiSurvivorFrames,manifest=JSON.parse(read('assets/pi-entry-files-v156.json'));
 test('all selected files are present, and new construction and wood cutting art is excluded',()=>{
  F.preload();
  assert.equal(new Set(manifest).size,manifest.length);
@@ -38,12 +38,12 @@ test('the tested movement works across all headings and mirrors only the left si
 });
 test('versioned bootstrap keeps Pi verification and cache generation, without purging unchanged media',()=>{
  const html=read('index.html'),login=read('js/pi-login-gate.js'),loader=read('js/pi-assets-loader.js'),sw=read('pi-static-cache.js');
- assert.match(html,/pi-survivor-frames\.js\?v=155[^]*pi-login-gate\.js\?v=155/);
+ assert.match(html,/pi-survivor-frames\.js\?v=156[^]*pi-login-gate\.js\?v=156/);
  assert.match(login,/if\(!active\|\|loaded\|\|loading/);
  assert.match(login,/if\(!window\.LastShelterAssetLoader\?\.ready\)/);
- assert.match(login,/script\("js\/game\.js\?v=155"\)/);
- assert.match(loader,/cacheRelease=155/);
- assert.match(sw,/generation=155,mediaEpoch=145/);
+ assert.match(login,/script\("js\/game\.js\?v=156"\)/);
+ assert.match(loader,/cacheRelease=156/);
+ assert.match(sw,/generation=156,mediaEpoch=145/);
 });
 test('the Pi mixer defaults to 60% for just seven nature cues, with untouched stored settings',async()=>{
  const source=[];class AudioDirector{constructor(c,o){this.options=o;source.push(o);}mute(){} volume(){} warm(){} unlock(){return Promise.resolve(true);} }

@@ -1804,7 +1804,7 @@ function draw(ctx,s,p){
   ctx.translate(s.x,s.y);ctx.rotate(s.angle);
   if(!s.id.startsWith("market-town-static-car")&&Number(s.id.split("-").at(-1))%5>=3)ctx.scale(-1,1);
   ctx.drawImage(img,-s.w/2,-a.h,s.w,a.h);
- }else ctx.drawImage(img,a.l,a.t,s.w,a.h);
+ }else ctx.drawImage(window.LastShelterLivingWorld?.facade(img,s)??img,a.l,a.t,s.w,a.h);
  ctx.restore();return true;
 }
 function solids(p,r=170){

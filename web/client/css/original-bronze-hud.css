@@ -1,0 +1,217 @@
+/* Original only. Existing controls, styled as two physical edge rails. */
+body.game-active #gameScreen.original-edge-layout{
+ --hud-h:100dvh;
+ --hud-key:clamp(31px,calc((var(--hud-h) - 171px)/6),46px);
+ --hud-metal:#bda27b;
+ --hud-plate:linear-gradient(155deg,#37322af5 0%,#27231ef5 52%,#171613f5 100%);
+ --hud-emboss:inset 0 1px 0 #fff0ce75,inset 0 -2px 0 #030301b5,0 0 0 1px #120f0ce6,0 2px 4px #0d0a09a0;
+}
+@media(orientation:portrait){
+ body.game-active #gameScreen.original-edge-layout{--hud-h:100dvw}
+}
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts{
+ left:var(--edge-left);right:var(--edge-right);width:auto;
+ top:calc(var(--edge-top) + 45px);
+ direction:ltr;grid-template-columns:repeat(2,var(--hud-key));
+ grid-template-rows:repeat(6,var(--hud-key));grid-auto-flow:initial;
+ justify-content:space-between;align-items:center;
+ gap:3px 0;padding:0;pointer-events:none;
+}
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > .mini{
+ display:grid;place-items:center;box-sizing:border-box;padding:3px;
+ width:var(--hud-key);height:var(--hud-key);min-height:0;margin:0;
+ border:1.5px solid var(--hud-metal);border-radius:clamp(8px,2vmin,12px);background:var(--hud-plate);box-shadow:var(--hud-emboss);
+}
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > .mini .ui-glyph{
+ width:74%;height:74%;object-fit:contain;
+ filter:drop-shadow(0 1.4px 1px #080605);
+}
+.original-edge-layout :is(#sideWall,#sideBag,#sideMissions,#sideMap,#sideStory){grid-column:1}
+.original-edge-layout :is(#sideShop,#sideCrew,#sideLeaderboard,#sideSound,#sideFarm){grid-column:2}
+.original-edge-layout :is(#sideWall,#sideShop){grid-row:1}
+.original-edge-layout :is(#sideBag,#sideCrew){grid-row:2}
+.original-edge-layout :is(#sideMissions,#sideLeaderboard){grid-row:3}
+.original-edge-layout :is(#sideMap,#sideSound){grid-row:4}
+.original-edge-layout :is(#sideStory,#sideFarm){grid-row:5}
+body.game-active #gameScreen.original-edge-layout :is(.game-head-actions .mini,#worldProgress,#worldZoom button){
+ background:var(--hud-plate);border:1.5px solid var(--hud-metal);box-shadow:var(--hud-emboss);border-radius:8px;color:#fff2ce;
+}
+body.game-active #gameScreen.original-edge-layout :is(.game-head-actions .mini,#worldProgress,#worldZoom button):active,
+body.game-active #gameScreen.original-edge-layout .action-pad button:active{
+ border-color:#ffd894;filter:brightness(1.19);
+}
+body.game-active #gameScreen.original-edge-layout .action-pad{
+ flex-direction:row;direction:ltr;align-items:flex-end;gap:5px;
+}
+body.game-active #gameScreen.original-edge-layout .action-pad button{
+ display:grid;place-items:center;padding:2px;margin:0;border-radius:50%;background:var(--hud-plate);box-shadow:var(--hud-emboss);
+ border:2px solid var(--hud-metal);width:clamp(37px,11vmin,47px);height:clamp(37px,11vmin,47px);
+}
+body.game-active #gameScreen.original-edge-layout .action-pad #attackBtn{
+ order:3;width:clamp(53px,15vmin,76px);height:clamp(53px,15vmin,76px);border-width:2.5px;border-color:#d2b991;
+}
+body.game-active #gameScreen.original-edge-layout .action-pad button > span{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+body.game-active #gameScreen.original-edge-layout .action-pad button .ui-glyph{width:65%;height:65%;object-fit:contain;filter:drop-shadow(0 2px 1px #080605)}
+body.game-active #gameScreen.original-edge-layout #movePad{
+ background:radial-gradient(circle at 52% 42%,#443e2e62 23%,#201c17ad 77%);
+ border:2px solid #c3aa82;box-shadow:var(--hud-emboss);
+}
+body.game-active #gameScreen.original-edge-layout #movePad::before{
+ content:"";position:absolute;inset:5px;pointer-events:none;opacity:.85;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23ecd9b8' d='M50 5 59 16H41zm0 90-9-11h18zM5 50l11-9v18zm90 0-11 9V41z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+body.game-active #gameScreen.original-edge-layout #movePad i{
+ background:radial-gradient(circle at 35% 24%,#b9ab92,#8a7c63 59%,#574c38);
+ border:2px solid #e2d0b1;box-shadow:0 2px 4px #080705cf,inset 0 1px 2px #f7e8c960;
+}
+body.game-active #gameScreen.original-edge-layout #worldGoal{
+ right:calc(var(--edge-right) + var(--hud-key) + 7px);width:min(30%,220px);
+}
+body.game-active #gameScreen.original-edge-layout #worldReadouts{
+ left:calc(var(--edge-left) + var(--hud-key) + 7px);top:calc(var(--edge-top) + 53px);width:min(29%,233px);
+}
+body.game-active #gameScreen.original-edge-layout :is(#tutorial,#worldMission)[data-quiet-card="closed"]{display:none}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden :is(#worldGoal,.fog-arrival){right:var(--edge-right)}
+body.game-active #gameScreen.original-edge-layout .quick-resources>.resource-glyph{
+ min-width:28px;padding:3px 5px;border:1px solid #a68b66;border-radius:6px;background:#221d16d9;color:#fff1d0;
+}
+body.game-active:has(#gameScreen.original-edge-layout) .notice-rail{
+ --readout-left:calc(max(6px,env(safe-area-inset-left,0px)) + clamp(31px,calc((100dvh - 171px)/6),46px) + 7px);
+ --notice-top:calc(max(6px,env(safe-area-inset-top,0px)) + 107px);
+}
+@media(orientation:portrait){
+ body.game-active:has(#gameScreen.original-edge-layout) .notice-rail{
+  --readout-left:calc(max(6px,env(safe-area-inset-top,0px)) + clamp(31px,calc((100dvw - 171px)/6),46px) + 7px);
+  --notice-top:calc(max(6px,env(safe-area-inset-right,0px)) + 107px);
+ }
+}
+/* In the short logical landscape view the zoom strip must sit beside the stick. */
+@media (orientation:landscape) and (max-height:425px),(orientation:portrait) and (max-width:425px){
+ body.game-active #gameScreen.original-edge-layout > #worldZoom{
+  top:auto;left:calc(var(--edge-left) + 96px);bottom:var(--edge-bottom);z-index:4;
+ }
+ body.game-active #gameScreen.original-edge-layout #worldZoom button{min-width:30px}
+}
+body.game-active:has(#gameScreen.original-edge-layout) .modal-card:has(.facility-sheet){
+ border-color:#bda27b;box-shadow:0 3px 18px #100b06bf,inset 0 1px 0 #cfb48854;
+}
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade{
+ background:#29221be8;border-color:#a18963;
+}
+
+/* Keep primary tools low; all full cards open through the existing action flow. */
+#topSupplyDock,#survivorDock,#sideCards{display:none}
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > #sideCards{
+ display:grid;grid-column:2;grid-row:2;
+}
+.original-edge-layout #sideWall{grid-column:2;grid-row:1}
+.original-edge-layout #sideShop{grid-column:2;grid-row:3}
+.original-edge-layout #sideCrew{grid-column:2;grid-row:4}
+.original-edge-layout #sideLeaderboard{grid-column:2;grid-row:5}
+.original-edge-layout #sideFarm{grid-column:1;grid-row:1}
+.original-edge-layout #sideSound{grid-column:1;grid-row:5}
+.original-edge-layout #sideStory{grid-column:1;grid-row:6}
+.original-edge-layout #sideMissions{grid-row:3}
+.original-edge-layout #sideMap{grid-row:4}
+/* The journal joins the right rail without a floating icon alongside the left keys. */
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > #sideStory{
+ grid-column:2;grid-row:6;transform:none;
+}
+#survivorDock .survivor-kills{min-width:39px;text-align:center}
+body.game-active #gameScreen.original-edge-layout :is(#worldGoal,#worldReadouts,#fieldUpgrade,#weaponMode){
+ visibility:hidden!important;pointer-events:none!important;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock{
+ display:flex;position:absolute;z-index:4;top:calc(var(--edge-top) + 44px);left:50%;transform:translateX(-50%);
+ max-width:calc(100% - 2 * (var(--hud-key) + 18px));pointer-events:none;justify-content:center;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{
+ display:flex;justify-content:center;gap:3px;flex-wrap:nowrap;min-width:0;font-size:11px;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{
+ min-width:0;padding:1px 3px;gap:3px;max-width:100%;pointer-events:none;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph img{width:14px;height:14px}
+.resource-plus{
+ display:grid;place-items:center;min-width:23px;width:23px;height:25px;padding:0;margin:0;
+ color:#f5ffdd;background:linear-gradient(#639047,#274f25);border:1px solid #b7c780;border-radius:5px;font-size:16px;
+ cursor:pointer;touch-action:manipulation;pointer-events:auto;
+}
+body.game-active #gameScreen.original-edge-layout #survivorDock{
+ display:flex;position:absolute;z-index:4;bottom:var(--edge-bottom);left:50%;transform:translateX(-50%);
+ gap:5px;align-items:center;justify-content:center;max-width:calc(100% - 250px);pointer-events:none;
+}
+#survivorDock #ownedTools{display:flex;align-items:center;gap:3px}
+#survivorDock #ownedTools button{
+ pointer-events:auto;display:grid;place-items:center;margin:0;padding:3px;touch-action:manipulation;
+ width:clamp(30px,8vmin,43px);height:clamp(30px,8vmin,43px);min-height:0;
+ border-radius:8px;border:1px solid var(--hud-metal);background:var(--hud-plate);box-shadow:var(--hud-emboss);
+}
+#survivorDock #ownedTools button .ui-glyph{width:90%;height:90%;filter:drop-shadow(0 1px 1px #000)}
+#survivorDock #ownedTools button[aria-pressed="true"]{border-color:#f5d18b;box-shadow:inset 0 0 0 1px #eeb84daa}
+#survivorDock .status-glyph{white-space:nowrap;padding:4px 7px;border:1px solid #bda27b;border-radius:7px;background:#252018ed;color:#ffe4cb}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden #topSupplyDock{display:none}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden #survivorDock .status-glyph{display:none}
+body.game-active #gameScreen.original-edge-layout > .game-footer .wave-info{position:fixed;left:50%;bottom:calc(var(--edge-bottom) + 49px);transform:translateX(-50%)}
+.world-card-notes p{padding:7px 9px;background:#332c22;color:#fae9c8;border:1px solid #796549;border-radius:7px;margin:0 0 7px}
+.world-card-actions{display:flex;flex-wrap:wrap;gap:5px}
+.world-card-actions button{margin:0;min-height:42px;padding:5px 10px}
+@media(max-width:590px) and (orientation:landscape),(max-height:590px) and (orientation:portrait){
+ body.game-active #gameScreen.original-edge-layout #survivorDock{
+  bottom:calc(var(--edge-bottom) + 45px);max-width:calc(100% - 100px);
+ }
+}
+body:not(:has(#gameScreen.original-edge-layout)) #sideCards{display:none!important}
+body.game-active #gameScreen.original-edge-layout .game-head > .world-status:first-child{position:static;top:auto;order:0;align-self:center}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden .game-head > .world-status:first-child{display:none!important}
+body.game-active #gameScreen.original-edge-layout .game-head .game-metrics{margin-inline-start:5px}
+
+/* Resource plates sit in the upper safe-area band, not in a second floating row. */
+body.game-active #gameScreen.original-edge-layout #coinWallet{display:none!important}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock{
+ top:var(--edge-top);left:50%;width:min(calc(100% - 14px),568px);
+ max-width:none;min-height:38px;display:flex;align-items:center;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{
+ display:grid;direction:ltr;width:100%;grid-template-columns:repeat(6,minmax(0,1fr));
+ align-items:center;gap:5px;pointer-events:none;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{
+ display:grid;position:relative;grid-template-columns:minmax(13px,1fr) auto;align-items:center;
+ padding:1px 1px 1px clamp(20px,4vmin,31px);height:30px;min-width:0;gap:0;
+ border:1.5px solid #ad9778;border-radius:999px;
+ background:linear-gradient(#302a22,#161412);box-shadow:inset 0 1px 0 #ffe2ac4d,0 1px 0 1px #0a0907dc;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph img{
+ position:absolute;z-index:1;left:-3px;top:50%;transform:translateY(-50%);
+ width:clamp(24px,8vmin,36px);height:clamp(24px,8vmin,36px);
+ filter:drop-shadow(0 2px 1px #070604a0);
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph b{
+ min-width:0;text-align:center;font-size:clamp(9px,2.9vmin,13px);font-variant-numeric:tabular-nums;
+ color:#fff3ce;line-height:1;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{
+ align-self:center;border-radius:50%;width:22px;height:22px;min-width:22px;
+ margin:0;padding:0;line-height:1;border:1px solid #c4d28b;
+ box-shadow:inset 0 1px 1px #e6ed9980,inset 0 -1px 1px #2a441a93;
+ background:radial-gradient(circle at 32% 21%,#9abc55,#4a7637 61%,#244f26);
+ color:#fffbdc;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock [data-resource="coin"] .resource-plus{
+ border-color:#f7de95;background:radial-gradient(circle at 34% 24%,#e8bf63,#99712e 66%,#685124);
+}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden #topSupplyDock{display:none}
+@media (orientation:landscape) and (max-width:990px),(orientation:portrait) and (max-height:990px){
+ body.game-active #gameScreen.original-edge-layout .game-head{
+  top:calc(var(--edge-top) + 42px);left:calc(var(--edge-left) + var(--hud-key) + 6px);right:calc(var(--edge-right) + var(--hud-key) + 6px);
+ }
+}
+@media (orientation:landscape) and (max-width:530px),(orientation:portrait) and (max-height:530px){
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{gap:3px}
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{padding-inline-start:19px;height:27px}
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph img{width:26px;height:26px}
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{width:18px;height:18px;min-width:18px;font-size:14px}
+}

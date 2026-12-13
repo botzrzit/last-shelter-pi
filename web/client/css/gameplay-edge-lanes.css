@@ -1,0 +1,145 @@
+/* Original only: keep live information off the player and the world camera center.
+   These physical L/R lanes do not mirror with the text; the cards themselves do. */
+body.game-active #gameScreen.original-edge-layout{
+ --edge-left:var(--original-hud-start,max(12px,env(safe-area-inset-left,0px)));
+ --edge-right:var(--original-hud-end,max(12px,env(safe-area-inset-right,0px)));
+ --edge-top:var(--original-hud-top,max(8px,env(safe-area-inset-top,0px)));
+ --edge-bottom:var(--original-hud-lift,max(7px,env(safe-area-inset-bottom,0px)));
+ --edge-shortcuts:calc(2 * clamp(27px,10vmin,42px) + 10px);
+ --edge-work-left:calc(var(--edge-left) + 96px);
+}
+body.game-active #gameScreen.original-edge-layout #worldGoal{
+ top:calc(var(--edge-top) + 47px);left:auto;right:calc(var(--edge-right) + var(--edge-shortcuts));
+ transform:none;width:min(32%,224px);
+ display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end;gap:4px;z-index:3;
+}
+body.game-active #gameScreen.original-edge-layout #worldGoal > button{
+ max-width:100%;min-width:0;min-height:30px;white-space:normal;
+ justify-content:center;text-align:start;line-height:1.16;overflow-wrap:anywhere;
+}
+body.game-active #gameScreen.original-edge-layout #worldMissionOffer:not([hidden]){
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:4px;row-gap:0;
+}
+body.game-active #gameScreen.original-edge-layout #worldMissionOffer strong{
+ grid-column:2;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+body.game-active #gameScreen.original-edge-layout #worldMissionOffer span{white-space:normal}
+body.game-active #gameScreen.original-edge-layout #worldClock{order:-2}
+body.game-active #gameScreen.original-edge-layout #vehicleFuel{order:-1;align-self:center}
+body.game-active #gameScreen.original-edge-layout #worldReadouts{
+ left:var(--edge-left);top:calc(var(--edge-top) + 59px);width:min(29%,254px);
+}
+body.game-active:has(#gameScreen.original-edge-layout) .notice-rail{
+ --readout-left:max(6px,env(safe-area-inset-left,0px));--notice-top:calc(max(6px,env(safe-area-inset-top,0px)) + 118px);
+ --notice-width:min(25vw,226px);
+}
+body.game-active #gameScreen.original-edge-layout > #worldZoom{
+ top:auto;left:var(--edge-left);bottom:calc(var(--edge-bottom) + 97px);
+}
+body.game-active #gameScreen.original-edge-layout > .game-footer{
+ left:0;right:0;width:auto;transform:none;align-items:center;
+}
+body.game-active #gameScreen.original-edge-layout .game-footer .wave-info{
+ width:min(34%,242px);
+}
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade{
+ position:absolute;left:var(--edge-work-left);bottom:1px;margin:0;
+ width:min(27%,202px,calc(48% - var(--edge-work-left)));max-width:none;
+ align-items:center;grid-template-columns:minmax(0,1fr) auto;
+}
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade button{
+ white-space:normal;line-height:1.12;overflow-wrap:anywhere;
+}
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade > #repairBtn{
+ grid-column:1/-1;justify-self:end;
+}
+body.game-active #gameScreen.original-edge-layout #fogHud{
+ top:calc(var(--edge-top) + 47px);right:var(--edge-right);left:auto;transform:none;
+ width:min(37%,266px);gap:4px;
+}
+body.game-active #gameScreen.original-edge-layout #fogHud .fog-hud-info{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;padding:4px 6px;min-width:0;
+}
+body.game-active #gameScreen.original-edge-layout #fogHud .fog-hud-info b{
+ grid-column:1/-1;font-size:13px;line-height:1.22;
+}
+body.game-active #gameScreen.original-edge-layout #fogClock{
+ direction:ltr;unicode-bidi:isolate;white-space:normal;overflow-wrap:anywhere;font-size:12px;text-align:start;
+}
+body.game-active #gameScreen.original-edge-layout #fogHud .fog-dialogue,
+body.game-active #gameScreen.original-edge-layout .fog-arrival{padding:4px 7px;overflow-wrap:anywhere}
+body.game-active #gameScreen.original-edge-layout #fogHud .fog-dialogue p,
+body.game-active #gameScreen.original-edge-layout .fog-arrival p{font-size:12px;line-height:1.34}
+body.game-active #gameScreen.original-edge-layout #fogHud .fog-controls{
+ justify-content:end;gap:3px;
+}
+body.game-active #gameScreen.original-edge-layout #fogHud .fog-controls:not(:has(button:not([hidden]))){
+ display:none;
+}
+body.game-active #gameScreen.original-edge-layout #fogHud button{
+ max-width:100%;min-height:38px;padding:4px 8px;font-size:12px;line-height:1.16;
+}
+body.game-active #gameScreen.original-edge-layout .fog-arrival{
+ top:calc(var(--edge-top) + 47px);right:calc(var(--edge-right) + var(--edge-shortcuts));
+ left:auto;bottom:auto;transform:none;width:min(33%,272px);
+}
+body.game-active #gameScreen.original-edge-layout .arena-wrap:has(#fogArrival:not([hidden])) #worldGoal{
+ visibility:hidden;
+}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden :is(#worldGoal,.fog-arrival){
+ right:var(--edge-right);
+}
+@media (pointer:coarse),(orientation:portrait){
+ body.game-active #gameScreen.original-edge-layout #worldGoal > button{min-height:44px}
+ body.game-active #gameScreen.original-edge-layout #fogHud .fog-controls button{min-height:44px}
+ body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade button:not([hidden]){
+  min-height:44px;
+ }
+}
+@media (orientation:landscape) and (max-height:390px),(orientation:portrait) and (max-width:390px){
+ body.game-active #gameScreen.original-edge-layout{
+  --edge-work-left:calc(var(--edge-left) + 93px);
+ }
+ body.game-active #gameScreen.original-edge-layout > #worldZoom{
+  left:var(--edge-work-left);bottom:var(--edge-bottom);
+ }
+ body.game-active #gameScreen.original-edge-layout > #worldZoom button{
+  width:32px;min-width:32px;min-height:36px;
+ }
+ body.game-active #gameScreen.original-edge-layout > #worldZoom #zoomReset{
+  width:36px;min-width:36px;
+ }
+ body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade{
+  /* Leave the detached zoom buttons and low resource counter unobstructed. */
+  bottom:40px;
+ }
+ body.game-active #gameScreen.original-edge-layout #worldGoal{
+  width:min(32%,206px);gap:3px;
+ }
+ body.game-active #gameScreen.original-edge-layout #fogHud{
+  width:min(38%,232px);
+ }
+ body.game-active #gameScreen.original-edge-layout #fogHud .fog-dialogue p,
+ body.game-active #gameScreen.original-edge-layout .fog-arrival p{
+  font-size:11px;line-height:1.27;
+ }
+}
+@media (orientation:portrait){
+ body.game-active:has(#gameScreen.original-edge-layout) .notice-rail{
+  --readout-left:max(6px,env(safe-area-inset-top,0px));--notice-top:calc(max(6px,env(safe-area-inset-right,0px)) + 118px);
+  --notice-width:min(25dvh,226px);
+ }
+}
+@media (hover:hover) and (pointer:fine) and (orientation:landscape){
+ body.game-active #gameScreen.original-edge-layout{
+  --edge-work-left:var(--edge-left);
+ }
+ body.game-active #gameScreen.original-edge-layout > #worldZoom{bottom:var(--edge-bottom)}
+ body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade{bottom:40px}
+}
+/* Rotation maps this logical-width check to physical height in portrait. */
+@media (orientation:landscape) and (max-width:560px),(orientation:portrait) and (max-height:560px){
+ body.game-active #gameScreen.original-edge-layout > #worldZoom{
+  left:var(--edge-left);bottom:calc(var(--edge-bottom) + 96px);
+ }
+}

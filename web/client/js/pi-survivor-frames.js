@@ -9,16 +9,22 @@ const images=new Map();
 function stage(id){const retained=window.LastShelterAssetLoader?.image?.(root+id+".webp");if(retained?.complete&&retained.naturalWidth)return retained;if(!images.has(id)){const a=new Image();a.decoding="async";a.src=root+id+".webp";images.set(id,a);}return images.get(id);}
 function preload(){for(const id in lengths)stage(id);for(const d of Object.values(diagonal))for(const w of ["rifle","pistol","bow"])stage(w+"-"+d);}
 function canPaint(id){const a=stage(id);return a.complete&&a.naturalWidth===W*(lengths[id]??4)&&a.naturalHeight===H;}
-function paint(ctx,p,id,f,flip=false){
+function paint(ctx,p,id,f,flip=false,run=null){
  if(!canPaint(id)||![p?.x,p?.y].every(Number.isFinite)||!Number.isInteger(f)||f<0||f>=(lengths[id]??4))return false;
- ctx.save();ctx.translate(p.x,p.y+F);if(flip)ctx.scale(-1,1);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+ ctx.save();ctx.translate(p.x,p.y+F);if(flip)ctx.scale(-1,1);if(run&&ctx.transform)ctx.transform(1,0,-run.lean,1,0,-run.lift);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
  ctx.drawImage(stage(id),W*f,0,W,H,-X*s,-Y*s,W*s,H*s);ctx.restore();return true;
 }
 const step=(progress,length)=>Math.min(length-1,Math.max(0,Math.floor(length*(Number.isFinite(progress)?progress:0))));
+function runBeat(heading,phase){
+ const cycle=((phase%1+1)%1)*2;
+ const spring=Math.pow(Math.max(0,Math.sin(2*Math.PI*(cycle-.23))),1.6);
+ return {lean:heading===0||heading===4?.132+.022*spring:0,lift:3.4*spring};
+}
 function motion(ctx,p,{heading,gait,phase,now}){
  const walk=({0:"walk-side-v153",2:"walk-south-v153",4:"walk-side-v153",6:"walk-north-v153"})[heading];
  if(!walk)return false;
- if(gait==="walk"||gait==="run")return paint(ctx,p,walk,step(phase,8),heading===4);
+ if(gait==="run")return paint(ctx,p,walk,step(phase,8),heading===4,runBeat(heading,Number.isFinite(phase)?phase:0));
+ if(gait==="walk")return paint(ctx,p,walk,step(phase,8),heading===4);
  if(heading===6)return paint(ctx,p,"idle-north-v153",0)||paint(ctx,p,walk,2);
  if(heading!==2)return paint(ctx,p,heading===4?"west":"east",0);
  // Infrequent idle gesture, not a continuous loop every few frames.

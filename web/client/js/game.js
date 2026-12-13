@@ -39,6 +39,11 @@ const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
 const CAR=window.LastShelterVehicle;
 const BUILD_REV="130", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
+const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
+$("gameScreen")?.classList?.add("original-edge-layout");
+WORLD_LIFE?.preload();FIELD_ACTIONS?.preload();
+const defenseText=(ar,en)=>String(window.ShelterI18n?.getLanguage?.()??document.documentElement?.lang??"en").startsWith("ar")?ar:en;
+const equipmentGlyph=(id,fallback=id)=>glyph(fallback);
 const PI_ID=window.LastShelterPiLogin?.identity;
 const SAVEKEY="lastShelterWorldV1"+(PI_ID?":pi:"+PI_ID.accountRef:""), LEGACY=PI_ID?null:"lastShelterSaveV1";
 const FORAGE_TYPES=Object.freeze({
@@ -229,7 +234,7 @@ window.LastShelterPlayerProfile=Object.freeze({
 function toast(msg,options){
  const el=$("toast");
  if(window.LastShelterNotices&&el.ownerDocument?.createElement){
-  (toast.queue??=window.LastShelterNotices.create(el)).push(msg,options);
+  (toast.queue??=window.LastShelterNotices.create(el,{quiet:true})).push(msg,options);
   return;
  }
  el.textContent=msg;el.classList.add("show");clearTimeout(toast.tm);
@@ -1076,7 +1081,7 @@ canvas.addEventListener("click",ev=>{
  if(clue&&Math.hypot(clue.x-x,clue.y-7-y)<27&&freezeForPanel()){showStoryNote(clue.id);return;}
  const signal=storyAllowed()?STORY.target(storyData()):null;
  if(signal&&(Math.hypot(signal.x-x,signal.y-y)<30||signal.id==="story-camp"&&Math.abs(x-signal.x)<23&&y>signal.y-50&&y<signal.y+12)&&STORY.near(storyData(),game.player)){openStory();return;}
- const field=farmUnlocked()?FARM.at(x,y):null;
+ const field=farmVisible()?FARM.at(x,y,farmerData(),farmLayout()):null;
  if(field){openFarm(field);return;}
  const site=game.wallSites.find(s=>interactionDistance(s)<=AUTO_APPROACH&&!game.barricades.some(b=>b.site===s.id)&&Math.abs(s.x-x)<=s.hw+3&&Math.abs(s.y-y)<=s.hh+3);
  game.selectedFoundation=site?.id||null;game.selectedReinforcement=null;
@@ -1366,7 +1371,7 @@ function enterWorld(){
  document.body.classList.toggle("build-trial-active",!!constructionSave);
  const base=save.base||{}, legacy=save.legacy;
  migrateWallExpansion(base);
- if(farmUnlocked())save.farm=FARM.read(save.farm);
+ if(farmVisible())save.farm=FARM.read(save.farm);
  if(KITCHEN)save.meals=KITCHEN.read(save.meals);
  const wallSites=wallSitesForSave();
  const maxHealth=healthMaximum();
@@ -1534,7 +1539,7 @@ function finishNight(won){
  $("backToDay").onclick=resumeGame;
 }
 function refreshHud(){
- const g=game,night=g.phase==="night";
+ const g=game,night=g.phase==="night",brief=window.LastShelterQuietCards,now=brief?performance.now():0;
  syncCameraZoom();
  const board=$("rebuildLive"),project=rebuildAllowed()?save.reconstruction:null;
  if(board){
@@ -1554,17 +1559,21 @@ function refreshHud(){
  $("sideCrew").hidden=!crewAllowed(g);
  $("sideStory").hidden=!storyAllowed();
  $("coinWallet").hidden=!COINS||!!g.lab;
- if(COINS&&!g.lab)$("coinCount").textContent=wallet();
+ if(COINS&&!g.lab){
+  const count=wallet();$("coinCount").textContent=count;
+  const target=$("supplyCoinCount");if(target&&target.textContent!==String(count))target.textContent=count;
+ }
  if(g.lab){
   $("nightBtn").hidden=true;$("waypointHint").hidden=true;g.wayfinderTarget=null;$("worldMission").hidden=true;interact.hidden=true;
   if($("worldMissionOffer"))$("worldMissionOffer").hidden=true;
   $("accountTag").textContent="ساحة الاختبار";$("characterTag").textContent=g.lab.mode==="all"?`الأنواع ${g.lab.count}`:ROSTER.get(g.lab.mode).name;
+  brief?.mark(g,$("tutorial"),"tutorial",g.lab.result||"lab-intro",now,3600);
   $("tutorial").textContent=g.lab.result||(g.shopTrial?"تجربة المتجر · لا تخصم Pi ولا تغيّر حفظك":"تجربة منفصلة · لا تغيّر حفظك");
   $("health").textContent=Math.max(0,Math.ceil(g.health));$("kills").textContent=g.kills;$("timer").textContent=fmt(Math.floor(g.elapsed));
   $("waveProgress").style.width=Math.min(100,100*g.kills/g.lab.count)+"%";
   return;
  }
- $("sideFarm").hidden=!farmUnlocked();
+ $("sideFarm").hidden=!farmVisible();
  $("accountTag").textContent="الحساب "+account();$("characterTag").textContent="الشخصية "+character();
  const atCamp=withinCamp(g.player);
  const wallIncomplete=starterLeft()>0;
@@ -1585,7 +1594,7 @@ function refreshHud(){
  const missionTag=$("worldMission"),m=missionActive(),offerBtn=$("worldMissionOffer");
  missionTag.hidden=!m||!!night;
  if(offerBtn){
-  const next=missionOffer(g);offerBtn.hidden=!next;
+  const next=missionOffer(g);offerBtn.hidden=!next||!!brief&&!brief.brief(g,"offer",next?.id,now,6100);
   if(next&&offerBtn.dataset.missionId!==next.id){
    offerBtn.dataset.missionId=next.id;
    $("worldMissionOfferName").textContent=worldText(next.title);
@@ -1598,6 +1607,11 @@ function refreshHud(){
  if(m&&!night){const text=m.step?.label||"سلّم المهمة في الملجأ";const progress=m.step&&m.contract?` · ${m.progress} / ${m.total}`:"";const value=text+progress+(m.remaining===null?"":` · ${fmt(Math.ceil(m.remaining))}`);if(missionTag.textContent!==value)missionTag.textContent=value;}
  $("nightLabel").textContent="ابدأ الليلة "+save.night;
  $("tutorial").textContent=g.photoStudio?photoTitle():(g.buildTrial?"اختبار البناء · ":"")+(night?"الليلة "+save.night+" · اصمد حتى الفجر":explorationLabel(g.player)||goalText());
+ if(brief){
+  const note=$("tutorial");
+  brief.mark(g,note,"tutorial",night?"night-"+save.night:note.textContent,now,3900);
+  brief.mark(g,missionTag,"mission",!m||night?null:[m.id??m.contract?.id,m.step?.label,m.status,m.progress].join("|"),now,4300);
+ }
  $("health").textContent=Math.max(0,Math.ceil(g.health))+" / "+g.maxHealth;
  const meter=$("sprintSkillMeter"),charge=SKILLS?.staminaSeconds(skillRank("stamina"))||0;
  if(meter){meter.hidden=!charge||g.buildTrial;if(!meter.hidden){meter.max=charge;meter.value=g.player.sprintCharge??charge;}}
@@ -1958,6 +1972,7 @@ if(PI_MODE){
 }
 function refreshWeaponHud(){
  if(!game)return;
+ updateOriginalLoadout();
  const tool=equippedTool(),p=PLAYER_TOOLS[tool],infinite=weaponsUnlockedForTest();
  const towerStone=tool==="axe"&&game.towerRide?.mode==="top";
  const details=tool==="axe"?"":` · ${tool==="bow"?save.armory.arrows:infinite?"∞":save.armory.ammo}`;
@@ -2391,7 +2406,7 @@ function drawWalkFrame(p,art,fi,row){
  ctx.drawImage(art.img,fi*art.fw,(row===3?0:row)*art.fh,art.fw,art.fh,p.x-dw/2,p.y-dh*.46,dw,dh);
 }
 const SURVIVOR_SCALE=.54, SURVIVOR_CELL_W=96, SURVIVOR_CELL_H=112, MINE_SWING_PERIOD=.78,MINE_HIT=.55;
-const WALK_GAIT_THRESHOLD=.74, WALK_STRIDE=94, RUN_STRIDE=110;
+const WALK_GAIT_THRESHOLD=.74, WALK_STRIDE=94, RUN_STRIDE=96;
 function drawSurvivorPose(p,row,frame=0,gait="idle"){
  if(window.LastShelterClassicFrames?.draw(ctx,p,{row,gait,phase:(frame+.1)/8}))return true;
  if(typeof window!=="undefined"&&window.LastShelterSurvivorTeamArt?.draw(ctx,p,{row,gait,frameIndex:frame}))return true;
@@ -2448,6 +2463,7 @@ function drawPlayer(p){
   ctx.fillStyle=teamArt?"rgba(25,23,17,.34)":"rgba(5,12,14,.38)";
   ctx.beginPath();ctx.ellipse(p.x+1,p.y+(teamArt?4:5),teamArt?10:14,teamArt?4.6:10,0,0,Math.PI*2);ctx.fill();
  }
+ if(game?.farmGesture?.onPlot&&FIELD_ACTIONS?.draw(ctx,p,game.farmGesture))return;
  if(drawSelectedPiPose(p,now))return;
  const bow=window.LastShelterBowArt,bp=p.bowPose;
  const shot=bp&&bp.age<bow?.duration;
@@ -2502,7 +2518,7 @@ function drawPlayer(p){
  drawWalkFrame(p,S,fi,3);
 }
 // Preserve the input gait threshold and apply the reduction only to manual on-foot distance.
-function controlledFootStep(p,pace,dt,boost=1){return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1);}
+function controlledFootStep(p,pace,dt,boost=1){return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1.25);}
 function movementIntent(){
  const kx=(keys.right?1:0)-(keys.left?1:0),ky=(keys.down?1:0)-(keys.up?1:0);
  const keyboard=kx!==0||ky!==0;
@@ -2626,7 +2642,7 @@ function updateSoundscape(g,dt){
 }
 function pressureTargets(g){
  if(g.siegeChoices&&g.elapsed<(g.siegeScan||0))return g.siegeChoices;
- const farms=farmUnlocked()?FARM.plots.filter(p=>save.farm?.beds?.[p.id]).map(p=>({...p,kind:"crop"})):[];
+ const farms=farmVisible()?farmPlots().filter(p=>save.farm?.beds?.[p.id]).map(p=>({...p,kind:"crop"})):[];
  g.siegeScan=g.elapsed+.36;
  return g.siegeChoices=[...farms,...facilities().filter(f=>level(f.id)>0&&allowedFacility(f.id))
   .map(f=>({...f,kind:"structure"}))];
@@ -3111,7 +3127,8 @@ function update(dt){
  const climbing=!!g.towerRide;
  if(climbing)tickCombatTower(g,dt);
  p.fire=Math.max(0,p.fire-dt);
- const {dx,dy,pace}=movementIntent();
+ if(g.farmGesture)tickFarmGesture(g,dt);
+ const {dx,dy,pace}=g.farmGesture?{dx:0,dy:0,pace:0}:movementIntent();
  const boost=(!g.lab&&!g.buildTrial&&SKILLS)?SKILLS.stride(p,skillRank("stamina"),pace>=WALK_GAIT_THRESHOLD&&!climbing&&!g.driving,dt):1;
  let pacedTravel=0;
  if(pace&&!climbing){
@@ -3539,6 +3556,7 @@ function drawLandmark(row,cam,vw,vh){
  const [id,x,y,w]=row,r=landmarkArtMap[id];
  if(!r||!landmarkArt.complete||!landmarkArt.naturalWidth)return;
  const h=w*r[3]/r[2];
+ if(WORLD_LIFE?.tree(ctx,row,cam,vw,vh,h))return;
  if(x+w/2<cam.x||x-w/2>cam.x+vw||y<cam.y||y-h>cam.y+vh)return;
  ctx.drawImage(landmarkArt,...r,x-w/2,y-h,w,h);
 }
@@ -4065,22 +4083,48 @@ function drawLab(g,cam,vw,vh){
 
  drawBullets(g);
 }
-function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!vh)return;ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();const cam=camera();ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);
+// Flower placements use actual authored routes and shorelines. They have no hitboxes.
+const lifeRoads=Object.freeze([
+ ...(WORLD?.paths||[]).map(points=>({points,gap:45})),
+ ...["roads","eastRoads","stoneEntries","fishingRoads","farmsteadRoads","ashRoads","keepRoads","townRoads","cityRoads","industrialRoads"].flatMap(k=>
+  (LAND?.[k]||[]).filter(r=>Array.isArray(r.points)).map(r=>({points:r.points,gap:r.lane==="main"?74:56})))
+]);
+function livingGroundClear(x,y){
+ if(x<40||y<40||x>WW-40||y>HH-40)return false;
+ if((Math.abs(x-900)<64&&y>459&&y<1180)||(x>400&&x<905&&y>860&&y<923))return false;
+ if(wornTrail.some(([,px,py,w])=>Math.abs(x-px)<w*.54&&Math.abs(y-py)<44))return false;
+ if(LAND?.railDistance?.(x,y)<54||LAND?.lakeInside?.(x,y)||LAND?.sandy?.(x,y)||
+    RIVER?.wet?.(x,y,21)||PONDS?.wet?.(x,y,21)||MARSH?.wet?.(x,y,21)||RIVER?.onDeck?.(x,y,19))return false;
+ if(WORLD?.solids?.some(b=>Math.abs(x-b.x)<b.hw+25&&Math.abs(y-b.y)<b.hh+25))return false;
+ if(LAND?.wheatFields?.some(([px,py,hw,hh])=>Math.abs(x-px)<hw&&Math.abs(y-py)<hh))return false;
+ if(FRONT?.clearOfTravel?.(x,y,45)===false)return false;
+ for(const {points,gap} of lifeRoads)for(let i=1;i<points.length;i++){
+  const [a,b]=points[i-1],[c,d]=points[i];if(x<Math.min(a,c)-gap||x>Math.max(a,c)+gap||y<Math.min(b,d)-gap||y>Math.max(b,d)+gap)continue;
+  const dx=c-a,dy=d-b,p=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/Math.max(1,dx*dx+dy*dy)));
+  if(Math.hypot(x-a-dx*p,y-b-dy*p)<gap)return false;
+ }
+ return true;
+}
+function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!vh)return;ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();const cam=camera();refreshFarmNearby(g,cam,scale);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);
  if(g.lab){drawLab(g,cam,vw,vh);ctx.restore();return;}
  drawGroundBase(cam,vw,vh);
+ const envTime=performance.now()/1000,isNight=g.phase==="night";
+ WORLD_LIFE?.base(ctx,cam,vw,vh,isNight);
  LAND?.drawGround?.(ctx,cam,vw,vh);
  RIVER?.draw?.(ctx,cam,vw,vh,performance.now()/1000);
  PONDS?.draw?.(ctx,cam,vw,vh,performance.now()/1000);
  MARSH?.draw(ctx,cam,vw,vh,performance.now()/1000);
  if(!g.buildTrial)FORT?.ground(ctx,cam,vw,vh);
+ WORLD_LIFE?.grass(ctx,cam,vw,vh,isNight,livingGroundClear);
+ WORLD_LIFE?.details(ctx,cam,vw,vh,envTime,isNight,reduceStoryMotion.matches,livingGroundClear);
  ctx.save();ctx.globalAlpha=.48;
  for(const row of wornTrail)drawLandmark(row,cam,vw,vh);
- if(farmUnlocked())for(const row of farmAisle)drawLandmark(row,cam,vw,vh);
+ if(farmUnlocked()&&farmPlots().length>=5)for(const row of farmAisle)drawLandmark(row,cam,vw,vh);
  ctx.globalAlpha=.61;
  for(const row of newVegetation)drawLandmark(row,cam,vw,vh);
  ctx.restore();
  for(const row of cover)drawLandmark(row,cam,vw,vh);
- if(farmUnlocked())FARM.draw(ctx,farmerData(),cam,vw,vh,Date.now());
+ if(farmVisible())FARM.draw(ctx,farmerData(),cam,vw,vh,Date.now(),farmLayout());
  for(const row of WORLD?.decor||[])if(LAND?.lakeSceneryClear?.(row)!==false)drawLandmark(LAND?.fieldMargin?.(row)||row,cam,vw,vh);
  for(const row of LAND?.ruralScenery||[])if(LAND?.lakeSceneryClear?.(row)!==false)drawLandmark(row,cam,vw,vh);
  if(FRONT){
@@ -4121,6 +4165,7 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
 
  // The foreground layer can be lit with the rest of the scenery: these pieces never obscure the survivor.
  for(const row of propOrder)if(row[2]>g.player.y&&!overlapsPlayerSprite(row,g.player))drawLandmark(row,cam,vw,vh);
+ WORLD_LIFE?.particles(ctx,cam,vw,vh,envTime,isNight,reduceStoryMotion.matches);
  drawArrowAim(g);
  drawWorldCharacters(g,cam,vw,vh);
  if(!g.photoStudio?.clean){drawStoryMarker(cam,vw,vh);drawMissionMarker(cam,vw,vh);}
@@ -4130,7 +4175,9 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  LAND?.drawLakeFog?.(ctx,cam,vw,vh);
  FOG?.draw(ctx,cam,vw,vh,w,h);
  shadeScene(cam,vw,vh,g);
- LAND?.drawLampPools?.(ctx,cam,vw,vh,g.phase==="night");
+ LAND?.drawLampPools?.(ctx,cam,vw,vh,isNight);
+ if(isNight)WORLD_LIFE?.lamp(ctx,cam,vw,vh,facilities().filter(f=>level(f.id)>0&&facilityCondition(f.id)>0),envTime,reduceStoryMotion.matches);
+ if(!g.photoStudio?.clean&&farmVisible())FARM.drawClocks(ctx,farmerData(),cam,vw,vh,Date.now(),farmLayout());
  ctx.restore();
  if(!g.photoStudio&&!g.buildTrial&&!window.LastShelterPlayHud?.isHidden?.()){
   window.LastShelterPiWayfinder?.draw(ctx,g.player,g.wayfinderTarget,{camera:cam,scale,width:canvas.clientWidth,height:canvas.clientHeight,language:g.wayfinderLanguage});
@@ -4302,20 +4349,29 @@ function tickFort(g,dt){
 }
 function marketDay(){return save.calendar?.day||1;}
 function marketStock(){
- return {...save.forage,wood:save.wood,scrap:save.scrap,stone:save.stone,med:save.med,
+ const base={...save.forage,wood:save.wood,scrap:save.scrap,stone:save.stone,med:save.med,
   ammo:save.armory.ammo,arrows:save.armory.arrows,car:!!save.vehicle?.owned,can:!!save.vehicle?.can};
+ for(const p of FORT.sku)if(p.inventory){
+  const stored=p.inventory==="meals"?save.meals:save.farm?.[p.inventory];
+  base[p.id]=stored?.[p.key]??(p.inventory==="seeds"?2:0);
+ }
+ return base;
 }
 function marketAvailability(source){
  return !arenaSave&&!constructionSave&&(!window.LastShelterLegal||window.LastShelterLegal.ready())&&
   (source==="fort"?game?.fortHidden&&game.paused:source==="camp"&&(!game||game.paused&&game.phase==="day"&&withinCamp(game.player)&&!game.driving));
 }
-function showFortMarket(source="fort",selected=null,back=null,news=null){
+function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=null){
  if(!FORT||!COINS||source==="fort"&&!game?.fortHidden)return;
+ const catalog=FORT.sku;
+ const groups=["مواد","رحلات","بذور","طعام"].filter(g=>catalog.some(p=>p.group===g));
+ const groupName={"مواد":["مواد البناء والورشة","Building and workshop"],"رحلات":["مستلزمات الرحلات","Expedition supplies"],"بذور":["البذور","Seeds"],"طعام":["الطعام والوجبات","Food and meals"]};
+ const active=groups.includes(shelf)?shelf:catalog.find(p=>p.id===selected)?.group??groups[0];
  const atFort=source==="fort",sheetTitle=atFort?"سوق الحصن":"تموين متجر الملجأ";
- const picked=selected&&FORT.quote(save.marketStock,marketDay(),source,selected);
+ const picked=selected&&catalog.some(p=>p.id===selected)&&FORT.quote(save.marketStock,marketDay(),source,selected);
  const choice=picked&&FORT.order(save.marketStock,marketDay(),source,selected,wallet(),marketStock());
  const errors={funds:"ما يكفيك رصيد لتلك الصفقة.",stock:"نفد هذا الصنف اليوم. ارجع بعد الفجر.",
-  vehicle:"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.",carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
+  vehicle:vehicleMissionAvailable()?"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.":vehicleMissionLockText,carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
  const problem=picked?(!marketAvailability(source)?"location":choice?.error):null;
  const pose=news?.pose??(problem?"skeptical":picked?(picked.p.group==="مواد"?"interested":"approving"):"neutral");
  const line=news?.line??(problem?errors[problem]:picked?picked.p.detail:"حيّاك. اختر ما تحتاجه، والسعر على الطاولة.");
@@ -4323,12 +4379,14 @@ function showFortMarket(source="fort",selected=null,back=null,news=null){
  const card=p=>{
   const q=quote(p);
   return `<button class="secondary fort-sku" type="button" id="fortSku-${p.id}" aria-pressed="${selected===p.id}">
-  <img class="ui-glyph" src="assets/ui/icons/${p.icon}" alt=""><span><b>${p.name}</b><small><bdi>${p.qty}</bdi> · ${q.left?"متاح":"نفد اليوم"}</small></span><bdi>${q.price} ◉</bdi></button>`;
+  <img class="ui-glyph" src="${p.inventory?p.icon:"assets/ui/icons/"+p.icon}" alt=""><span><b>${p.name}</b><small><bdi>${p.qty}</bdi> · ${q.left?"متاح":"نفد اليوم"}</small></span><bdi>${q.price} ◉</bdi></button>`;
  };
  showModal(`<section class="building-panel facility-sheet fort-shop" aria-labelledby="fortMarketTitle">
   <header class="facility-header"><div><h2 class="facility-title" id="fortMarketTitle">${glyph("warehouse")} ${sheetTitle}</h2><p>${atFort?"أسعار أقل من تموين الملجأ لنفس الكمية. لا يُستخدم Pi.":"تموين بعملات الملجأ. الأسعار أقل عند شراء نفس الكمية من سوق الحصن."}</p></div><b class="facility-level">${glyph("coin")} <bdi id="fortWallet">${wallet()}</bdi></b></header>
   <div class="bag-body fort-shop-body" id="fortShopBody" tabindex="0">
-  <div class="fort-shelves">${["مواد","رحلات"].map(group=>`<section><h3>${group==="مواد"?"مواد البناء والورشة":"مستلزمات الرحلات"}</h3><div class="fort-catalog">${FORT.sku.filter(p=>p.group===group).map(card).join("")}</div></section>`).join("")}</div>
+  <div class="fort-shelves">
+  ${`<nav class="fort-category" aria-label="${defenseText("أقسام التموين","Supply categories")}">${groups.map((g,i)=>`<button type="button" class="secondary" id="fortGroup-${i}" aria-pressed="${g===active}">${defenseText(...groupName[g])}</button>`).join("")}</nav>`}
+  ${[active].map(group=>`<section><h3>${defenseText(...groupName[group])}</h3><div class="fort-catalog">${catalog.filter(p=>p.group===group).map(card).join("")}</div></section>`).join("")}</div>
   <aside class="fort-counter">
    ${atFort?`<img class="fort-portrait" src="assets/fort-market/rashid-${pose}.webp" alt="راشد، قائد الحصن"><b>راشد · قائد الحصن</b>`:""}
    <p id="fortLine" role="status">${line}</p>
@@ -4341,24 +4399,29 @@ function showFortMarket(source="fort",selected=null,back=null,news=null){
  attachFarmScroll($("fortShopBody"),true);
  const redraw=(id,status,focusId)=>{
   const before=$("fortShopBody").scrollTop;
-  showFortMarket(source,id,back,status);
+  showFortMarket(source,id,back,status,active);
   $("fortShopBody").scrollTop=before;const f=$(focusId);if(!f?.disabled)f?.focus();
  };
  $("fortExit").onclick=()=>atFort?resumeGame():back?.();
- for(const p of FORT.sku)$("fortSku-"+p.id).onclick=()=>redraw(p.id,null,"fortSku-"+p.id);
+ groups.forEach((g,i)=>{$("fortGroup-"+i).onclick=()=>{showFortMarket(source,null,back,null,g);$("fortGroup-"+i)?.focus?.();};});
+ for(const p of catalog)if($("fortSku-"+p.id))$("fortSku-"+p.id).onclick=()=>redraw(p.id,null,"fortSku-"+p.id);
  $("fortBuy").onclick=()=>{
   if(!marketAvailability(source)||!picked)return;
   const q=FORT.order(save.marketStock,marketDay(),source,selected,wallet(),marketStock());
   if(q.error){redraw(selected,{pose:"skeptical",line:errors[q.error]},"fortSku-"+selected);return;}
   const {id,qty}=q.p;
   if(id==="fuel")vehicleData().can=true;
+  else if(q.p.inventory){
+   const box=q.p.inventory==="meals"?(save.meals??=KITCHEN.read()):farmerData()[q.p.inventory];
+   box[q.p.key]=(box[q.p.key]||0)+qty;
+  }
   else if(id==="ammo"||id==="arrows")save.armory[id]=armoryAmmo(save.armory[id]+qty);
   else if(Object.hasOwn(FORAGE_TYPES,id))save.forage[id]+=qty;
   else save[id]+=qty;
   save.coins=COINS.read(wallet()-q.cost);save.marketStock=q.next;persist();
   if(game){refreshHud();refreshWeaponHud();}
   playSfx("coins",{gain:.60});
-  redraw(selected,{pose:"approving",line:"تمّت الصفقة. تلقى مشترياتك في الحقيبة."},"fortSku-"+selected);
+  redraw(selected,{pose:"approving",line:q.p.inventory==="seeds"?defenseText("تم الشراء. ستجد البذور في قائمة الزراعة.","Purchased. Seeds are in the planting menu."):q.p.inventory==="produce"?defenseText("تم الشراء. المحاصيل جاهزة في مخزون المطعم.","Purchased. Ingredients are in the kitchen stock."):"تمّت الصفقة. تلقى مشترياتك في الحقيبة."},"fortSku-"+selected);
  };
 }
 const CREW_BOOST_PRICE=160;
@@ -4474,8 +4537,25 @@ function tickKarimaSignal(g,actor,clock,posted){
  actor.karimaSignalAge=actor.karimaSignal?Math.max(0,clock-s.start):0;
 }
 function crewNearest(list,p){return list.reduce((best,q)=>!best||Math.hypot(q.x-p.x,q.y-p.y)<Math.hypot(best.x-p.x,best.y-p.y)?q:best,null);}
+function crewRounds(g,spec,home,target){
+ if(g.crewTrial||g.phase!=="day"||g.work?.trench||g.defenseBriefing||g.fogRescue||g.horde)return {...home,target};
+ const route=[[-38,5],[2,22],[38,9],[4,0]],slot=Math.floor(((crewState().clock||0)+spec.order*2.8)/9)%route.length;
+ const [dx,dy]=route[slot];
+ return {x:home.x+dx,y:home.y+dy,target,roundSlot:slot,workAnchor:home};
+}
+function serveCrewRound(actor,clock){
+ const q=actor.spot; if(q?.roundSlot===undefined||clock<(actor.roundGestureAt??0))return;
+ if(Math.hypot(q.x-actor.x,q.y-actor.y)>7)return;
+ actor.roundGestureAt=clock+7.5;
+ if(q.target){actor.dx=q.target.x-actor.x;actor.dy=q.target.y-actor.y;}
+ if(actor.id==="builder")samerGesture(actor,"inspect",clock);
+ if(actor.id==="gardener")layanGesture(actor,"gather",clock);
+ if(actor.id==="medic")specialistGesture(actor,"kit",clock,q.target);
+ if(actor.id==="scout")specialistGesture(actor,q.roundSlot%2?"salvage":"scan",clock,q.target);
+}
 function crewTaskSpot(g,spec,member,working){
  const [rx,ry]=crewRestSpots[spec.order],rest={x:HOME_X+rx,y:BASE_H/2+ry};
+ const rounds=(home,target)=>member.rest>0?{...home,target}:crewRounds(g,spec,home,target);
  if(spec.id==="guard"&&member.assigned){
   const gate=karimaPostGate(g);
   if(gate){
@@ -4483,7 +4563,7 @@ function crewTaskSpot(g,spec,member,working){
    return {x:gate.x+side,y:gate.y-KARIMA_GATE_SETBACK,target:gate};
   }
  }
- if(!working&&!(["builder","gardener","medic","scout"].includes(spec.id)&&member.assigned))return rest;
+ if(!working&&!(["builder","gardener","medic","scout"].includes(spec.id)&&member.assigned))return rounds(rest,rest);
  const f=facilities().find(c=>c.id===spec.facility&&level(c.id));
  if(spec.id==="builder"&&working){
   const job=g.work,kind=job?.target?.kind;
@@ -4500,14 +4580,14 @@ function crewTaskSpot(g,spec,member,working){
  }
  if(spec.id==="gardener"&&farmUnlocked()){
   const actor=g.crewActors?.gardener,prior=actor?.spot?.target;
-  const footing=FARM.plots.includes(prior)?prior:crewNearest(FARM.plots,rest);
+  const beds=farmPlots(),footing=beds.includes(prior)?prior:crewNearest(beds,rest);
   const now=Date.now();
   const dry=working?FARM.plots.filter(plot=>FARM.stage(save.farm?.beds?.[plot.id],now).state==="dry"):[];
   const plot=crewNearest(dry,actor??rest)||footing;
-  if(plot)return {x:plot.x,y:plot.y+plot.h/2+12,target:plot};
+  if(plot){const home={x:plot.x,y:plot.y+plot.h/2+12};return candidates.some(x=>x.plot===plot)?{...home,target:plot}:rounds(home,plot);}
  }
  const offset=spec.order%2?-24:24;
- return f?{x:f.x+offset,y:f.y+f.hh+22,target:f}:{x:rest.x+offset,y:rest.y+35,target:rest};
+ return f?rounds({x:f.x+offset,y:f.y+f.hh+22},f):rounds({x:rest.x+offset,y:rest.y+35},rest);
 }
 function crewFreeSpot(g,q,obstacles){
  const ring=circleConfigs[activePerimeter()],free=(x,y)=>
@@ -4706,6 +4786,7 @@ function tickCrew(g,dt){
   if(!gained&&dt>0)actor.motionSpeed=(actor.motionSpeed||0)*Math.max(0,1-dt*8);
   actor.willing=!!actor.spot&&Math.hypot(actor.x-actor.spot.x,actor.y-actor.spot.y)<7&&working;
   actor.action=(dt>0?gained>.015:actor.path?.length)?((actor.moveSpeed||0)>63?"run":"walk"):actor.willing?"work":status==="rest"||status==="idle"?"rest":"idle";
+  if(!gained&&!posed)serveCrewRound(actor,clock);
   if(id==="builder")tickSamerGesture(g,actor,clock);
   if(id==="guard"){
    const posted=!!m.assigned&&!!actor.spot&&Math.hypot(actor.x-actor.spot.x,actor.y-actor.spot.y)<7;
@@ -4776,33 +4857,121 @@ function drawCrewActor(p,time){
 }
 
 function farmUnlocked(){return !!FARM&&ringFinished(2)}
+function progressiveFarm(){return !constructionSave&&!game?.crewTrial&&!game?.photoStudio;}
+const farmVisible=()=>farmUnlocked()||!!FARM;
+const farmLayout=()=>progressiveFarm()||!farmUnlocked()?true:"original-trial";
+const farmPlots=()=>FARM.activePlots(farmerData(),farmLayout());
+const farmExpansionStock=()=>({level:account(),wood:save.wood,stone:save.stone,energy:energy()});
+function buildFarmPlot(id){
+ if(!progressiveFarm()||!farmUnlocked()||!game?.paused||game.ended||game.phase!=="day"||game.work||game.farmGesture||!withinCamp(game.player))return false;
+ const plan=FARM.nextPlot(farmerData());if(plan?.plot.id!==id)return false;
+ const p=plan.plot;
+ if(game.barricades.some(b=>b.hp>0&&Math.abs(b.x-p.x)<p.w/2+b.hw&&Math.abs(b.y-p.y)<p.h/2+b.hh)){
+  toast(defenseText("أخلِ موقع الحقل من الحواجز أولًا","Clear barricades from the plot first"));return false;
+ }
+ const built=FARM.buildPlot(farmerData(),id,farmExpansionStock());if(!built)return false;
+ save.wood-=built.wood;save.stone-=built.stone;save.energy-=built.energy;
+ persist();playSfx("build",{gain:.55});showFarm(id);return true;
+}
 const farmerData=()=>save.farm??=FARM.read();
-const countFarmSeconds=ms=>{const s=Math.ceil(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
+function farmHarvestSeedBonus(data,crop){
+ const bonus=Math.max(0,Math.min(999-data.seeds[crop],perks("produce-store").harvestSeeds||0));
+ data.seeds[crop]+=bonus;return bonus;
+}
+const countFarmSeconds=ms=>FARM.clock(ms);
 let farmTicker=0;
 function stopFarmTicker(){if(farmTicker){clearInterval(farmTicker);farmTicker=0}}
-function openFarm(plot){
- if(!farmUnlocked()||!game||game.ended||game.paused||game.work)return;
- if(plot&&!FARM.near(game.player,plot)){toast("اقترب من الحقل أولًا");return}
- if(freezeForPanel())showFarm(plot?.id);
+function farmNearby(g){
+ return g?.phase==="day"&&!g.paused&&!g.ended&&!g.work&&!g.farmGesture&&!g.driving&&!g.lab&&!g.fogRescue&&!g.fogArrival&&!g.defenseBriefing&&!g.photoStudio?.clean&&farmVisible()
+  ?FARM.quickOffer(farmerData(),g.player,Date.now(),farmLayout()):null;
 }
-function farmAction(id,action,arg){
- if(!farmUnlocked()||!game?.paused||game.ended||game.work||game.phase!=="day")return false;
- const plot=FARM.plots.find(p=>p.id===id);
- if(!plot||!FARM.near(game.player,plot))return false;
+function refreshFarmNearby(g,cam,scale){
+ const button=$("farmNearby");if(!button)return;
+ const q=farmNearby(g);
+ if(!q){button.hidden=true;return;}
+ const x=(q.plot.x-cam.x)*scale,y=(q.plot.y-cam.y)*scale;
+ if(x<0||y<0||x>canvas.clientWidth||y>canvas.clientHeight){button.hidden=true;return;}
+ const names={plant:["زراعة","Plant"],prepare:["تهيئة الحقل","Prepare soil"],water:["سقي","Water"],harvest:["حصاد","Harvest"]};
+ const label=defenseText(...names[q.action]);
+ if(button.textContent!==label||button.dataset.plot!==q.plot.id){
+  button.textContent=label;button.dataset.plot=q.plot.id;
+  button.setAttribute("aria-label",label+" · "+defenseText("الحقل ","Field ")+q.plot.n);
+ }
+ button.style.left=Math.round(Math.max(68,Math.min(canvas.clientWidth-68,x)))+"px";
+ button.style.top=Math.round(Math.max(25,Math.min(canvas.clientHeight-25,y-29*scale)))+"px";button.hidden=false;
+}
+function useFarmNearby(){
+ const q=farmNearby(game),button=$("farmNearby");if(!q||q.plot.id!==button?.dataset.plot)return;
+ button.hidden=true;
+ if(q.action==="plant"){openFarm(q.plot,true);return;}
+ if(!freezeForPanel())return;
+ if(q.action==="harvest"){applyFarmAction(q.plot.id,"harvest");resumeGame();return;}
+ if(!farmAction(q.plot.id,q.action))resumeGame();
+}
+function openFarm(plot,quick=false){
+ if(!farmVisible()||!game||game.ended||game.paused||game.work||game.farmGesture||game.driving)return;
+ if(plot&&!FARM.near(game.player,plot)){toast("اقترب من الحقل أولًا");return}
+ if(freezeForPanel()){const b=$("farmNearby");if(b)b.hidden=true;showFarm(plot?.id,0,quick);}
+}
+function farmAction(id,action,arg,autoWater=action==="plant"){
+ if(!farmVisible()||!game?.paused||game.ended||game.work||game.farmGesture||game.driving||game.phase!=="day")return false;
+ const plot=farmPlots().find(p=>p.id===id),p=game.player;
+ if(!plot||!FARM.near(p,plot))return false;
+ const clip=FIELD_ACTIONS?.clips?.[action];
+ if(clip){
+  // Validate against a copy so nothing is consumed before the visible contact.
+  if(!FARM.change(structuredClone(farmerData()),id,action,arg,Date.now(),farmBoosts()))return false;
+  const goals=[-1,1].map(side=>({x:plot.x+side*32,y:plot.y+9})).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+  const path=planWorkRoute(p,goals,solids(p));
+  if(!path){toast(defenseText("لا يوجد ممر مفتوح إلى الحقل","No clear path to the field"));return false;}
+  p.axeSwing=null;p.bowCharge=null;p.pendingArrow=null;p.bowPose=null;p.shotAt=undefined;
+  game.farmGesture={id:action,arg,plot,elapsed:0,walkTime:0,route:path.route.slice(),onPlot:false,didApply:false,autoWater,facing:path.goal.x<plot.x?1:-1};
+  resumeGame();return true;
+ }
+ if(!applyFarmAction(id,action,arg))return false;
+ showFarm(id);return true;
+}
+function tickFarmGesture(g,dt){
+ const a=g.farmGesture,p=g.player,clip=FIELD_ACTIONS?.clips[a?.id];
+ if(!a||!clip)return;
+ if(g.ended||g.phase!=="day"||g.work||g.driving||keys.attack||movementIntent().pace){
+  g.farmGesture=null;return;
+ }
+ if(a.route.length){
+  a.walkTime+=dt;
+  if(a.walkTime>2.8){g.farmGesture=null;return;}
+  const q=a.route[0],x=q.x-p.x,y=q.y-p.y,d=Math.hypot(x,y);
+  if(d<.85){a.route.shift();return;}
+  const step=Math.min(d,140*dt);
+  p.dirX=x/d;p.dirY=y/d;moveBody(p,p.dirX*step,p.dirY*step);
+  return;
+ }
+ a.onPlot=true;p.dirX=a.facing;p.dirY=0;a.elapsed=Math.min(clip.duration,a.elapsed+dt);
+ if(!a.didApply&&a.elapsed>=clip.contact){
+  a.didApply=true;
+  if(!FARM.near(p,a.plot)||!applyFarmAction(a.plot.id,a.id,a.arg)){g.farmGesture=null;return;}
+ }
+ if(a.elapsed>=clip.duration){
+  if(a.autoWater&&FARM.followUp(a.id,FARM.view(farmerData(),a.plot.id,Date.now()).state,a.didApply)==="water"){
+   a.id="water";a.arg=null;a.elapsed=0;a.didApply=false;a.autoWater=false;
+  }else g.farmGesture=null;
+ }
+}
+function applyFarmAction(id,action,arg){
  const result=FARM.change(farmerData(),id,action,arg,Date.now(),farmBoosts());
  if(!result)return false;
  if(action==="harvest"){
-  const seeds=farmerData().seeds,bonus=Math.min(999-seeds[result.crop.id],perks("produce-store").harvestSeeds||0);
-  seeds[result.crop.id]+=bonus;
+  const bonus=farmHarvestSeedBonus(farmerData(),result.crop.id);
   gain(4,0);playSfx("harvest",{gain:.65});toast(`حصدت ${result.quantity} × ${result.crop.name} · واستعدت ${bonus?"بذرتين":"بذرة"}`);
  }
  else if(action==="water"){
   const restored=Math.max(0,Math.min(100-energy(),perks("cistern").waterEnergyRestore||0));
   save.energy+=restored;playSfx("water_crop",{gain:.59});toast("رُوي الحقل، وبدأ النمو"+(restored?` · +${restored} طاقة`:""));
  }
- else {playSfx("button",{gain:.42});toast("زُرعت البذور · اسقِ الحقل ليبدأ النمو")}
+ else if(action==="prepare"){playSfx("button",{gain:.42});toast("جُهّزت التربة بالمعول · الحقل جاهز للزراعة")}
+ else {playSfx("button",{gain:.42});toast(game?.farmGesture?.autoWater?defenseText("زُرعت البذور · بدأ الناجي يستعد للسقي","Seeds planted · Watering next"):"زُرعت البذور · اسقِ الحقل ليبدأ النمو")}
  if(action==="harvest"||action==="water")missionEvent({type:action,amount:1});
- persist();showFarm(id);return true;
+ persist();return true;
 }
 function sheetScrollControls(id){
  return `<span class="sheet-scroll-controls" id="${id}-scroll" hidden>
@@ -4862,60 +5031,161 @@ function attachFarmScroll(area,allowScreenVertical=false){
  area.addEventListener("touchcancel",end,{passive:true});
  area.addEventListener("click",e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
-function showFarm(id,page=0){
- if(!farmUnlocked()||!game?.paused)return;
+const paintedSeedPackets=new Set(["tomato","cucumber","carrot","onion","potato","corn","wheat","peas","pepper","chili","eggplant","cabbage","cauliflower","lettuce","sunflower"]);
+function farmSeedPicture(c){
+
+ if(paintedSeedPackets.has(c.id))
+  return `<span class="farm-seed-packet farm-seed-painted"><img src="assets/farm-packets/${c.id}.webp" alt="" draggable="false" loading="lazy"></span>`;
+ // Crops not covered by the original atlas get a labeled tin with their own produce artwork.
+ const colors=["#b65c3c","#8d9449","#a98145","#796957","#9a684f"];
+ const ink=colors[(c.id.charCodeAt(0)+c.id.charCodeAt(c.id.length-1))%colors.length];
+ return `<span class="farm-seed-packet farm-seed-tin" style="--seed-ink:${ink}"><img src="${FARM.harvestArt(c)}" alt="" draggable="false" loading="lazy"></span>`;
+}
+function showFarm(id,page=0,quick=false){
+ if(!farmVisible()||!game?.paused)return;
  stopFarmTicker();
  const data=farmerData(),now=Date.now();
  const byRange=(a,b)=>Math.hypot(game.player.x-a.x,game.player.y-a.y)-Math.hypot(game.player.x-b.x,game.player.y-b.y);
- const plot=FARM.plots.find(p=>p.id===id)||[...FARM.plots].sort(byRange)[0];
- const current=FARM.stage(data.beds[plot.id],now),quantity=(current.crop?.yield||0)+farmBoosts().extraYield;
- const status={empty:"جاهز للزراعة",dry:"يحتاج إلى الري",grow:"ينمو",ready:"جاهز للحصاد"};
+ const plots=farmPlots(),plot=plots.find(p=>p.id===id)||[...plots].sort(byRange)[0];
+ const current=FARM.view(data,plot.id,now);quick=quick&&current.state==="empty";
+ const quantity=(current.crop?.yield||0)+farmBoosts().extraYield;
+ const status={empty:"جاهز للزراعة",prep:"يحتاج تجهيز التربة",dry:"يحتاج إلى الري",grow:"ينمو",ready:"جاهز للحصاد"};
  const local=FARM.near(game.player,plot),canWork=local&&!game.work&&game.phase==="day";
+ const fieldTabClock=(q,p)=>true?`<bdi data-field-clock="${p.id}" class="farm-tab-clock" ${q.state==="grow"?"":"hidden"}>${q.state==="grow"?countFarmSeconds(q.remaining):""}</bdi>`:"";
  const label=q=>q.crop?`${q.crop.name} · ${status[q.state]}`:status[q.state];
  const kitchen=level("restaurant");
  const pageSize=6,sorted=[...FARM.crops].sort((a,b)=>a.unlock-b.unlock),pages=Math.ceil(sorted.length/pageSize);
  const pageIndex=Math.max(0,Math.min(pages-1,Math.trunc(page)||0));
+ const expansion=progressiveFarm()?FARM.nextPlot(data):null,stock=expansion?farmExpansionStock():null;
+ const canExpand=expansion&&farmUnlocked()&&game.phase==="day"&&withinCamp(game.player)&&stock.level>=expansion.level&&stock.wood>=expansion.wood&&stock.stone>=expansion.stone&&stock.energy>=expansion.energy;
  const pageCrops=sorted.slice(pageSize*pageIndex,pageSize*(pageIndex+1));
  const choices=pageCrops.map(c=>{
   const locked=c.unlock>kitchen;
-  return `<button id="sow-${c.id}" class="secondary farm-choice ${locked?"progress-locked":""}" type="button" ${canWork&&!locked&&data.seeds[c.id]>0?"":"disabled"}><img src="${FARM.path(c.id,"seed")}" alt="" draggable="false" loading="lazy"><span><b>${c.name}</b><small>${locked?`يتطلب مطعمًا مستوى ${c.unlock}`:`بذور: ${data.seeds[c.id]}`}</small></span></button>`;
+  return `<button id="sow-${c.id}" class="secondary farm-choice ${locked?"progress-locked":""}" type="button" ${canWork&&!locked&&data.seeds[c.id]>0?"":"disabled"}>${farmSeedPicture(c)}<span><b>${c.name}</b><small>${locked?`يتطلب مطعمًا مستوى ${c.unlock}`:`بذور: ${data.seeds[c.id]}`}</small></span></button>`;
  }).join("");
- showModal(`<div class="building-panel facility-sheet farm-sheet" aria-labelledby="farmTitle">
-  <header class="facility-header"><div><h2 class="facility-title" id="farmTitle">حقول الملجأ</h2><p>ازرع ثم اسقِ الحقل. ترقية المطعم تفتح بذورًا جديدة.</p></div><b class="facility-level">الحقل ${plot.n} / ${FARM.plots.length}</b></header>
+ showModal(`<div class="building-panel facility-sheet farm-sheet${" farm-packet-sheet"}" aria-labelledby="farmTitle">
+  <header class="facility-header"><div><h2 class="facility-title" id="farmTitle">${quick?defenseText("اختر البذور","Choose seeds"):"حقول الملجأ"}</h2>${quick?"":"<p>ليان، عند تعيينها، تجهّز التربة وتعيد زراعة آخر محصول وتسقيه وتحصده نهارًا. نمو المحاصيل المسقية تلقائيًا أبطأ.</p>"}</div><b class="facility-level">الحقل ${plot.n} / ${plots.length}</b></header>
   <div class="bag-body farm-body" id="farmBody" tabindex="0" aria-label="محتوى الحقل القابل للتمرير">
-   <nav class="farm-tabs" aria-label="اختيار الحقل">${FARM.plots.map(p=>{const q=FARM.stage(data.beds[p.id],now);return `<button id="farm-tab-${p.id}" type="button" class="secondary" aria-pressed="${p.id===plot.id}"><b>الحقل ${p.n}</b><small>${status[q.state]}</small></button>`}).join("")}</nav>
+   ${quick?"":`<nav class="farm-tabs" aria-label="اختيار الحقل">${plots.map(p=>{const q=FARM.view(data,p.id,now);return `<button id="farm-tab-${p.id}" type="button" class="secondary" aria-pressed="${p.id===plot.id}"><b>الحقل ${p.n}</b><small>${status[q.state]}</small>${fieldTabClock(q,p)}</button>`}).join("")}</nav>
    <div class="farm-preview"><div class="farm-illustration"><img src="${FARM.path("plot")}" alt="">${current.sprite?`<img class="farm-plant" src="${FARM.path(current.crop.id,current.sprite)}" alt="">`:""}</div><div><h3>${label(current)}</h3>
-    ${current.state==="empty"&&data.trampled?.[plot.id]?"داس الزومبي المحصول. ازرع بذرة جديدة لتجهيز التربة من جديد.":current.state==="dry"?"الري مرة واحدة يكفي.":current.state==="grow"?`المتبقي: <bdi id="farmClock">${countFarmSeconds(current.remaining)}</bdi>`:current.state==="ready"?`تحصل على ${quantity} وحدات و${perks("produce-store").harvestSeeds?"بذرتين":"بذرة"} لإعادة الزراعة.`:"اختر بذورًا لزراعتها في الحقل."}
-    ${canWork?"":`<p class="farm-note">${game.phase==="night"?"الزراعة والري والحصاد في النهار فقط.":"تمشَّ نحو الحقول عند الجهة الجنوبية من الملجأ للعمل فيها."}</p>`}</div></div>
+    ${current.state==="prep"?(data.trampled?.[plot.id]?"داس الزومبي المحصول. جهّز التربة بالمعول قبل الزراعة مجددًا.":"بعد الحصاد، جهّز التربة بالمعول قبل الزراعة مجددًا."):current.state==="dry"?"الري مرة واحدة يكفي.":current.state==="grow"?`المتبقي: <bdi id="farmClock">${countFarmSeconds(current.remaining)}</bdi>`:current.state==="ready"?`تحصل على ${quantity} وحدات و${perks("produce-store").harvestSeeds?"بذرتين":"بذرة"} لإعادة الزراعة.`:"اختر بذورًا لزراعتها في الحقل."}
+    ${canWork?"":`<p class="farm-note">${game.phase==="night"?"الزراعة والري والحصاد في النهار فقط.":"تمشَّ نحو الحقول عند الجهة الجنوبية من الملجأ للعمل فيها."}</p>`}</div></div>`}
+   ${!quick&&expansion?`<section class="farm-expand"><div><b>${defenseText("توسعة المزرعة","Expand the farm")}</b><small>${farmUnlocked()?"":defenseText("أكمل السور الخارجي أولًا · ","Finish the outer wall first · ")}${defenseText("مستوى الحساب ","Account level ")}${expansion.level} · ${expansion.wood} ${defenseText("خشب","wood")} · ${expansion.stone} ${defenseText("حجر","stone")} · ${expansion.energy} ${defenseText("طاقة","energy")}</small></div><button class="secondary" type="button" id="farmExpand" ${canExpand?"":"disabled"}>${defenseText("إنشاء حقل","Build field")}</button></section>`:""}
    ${current.state==="empty"?`<div class="farm-choices" aria-label="البذور">${choices}</div>`:""}
   </div>
   <footer class="facility-footer"><div class="building-actions">
    ${current.state==="empty"&&pages>1?`<nav class="farm-pager" aria-label="صفحات البذور"><button id="farmPrev" type="button" class="secondary" ${pageIndex===0?"disabled":""}>السابق</button><bdi aria-live="polite">${pageIndex+1} / ${pages}</bdi><button id="farmNext" type="button" class="secondary" ${pageIndex===pages-1?"disabled":""}>التالي</button></nav>`:""}
+   ${current.state==="prep"?`<button type="button" class="primary" id="farmPrepare" ${canWork?"":"disabled"}><img class="ui-glyph" src="${FARM.hoeArt}" alt="" draggable="false"> تجهيز التربة بالمعول</button>`:""}
    ${current.state==="dry"?`<button type="button" class="primary" id="farmWater" ${canWork?"":"disabled"}>${glyph("water")} ري الحقل</button>`:""}
    ${current.state==="ready"?`<button type="button" class="primary" id="farmHarvest" ${canWork&&data.produce[current.crop.id]+quantity<=999?"":"disabled"}>${glyph("collect")} حصاد</button>`:""}
    <button type="button" class="secondary" id="farmClose">متابعة اللعب</button></div></footer>
  </div>`);
- FARM.plots.forEach(p=>{$("farm-tab-"+p.id).onclick=()=>{showFarm(p.id);$("farm-tab-"+p.id)?.focus?.()}});
+ if(!quick)plots.forEach(p=>{$("farm-tab-"+p.id).onclick=()=>{showFarm(p.id);$("farm-tab-"+p.id)?.focus?.()}});
  attachFarmScroll($("farmBody"));
+ if(!quick&&expansion&&$("farmExpand"))$("farmExpand").onclick=()=>buildFarmPlot(expansion.plot.id);
  if(current.state==="empty"){
   for(const c of pageCrops)$("sow-"+c.id).onclick=()=>farmAction(plot.id,"plant",c.id);
   if(pages>1){
-   $("farmPrev").onclick=()=>{showFarm(plot.id,pageIndex-1);$("farmPrev")?.focus?.()};
-   $("farmNext").onclick=()=>{showFarm(plot.id,pageIndex+1);$("farmNext")?.focus?.()};
+   $("farmPrev").onclick=()=>{showFarm(plot.id,pageIndex-1,quick);$("farmPrev")?.focus?.()};
+   $("farmNext").onclick=()=>{showFarm(plot.id,pageIndex+1,quick);$("farmNext")?.focus?.()};
   }
  }
+ if(current.state==="prep")$("farmPrepare").onclick=()=>farmAction(plot.id,"prepare");
  if(current.state==="dry")$("farmWater").onclick=()=>farmAction(plot.id,"water");
  if(current.state==="ready")$("farmHarvest").onclick=()=>farmAction(plot.id,"harvest");
  $("farmClose").onclick=resumeGame;
- if(current.state==="grow"&&typeof setInterval==="function")farmTicker=setInterval(()=>{
+ if(true&&typeof setInterval==="function")farmTicker=setInterval(()=>{
+  if(!$("farmBody")||!game?.paused){stopFarmTicker();return;}
+  const t=Date.now(),q=FARM.stage(data.beds[plot.id],t);
+  if(current.state==="grow"&&(q.state==="ready"||q.sprite!==current.sprite)){showFarm(plot.id,pageIndex);return;}
   const clock=$("farmClock");
-  if(!clock||!game?.paused){stopFarmTicker();return;}
-  const q=FARM.stage(data.beds[plot.id],Date.now());
-  if(q.state==="ready"||q.sprite!==current.sprite){showFarm(plot.id,pageIndex);return;}
-  clock.textContent=countFarmSeconds(q.remaining);
+  if(clock)clock.textContent=countFarmSeconds(q.remaining);
+  if(true)for(const e of $("farmBody").querySelectorAll("[data-field-clock]")){
+   const target=FARM.view(data,e.dataset.fieldClock,t);
+   if(!e.hidden&&target.state==="ready"){showFarm(plot.id,pageIndex);return;}
+   e.hidden=target.state!=="grow";if(!e.hidden)e.textContent=countFarmSeconds(target.remaining);
+  }
  },500);
 }
 
+// Original HUD: a single on-demand task sheet replaces floating cards.
+function updateOriginalLoadout(){
+ if(!game)return;
+ const rack=$("ownedTools");if(!rack?.querySelectorAll)return;
+ const tools=availableTools(),equipped=equippedTool(),signature=tools.join(",")+"|"+equipped;
+ if(rack.dataset.selection===signature)return;
+ rack.dataset.selection=signature;
+ rack.innerHTML=tools.map(id=>`<button class="mini" type="button" data-quick-tool="${id}" aria-label="${worldText(PLAYER_TOOLS[id].name)}" title="${worldText(PLAYER_TOOLS[id].name)}" aria-pressed="${id===equipped}">${equipmentGlyph(id,PLAYER_TOOLS[id].icon)}</button>`).join("");
+ for(const button of rack.querySelectorAll("[data-quick-tool]"))button.onclick=()=>{
+  if(!game?.paused&&!game?.ended&&availableTools().includes(button.dataset.quickTool))setCombatMode(button.dataset.quickTool);
+ };
+}
+const consoleEscape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\u0022":"&quot;","'":"&#39;"})[c]);
+function nearbyCards(){
+ const actions=["nightBtn","worldMissionOffer","rebuildLive","missionInteract","towerAccess","vehicleInteract","fogCampaignOffer","farmNearby"];
+ const field=$("fieldUpgrade");
+ if(field&&!field.hidden)actions.push("fieldButton","repairBtn","rushWork");
+ return actions.map(id=>({id,node:$(id)})).filter(x=>x.node&&(!x.node.hidden||x.id==="worldMissionOffer"&&missionOffer(game))&&String(x.node.textContent).trim());
+}
+function showWorldCards(){
+ if(!game||game.paused||game.ended)return false;
+ const cards=nearbyCards(),notes=["worldClock","tutorial","worldMission","fieldInfo"].map(id=>({id,node:$(id)}))
+  .filter(x=>x.node&&!x.node.hidden&&(x.id!=="fieldInfo"||!$("fieldUpgrade").hidden)&&String(x.node.textContent).trim())
+  .map(x=>consoleEscape(x.node.textContent.trim()));
+ const g=game;
+ if(!freezeForPanel())return false;
+ showModal(`<section class="building-panel facility-sheet world-cards-sheet" aria-labelledby="worldCardsTitle">
+ <header class="facility-header"><div><h2 id="worldCardsTitle">${defenseText("بطاقات اللعب","Gameplay cards")}</h2></div></header>
+ <div class="bag-body"><div class="world-card-notes">${notes.map(t=>`<p dir="auto">${t}</p>`).join("")}</div>
+ <div class="world-card-actions">${cards.map(({id,node})=>`<button class="secondary" type="button" id="fromCards-${id}" ${node.disabled?"disabled":""}>${consoleEscape(node.textContent.trim())}</button>`).join("")}</div>
+ ${notes.length||cards.length?"":`<p>${defenseText("لا توجد بطاقات متاحة الآن.","No cards are available right now.")}</p>`}</div>
+ <footer class="facility-footer"><button class="secondary" type="button" id="worldCardsClose">${defenseText("متابعة اللعب","Resume game")}</button></footer></section>`);
+ $("worldCardsClose").onclick=resumeGame;
+ for(const {id,node} of cards){$("fromCards-"+id).onclick=()=>{
+  if(game!==g||!g.paused||node.disabled||node.hidden&&id!=="worldMissionOffer")return;
+  resumeGame();
+  if(id==="farmNearby"){useFarmNearby();return;}
+  node.click();
+ };}
+ return true;
+}
+function setupOriginalConsole(){
+ const screen=$("gameScreen"),dock=$("topSupplyDock"),lower=$("survivorDock");
+ const supply=screen?.querySelector?.(".quick-resources");
+ if(dock?.appendChild&&supply?.querySelectorAll){
+  dock.appendChild(supply);
+  if(COINS){
+   const coins=document.createElement("span");coins.className="resource-glyph";
+   coins.title="عملات الملجأ";
+   coins.innerHTML='<img class="ui-glyph" src="assets/ui/supply-bronze/coin.svg" alt="" draggable="false"><b id="supplyCoinCount">'+wallet()+'</b>';
+   supply.appendChild(coins);
+  }
+  const icons={energy:"energy",wood:"wood",stone:"stone",scrap:"scrap",med:"med",supplyCoinCount:"coin"};
+  const labels={energy:"الطاقة",wood:"الخشب",stone:"الحجر",scrap:"الخردة",med:"الإسعاف"};
+  for(const row of supply.querySelectorAll(".resource-glyph")){
+   const stat=row.querySelector("b")?.id;if(!stat||!icons[stat])continue;
+   const icon=row.querySelector("img");if(icon)icon.src="assets/ui/supply-bronze/"+icons[stat]+".svg";
+   row.dataset.resource=icons[stat];
+   const btn=document.createElement("button");btn.className="resource-plus";btn.type="button";btn.textContent="+";
+   const coin=stat==="supplyCoinCount";
+   btn.setAttribute("aria-label",coin?defenseText("طرق كسب عملات الملجأ","Earn shelter coins"):defenseText("تموين "+labels[stat],"Shop for "+stat));
+   btn.onclick=()=>{
+    if(!game||game.paused||game.lab||game.ended)return;
+    if(coin){$("coinWallet")?.click();return;}
+    if(game.phase!=="day"||!withinCamp(game.player)||game.driving){
+     toast(defenseText("التموين متاح داخل الملجأ نهارًا.","Supplies are available inside the shelter by day."));return;
+    }
+    if(freezeForPanel())showFortMarket("camp",stat==="energy"?null:stat,resumeGame,null,stat==="energy"?"طعام":stat==="med"?"رحلات":"مواد");
+   };
+   row.appendChild(btn);
+  }
+ }
+ const health=$("health")?.closest?.(".status-glyph");
+ if(health&&lower?.appendChild)lower.appendChild(health);
+ const kills=$("kills")?.closest?.(".status-glyph");
+ if(kills&&lower?.appendChild){kills.classList?.add("survivor-kills");lower.appendChild(kills);}
+ if($("sideCards"))$("sideCards").onclick=showWorldCards;
+}
 function freezeForPanel(){
  if(!game||game.ended||game.paused)return false;
  game.paused=true;window.LastShelterGameAudio?.stop();keys={};cancelAnimationFrame(raf);persist();return true;
@@ -5468,6 +5738,7 @@ $("sideStory").onclick=openStory;
 $("homeStory").hidden=!STORY||!WORLD;
 $("sideWall").onclick=()=>{if(!game?.lab)showWallExpansion()};
 $("sideFarm").onclick=()=>{if(!game?.lab)openFarm()};
+if($("farmNearby"))$("farmNearby").onclick=useFarmNearby;
 $("sideMissions").onclick=openMissions;
 if($("worldMissionOffer"))$("worldMissionOffer").onclick=openMissionOffer;
 if($("rebuildLive"))$("rebuildLive").onclick=openRebuild;
@@ -5670,7 +5941,9 @@ function showPhotoPanel(){
  $("photoBack").onclick=resumeGame;$("photoPanelExit").onclick=exitPhotoStudio;
 }
 function updatePhotoStudio(g,dt){
- const p=g.player,{dx,dy,pace}=movementIntent(),x=p.x,y=p.y;
+ const p=g.player,x=p.x,y=p.y;
+ if(g.farmGesture)tickFarmGesture(g,dt);
+ const {dx,dy,pace}=g.farmGesture?{dx:0,dy:0,pace:0}:movementIntent();
  if(pace){
   const step=controlledFootStep(p,pace,dt);moveBody(p,dx*step,dy*step);
   p.dirX=dx;p.dirY=dy;g.photoStudio.focus=null;
@@ -5779,5 +6052,6 @@ addEventListener("fullscreenchange",()=>{
  }
 });
 addEventListener("pagehide",()=>{window.LastShelterGameAudio?.stop();if(game)persist()});
+setupOriginalConsole();
 refreshHome();
 })();
