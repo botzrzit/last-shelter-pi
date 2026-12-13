@@ -15,7 +15,7 @@ try{
 const mapped=Object.freeze({
  mine:"pickaxe",wood:"wood_chop",build:"build",repair:"repair",pickup:"bag",heal:"heal",
  woodGateOpen:"gate_open",woodGateClose:"gate_close",button:"ui_click",uiClick:"ui_click",
- gateOpen:"gate_open",gateClose:"gate_close",treeFallStart:"tree_fall",dirtStep:"step_dirt",
+ gateOpen:"gate_open",gateClose:"gate_close",treeFallStart:"tree_fall",treeLand:"tree_land",dirtStep:"step_dirt",
  shot:"rifle",attack:"melee"
 });
 const voices=new Set(["zombie","zombieAmbient","zombieGrowl","zombieMoan","zombieAlert","zombieAttack"]);
@@ -68,7 +68,7 @@ function attach(audio,{natureGain=.60}={}){
  if(muted)return false;
  if(!director.unlocked){
   const unlock=director.unlock();
-  if(!warmOnce){warmOnce=true;unlock?.then?.(ok=>{if(ok)for(const k of ["ui_click","step_dirt","step_hard","run_dirt","run_grass","wood_chop","bow"])director?.warm(k);});}
+  if(!warmOnce){warmOnce=true;unlock?.then?.(ok=>{if(ok)for(const k of ["ui_click","step_dirt","step_hard","run_dirt","run_grass","wood_chop","bow","tree_fall","tree_land"])director?.warm(k);});}
  }
  return director.unlocked;
 }

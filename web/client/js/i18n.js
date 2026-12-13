@@ -1,7 +1,7 @@
 /* Browser-local text catalogs. The original Arabic remains the immutable source. */
 (()=>{
 "use strict";
-const doc=document, win=window, key="lastShelterLanguage", release="124";
+const doc=document, win=window, key="lastShelterLanguage", release="125";
 const languages=Object.freeze([
  ["en","English"],["ar","العربية","rtl"],["fr","Français"],["es","Español"],["pt","Português"],
  ["de","Deutsch"],["it","Italiano"],["ru","Русский"],["tr","Türkçe"],["id","Bahasa Indonesia"],
