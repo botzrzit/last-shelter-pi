@@ -41,7 +41,6 @@ const baseSku=[
  ["wire","أسلاك",5,14,20,3,"مواد","tools.webp","تُفكّك مع التروس في الورشة."],
  ["gear","تروس",4,14,20,3,"مواد","recycle.svg","تدخل في وصفات تفكيك المعدن."],
  ["brick","طوب",12,14,20,3,"مواد","mason.svg","يُكسّر في الورشة لإنتاج الحجر."],
- ["fuel","علبة وقود",1,20,29,4,"رحلات","vehicle.svg","تضيف حتى 55٪ إلى خزان السيارة عند استعمالها."],
  ["med","حقائب إسعاف",3,18,26,4,"رحلات","med.webp","للعودة من رحلة صعبة."],
  ["ammo","ذخيرة",35,28,39,4,"رحلات","ammo.svg","تضاف إلى ذخيرة العتاد داخل اللعبة."],
  ["bow","قوس الصيد",1,20,28,1,"رحلات","bow.svg","قوس صيد مع ٨ سهام بداية."],
@@ -86,9 +85,8 @@ function order(raw,day,source,id,coins,inventory={}){
  if(q.left<=0)return {error:"stock"};
  if(!Number.isSafeInteger(coins)||coins<q.price)return {error:"funds"};
  const {p}=q;
- if(p.id==="fuel"&&(!inventory.car||inventory.can))return {error:!inventory.car?"vehicle":"carry"};
  const cap=p.inventory?999:p.id==="ammo"||p.id==="arrows"?99999:999999;
- if(p.id!=="fuel"&&Number(inventory[p.id]||0)+p.qty>cap)return {error:"carry"};
+ if(Number(inventory[p.id]||0)+p.qty>cap)return {error:"carry"};
  const d=stock(raw,day,source),other=source==="fort"?"camp":"fort";
  return {p,cost:q.price,next:{day:d.date,[source]:{...d.sold,[p.id]:d.sold[p.id]+1},[other]:stock(raw,day,other).sold}};
 }

@@ -77,7 +77,7 @@
  <div id="topSupplyDock"></div><div id="survivorDock"><div id="ownedTools" aria-label="الأسلحة المتوفرة"></div></div>
  <button id="farmNearby" type="button" data-no-i18n hidden>زراعة</button>
    <div id="worldReadouts"><span id="tutorial" dir="auto"></span><span id="worldMission" dir="auto" hidden></span></div>
-   <div id="worldGoal"><span id="waypointHint" data-no-i18n hidden></span><button type="button" id="worldClock" aria-label="ساعة الملجأ" hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><span id="worldClockTime"></span></button><button type="button" id="worldMissionOffer" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>المهمة التالية</span><strong id="worldMissionOfferName" dir="auto"></strong></button><button type="button" id="rebuildLive" hidden>مشروع الإعمار</button><button type="button" id="missionInteract" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="missionInteractLabel">افحص الموقع</span></button><button type="button" id="towerAccess" hidden><img class="ui-glyph" src="assets/ui/icons/tower.svg" alt="" draggable="false"><span id="towerAccessLabel">صعود البرج</span></button><button type="button" id="vehicleInteract" hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span id="vehicleInteractLabel">السيارة</span></button><span id="vehicleFuel" hidden></span><button id="nightBtn" disabled><img class="ui-glyph" src="assets/ui/icons/camp.webp" alt="" draggable="false"><span id="nightLabel">ابدأ الليلة 1</span></button></div><div class="mobile-controls"><div id="movePad" role="group" aria-label="عصا الحركة، اسحب للتحريك"><i aria-hidden="true"></i></div><div class="action-pad"><button type="button" id="attackBtn"><img id="attackGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"><span id="attackLabel">إطلاق</span></button><button id="buildBtn" data-painted-icon="tools"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>بناء</span></button><button id="healBtn"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><span>علاج</span></button></div></div>
+   <div id="worldGoal"><span id="waypointHint" data-no-i18n hidden></span><button type="button" id="worldClock" aria-label="ساعة الملجأ" hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><span id="worldClockTime"></span></button><button type="button" id="worldMissionOffer" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>المهمة التالية</span><strong id="worldMissionOfferName" dir="auto"></strong></button><button type="button" id="rebuildLive" hidden>مشروع الإعمار</button><button type="button" id="missionInteract" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="missionInteractLabel">افحص الموقع</span></button><button type="button" id="towerAccess" hidden><img class="ui-glyph" src="assets/ui/icons/tower.svg" alt="" draggable="false"><span id="towerAccessLabel">صعود البرج</span></button><button id="nightBtn" disabled><img class="ui-glyph" src="assets/ui/icons/camp.webp" alt="" draggable="false"><span id="nightLabel">ابدأ الليلة 1</span></button></div><div class="mobile-controls"><div id="movePad" role="group" aria-label="عصا الحركة، اسحب للتحريك"><i aria-hidden="true"></i></div><div class="action-pad"><button type="button" id="attackBtn"><img id="attackGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"><span id="attackLabel">إطلاق</span></button><button id="buildBtn" data-painted-icon="tools"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>بناء</span></button><button id="healBtn"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><span>علاج</span></button></div></div>
   </div>
   <div id="worldZoom" role="group" aria-label="مقياس رؤية الخريطة" hidden><button type="button" id="zoomOut" aria-label="تصغير الخريطة" title="تصغير الخريطة" aria-keyshortcuts="-">−</button><button type="button" id="zoomReset" aria-label="إعادة الحجم الطبيعي" title="إعادة الحجم الطبيعي" aria-keyshortcuts="0">100%</button><button type="button" id="zoomIn" aria-label="تكبير الخريطة" title="تكبير الخريطة" aria-keyshortcuts="+ =">+</button></div>
   <nav class="shelter-shortcuts" aria-label="اختصارات الملجأ">
@@ -102,7 +102,7 @@
 <script src="js/zombie-roster.js?v=42"></script>
 <script src="js/zombie-leaders.js?v=44"></script>
 <script src="js/zombie-art.js?v=155"></script>
-<script src="js/loot-catalog.js?v=15"></script>
+<script src="js/loot-catalog.js?v=167"></script>
 <script src="js/pi-shop.js?v=140"></script>
 <script src="js/shelter-audio.js?v=165"></script>
 <script src="js/soundscape-catalog.js?v=165"></script>
@@ -195,10 +195,9 @@
 <script src="js/karima-combat-classic.js?v=137"></script>
 <script src="js/bow-art.js?v=137"></script>
 <script src="js/bear-hunt.js?v=46"></script>
-<script src="js/vehicle.js?v=63"></script>
 <script src="js/reconstruction.js?v=1"></script>
 <script src="js/survivor-skills.js?v=1"></script>
-<script src="js/fort-market.js?v=159"></script>
+<script src="js/fort-market.js?v=167"></script>
 <script src="js/survivor-axe-art.js?v=127"></script>
 <script src="js/human-action.js?v=127"></script>
 <script src="js/survivor-team-art.js?v=137"></script>
@@ -210,5 +209,5 @@
 <script src="js/pi-wayfinder.js?v=141"></script>
 <script src="js/pi-classic-survivor.js?v=136"></script>
 <script src="js/pi-survivor-frames.js?v=165"></script>
-<script src="js/pi-login-gate.js?v=166"></script>
+<script src="js/pi-login-gate.js?v=167"></script>
 </body></html>

@@ -36,8 +36,7 @@ const FACILITY_VARIANTS=typeof window!=="undefined"?window.LastShelterFacilityVa
 const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
-const CAR=window.LastShelterVehicle;
-const BUILD_REV="166", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="167", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
 $("gameScreen")?.classList?.add("original-edge-layout");
@@ -137,10 +136,30 @@ function readUpgrades(record){
 }
 function readTotalKills(n){return Number.isSafeInteger(n)&&n>=0?Math.min(100000000,n):0;}
 function preservedFireLevel(n){return Math.max(0,Math.min(10,Math.trunc(Number(n))||0))}
+// A parked pickup no longer exists. Recover its legacy cargo on the save copy,
+// so a cloud/local reload of that same snapshot cannot credit it twice.
+function retireVehicleSave(record){
+ if(/^vehicle-/.test(record.waypoint??""))delete record.waypoint;
+ const vehicle=record.vehicle;
+ if(!vehicle||typeof vehicle!=="object"||Array.isArray(vehicle)||vehicle.retired===true)return record;
+ const cargo={wood:0,scrap:0,stone:0};
+ let capacity=50;
+ for(const id of Object.keys(cargo)){
+  const amount=vehicle.cargo?.[id];
+  const restored=vehicle.owned===true&&Number.isFinite(amount)?Math.max(0,Math.min(capacity,Math.trunc(amount))):0;
+  if(restored){
+   const stored=Number.isFinite(record[id])?Math.max(0,Math.trunc(record[id])):0;
+   record[id]=Math.min(Number.MAX_SAFE_INTEGER,stored+restored);
+   capacity-=restored;
+  }
+ }
+ record.vehicle={...vehicle,retired:true,owned:false,fuel:0,can:false,cargo};
+ return record;
+}
 function load(){
  try{
   const fresh=localStorage.getItem(SAVEKEY),prev=fresh?null:(LEGACY?JSON.parse(localStorage.getItem(LEGACY)||"null"):null);
-  if(fresh){const data=JSON.parse(fresh);const skills=SKILLS?.read(data.skills);return {...defaults,...data,totalKills:readTotalKills(data.totalKills),skills,fieldPouch:SKILLS?.pouch(data.fieldPouch,skills?.carry),vehicle:CAR?.read(data.vehicle,WW,HH)??data.vehicle,crew:CREW?.read(data.crew)??data.crew,armory:readArmory(data),hunt:HUNT?.read(data.hunt)??data.hunt,forage:readForage(data.forage),stone:Number.isFinite(data.stone)?Math.max(0,Math.floor(data.stone)):0,upgrades:readUpgrades(data.upgrades),legacyFireLevel:preservedFireLevel(data.legacyFireLevel??data.upgrades?.gun)}}
+  if(fresh){const data=JSON.parse(fresh);const skills=SKILLS?.read(data.skills);return retireVehicleSave({...defaults,...data,totalKills:readTotalKills(data.totalKills),skills,fieldPouch:SKILLS?.pouch(data.fieldPouch,skills?.carry),crew:CREW?.read(data.crew)??data.crew,armory:readArmory(data),hunt:HUNT?.read(data.hunt)??data.hunt,forage:readForage(data.forage),stone:Number.isFinite(data.stone)?Math.max(0,Math.floor(data.stone)):0,upgrades:readUpgrades(data.upgrades),legacyFireLevel:preservedFireLevel(data.legacyFireLevel??data.upgrades?.gun)})}
   if(prev){
    const record=prev.stageOneConstruction,oldWalls=Array.isArray(record?.walls)?record.walls:[],oldTrees=Array.isArray(record?.trees)?record.trees:[];
    const upgrades=readUpgrades(prev.upgrades), builtLevels=Object.entries(upgrades).filter(([id])=>id!=="hq").reduce((a,[_,v])=>a+(Number(v)||0),0);
@@ -179,7 +198,6 @@ function gain(p,a){
 function energy(){if(!save.energyDay||Date.now()-save.energyDay>=DAY){save.energy=100;save.energyDay=Date.now();persist()}return save.energy}
 function capture(){
  const g=game;if(!g)return;
- if(g.driving&&vehicleEnabled(g)){vehicleData().x=g.player.x;vehicleData().y=g.player.y;}
  const p=g.player,saveSpot=(g.fortVisit||g.fortHidden)&&FORT?{...p,...FORT.exit}:g.towerRide?.entry||p;
  save.base={layout:BASE_LAYOUT,ever:[...g.built],walls:g.barricades.filter(w=>w.hp>0).map(w=>({...w})),
   trees:Object.fromEntries(g.trees.filter(t=>t.cut).map(t=>[t.id,t.regrow])),
@@ -535,15 +553,11 @@ function frontierSolids(p,radius=390){
   let hit=frontierCollisionCache.get(row);if(!hit){hit=landmarkHitboxes(row);frontierCollisionCache.set(row,hit);}return hit;
  });
 }
-function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut).map(treeFootprint),...game.rocks.filter(r=>!r.cut),...game.barricades.flatMap(shelterWallSolids),...landmarkSolids,...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...(LAND?.solids(focus,390)||[]),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
+function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut).map(treeFootprint),...game.rocks.filter(r=>!r.cut),...game.barricades.flatMap(shelterWallSolids),...landmarkSolids,...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...(LAND?.solids(focus,390)||[]),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
 function hits(x,y,r,b){let dx=Math.max(Math.abs(x-b.x)-b.hw,0),dy=Math.max(Math.abs(y-b.y)-b.hh,0);return dx*dx+dy*dy<r*r}
 function moveBody(p,dx,dy,obs=solids(p)){const bounds=game?.lab?.bounds;
- const drive=!!(CAR&&game?.driving&&p===game.player);
- const blocked=(x,y,b)=>drive&&b.gateJamb
-  ?(Math.max(Math.abs(x-b.x)-b.hw,0)/(CAR.DISPLAY_WIDTH/2-5))**2+(Math.max(Math.abs(y-b.y)-b.hh,0)/p.r)**2<1
-  :hits(x,y,p.r,b);
- let x=Math.max((bounds?.left||0)+p.r,Math.min((bounds?.right||WW)-p.r,p.x+dx)),y=Math.max((bounds?.top||0)+p.r,Math.min((bounds?.bottom||HH)-p.r,p.y+dy));const bx=dx&&obs.find(b=>blocked(x,p.y,b));if(!bx)p.x=x;
- const by=dy&&obs.find(b=>blocked(p.x,y,b));if(!by)p.y=y;
+ let x=Math.max((bounds?.left||0)+p.r,Math.min((bounds?.right||WW)-p.r,p.x+dx)),y=Math.max((bounds?.top||0)+p.r,Math.min((bounds?.bottom||HH)-p.r,p.y+dy));const bx=dx&&obs.find(b=>hits(x,p.y,p.r,b));if(!bx)p.x=x;
+ const by=dy&&obs.find(b=>hits(p.x,y,p.r,b));if(!by)p.y=y;
  if(!bounds&&p===game?.player&&(bx?.lake==="fog"||by?.lake==="fog")){
   const now=performance.now();
   if(game.lakeHintUntil==null||now>=game.lakeHintUntil){game.lakeHintUntil=now+4200;toast("الضباب كثيف هنا، ارجع إلى الضفة الآمنة.");}
@@ -577,7 +591,6 @@ function reinforceTarget(b){
 }
 function nearby(){
  const gate=gateNear(),gateAction=gate?{...gate,kind:"gate",name:"بوابة الملجأ",d:gateDistance(gate)}:null;
- if(game.driving)return gateAction;
  const selected=selectedFoundation();if(selected)return {...selected,d:interactionDistance(selected)};
  const selectedWall=game.barricades.find(b=>b.site===game.selectedReinforcement&&b.site);
  if(selectedWall&&interactionDistance({...selectedWall,kind:"wall"})<=AUTO_APPROACH){
@@ -725,7 +738,6 @@ function faceWorkTarget(p,j){
  p.ang=undefined;
 }
 function beginWork(u){
- if(game?.driving){toast("انزل من السيارة لبدء العمل");return false;}
  if(game?.towerRide)return;
  const c=cost(u);
  if(u.kind==="rock"&&!game.rocks.some(r=>r.id===u.id&&!r.cut))return;
@@ -768,7 +780,7 @@ function fieldUpdate(dt){
  const g=game,box=$("fieldUpgrade"),btn=$("fieldButton"),bar=$("workProgress"),repair=$("repairBtn"),rush=$("rushWork");
  box.dataset.workKind="";
  repair.hidden=true;
- if(g.towerRide||g.driving){box.hidden=bar.hidden=rush.hidden=true;return;}
+ if(g.towerRide){box.hidden=bar.hidden=rush.hidden=true;return;}
  const rushPrice=COINS?.rushCost(g.work)||0;
  rush.hidden=!rushPrice;
  if(rushPrice){
@@ -951,7 +963,7 @@ function openBuilding(f){
   ${next?`<button class="primary" id="commitBuilding" ${!safe?"disabled":""}>${glyph(l?"upgrade":"build")}${l?"ترقية":"بناء"}</button>`:""}
   ${source&&l?`<button type="button" class="secondary" id="collectRecycling" ${!near||wait||!working?"disabled":""}>${glyph("collect")}<span id="supplyStatus">${wait?"دفعة بعد":"استلم الدفعة"}</span> <bdi dir="ltr" id="supplyClock" ${wait?"":"hidden"}>${fmt(wait)}</bdi></button>`:""}
   ${f.id==="restaurant"&&l?`<button class="secondary" id="restaurantCook" ${!near||!working?"disabled":""}>${glyph("restaurant")} قائمة الطبخ</button>`:""}
-  ${f.id==="bench"&&l?`<button class="secondary" id="benchCraft" ${!near||!working||game.driving||game.lab?"disabled":""}>${glyph("bench")} وصفات ورشة العمل</button>`:""}
+  ${f.id==="bench"&&l?`<button class="secondary" id="benchCraft" ${!near||!working||game.lab?"disabled":""}>${glyph("bench")} وصفات ورشة العمل</button>`:""}
   <button class="secondary" id="closeBuilding">${glyph("close")}إغلاق</button></div></footer></div>`);
  attachFarmScroll($("facilityBody"));
  $("closeBuilding").onclick=resumeGame;
@@ -1007,8 +1019,6 @@ $("fieldButton").onclick=()=>{
    for(const body of [game.player,...game.zombies]){
     if(!body.dead&&hits(body.x,body.y,body.r,slab))clearGateBody(body,slab,solids(body),outward||1);
    }
-   if(game.driving){const s=vehicleData();s.x=game.player.x;s.y=game.player.y;}
-   else clearParkedShelterCar(game,slab,outward||1);
   }
   const now=performance.now(),from=gateMotion(b,now);b.open=!b.open;
   for(const z of game.zombies)zombieNavigation.delete(z);
@@ -1080,7 +1090,7 @@ function gatherAt(x,y){
   .sort((a,b)=>Math.hypot(a.x-x,(a.y-28-y)*.45)-Math.hypot(b.x-x,(b.y-28-y)*.45))[0]??null;
 }
 function startGather(target){
- if(!game||game.paused||game.ended||game.work||game.towerRide||game.driving||game.lab)return false;
+ if(!game||game.paused||game.ended||game.work||game.towerRide||game.lab)return false;
  if(!canPay(cost(target))){toast(defenseText("الطاقة غير كافية","Not enough energy"));return false;}
  beginWork(target);return !!game.work;
 }
@@ -1095,7 +1105,7 @@ canvas.addEventListener("click",ev=>{
   if(game.phase==="day"){if(m.step.speaker){game.missionTab="original";openMissions();}else missionEvent({type:"search"});}else toast("افحص الموقع عند الفجر");
   return;
  }
- const clue=storyAllowed()&&!game.driving?STORY.nearNote(game.player):null;
+ const clue=storyAllowed()?STORY.nearNote(game.player):null;
  if(clue&&Math.hypot(clue.x-x,clue.y-7-y)<27&&freezeForPanel()){showStoryNote(clue.id);return;}
  const signal=storyAllowed()?STORY.target(storyData()):null;
  if(signal&&(Math.hypot(signal.x-x,signal.y-y)<30||signal.id==="story-camp"&&Math.abs(x-signal.x)<23&&y>signal.y-50&&y<signal.y+12)&&STORY.near(storyData(),game.player)){openStory();return;}
@@ -1150,7 +1160,6 @@ function refreshTowerHud(g){
  }
 }
 function toggleTowerAccess(){
- if(game?.driving)return false;
  const g=game,p=g?.player,ride=g?.towerRide;
  if(!g||g.paused||g.ended||g.lab||g.work)return false;
  if(ride&&ride.mode!=="top")return false;
@@ -1430,7 +1439,7 @@ function safeLootPoint(x,y,size=34,{trees=treeLocations,stumps=[],dropGame=null,
  const radius=dropGame?144:288;
  const point={x,y},obstacles=lootPlacementBoxes(point,radius,trees,stumps);
  const ground=(dropGame?dropGame.barricades.map(rect):[campGateLane,...farmSiteClearances,...ALL_LOOT_WALLS(),...buildings,
-  ...buildings.map(effectivePlot),...(CAR?[CAR.footprint(CAR.WRECK)]:[])])
+  ...buildings.map(effectivePlot)])
   .filter(b=>Math.abs(b.x-x)<radius+b.hw+22&&Math.abs(b.y-y)<radius+b.hh+22);
  for(let d=0;d<=radius;d+=8)for(let k=0;k<(d?16:1);k++){
   const a=k*Math.PI/8,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
@@ -1516,10 +1525,6 @@ function enterWorld(){
  if(game.phase==="night")for(const z of game.zombies)if(z.day&&z.pack){
   z.day=false;z.dayAggro=false;delete z.heardStep;z.siege=!!(game.assault&&withinCamp(player));
  }
- if(vehicleEnabled(game)){
-  setupVehicle(game);
-  const car=vehicleData();if(car.owned)recoverNewTerrainPosition(car,CAR.RADIUS);
- }
  recoverNewTerrainPosition(player,player.r);
  if(legacy){delete save.legacy;const reserve=Math.max(0,starterLeft()*5-treeLocations.length*WOOD_PER_TREE);save.wood=Math.max(save.wood,reserve)}
  placeOnFreeGround(player);
@@ -1571,7 +1576,7 @@ function enterWorld(){
 function withinCamp(p){const g=circleConfigs[activePerimeter()];return Math.abs(p.x-HOME_X)<=Math.max(510,g.bx+70)&&Math.abs(p.y-BASE_H/2)<=Math.max(415,g.by+65);}
 function startNight({auto=false}={}){
  const g=game;
- if(!g||g.photoStudio||g.paused||g.phase!=="day"||(!auto&&(g.work||g.driving||starterLeft())))return false;
+ if(!g||g.photoStudio||g.paused||g.phase!=="day"||(!auto&&(g.work||starterLeft())))return false;
  if(!auto&&!withinCamp(g.player)){toast("ارجع قرب الملجأ لبدء الليل");return false;}
  if(g.work){const tr=g.trees.find(t=>t.id===g.work.target.id);if(tr)tr.flip=false;g.work=null;}
  g.assault=!!CYCLE&&!g.buildTrial&&!(storyAllowed()&&storyData().stage==="watch"&&!starterLeft());
@@ -1626,7 +1631,6 @@ function finishNight(won){
   gain(18+3*n,48+8*n);
  }else{
   playSfx("eventDefeat",{gain:.75});
-  if(g.driving)parkVehicle(g,true);
   g.player.x=HOME_X;g.player.y=BASE_H/2+64;
   placeOnFreeGround(g.player);
  }
@@ -1654,7 +1658,7 @@ function refreshHud(){
  }
  $("combatTimer").hidden=!!g.photoStudio||!night&&!g.lab;
  $("waveTimeline").hidden=!!g.photoStudio||!night&&!g.lab;
- refreshTowerHud(g);refreshVehicleHud(g);
+ refreshTowerHud(g);
  const dayClock=$("worldClock"),missionsBtn=$("sideMissions"),interact=$("missionInteract");
  dayClock.hidden=!CYCLE||!!g.lab||!!g.buildTrial;
  missionsBtn.hidden=!missionsAllowed();
@@ -1679,7 +1683,7 @@ function refreshHud(){
  $("accountTag").textContent="الحساب "+account();$("characterTag").textContent="الشخصية "+character();
  const atCamp=withinCamp(g.player);
  const wallIncomplete=starterLeft()>0;
- $("nightBtn").hidden=!!g.photoStudio||night||!atCamp||wallIncomplete;$("nightBtn").disabled=wallIncomplete||!!g.work||!!g.driving;
+ $("nightBtn").hidden=!!g.photoStudio||night||!atCamp||wallIncomplete;$("nightBtn").disabled=wallIncomplete||!!g.work;
  const nav=$("waypointHint"),target=currentWaypoint(),wayfinder=window.LastShelterPiWayfinder;
  const language=window.ShelterI18n?.getLanguage?.()??document.documentElement.lang??"en";
  const steps=wayfinder?.remainingSteps(g.player,target)??null;
@@ -1702,7 +1706,7 @@ function refreshHud(){
    $("worldMissionOfferName").textContent=worldText(next.title);
   }
  }
- const canAct=m?.target&&(m.status==="ready"||m.step?.type==="search")&&!night&&!g.work&&!g.driving
+ const canAct=m?.target&&(m.status==="ready"||m.step?.type==="search")&&!night&&!g.work
   &&Math.hypot(m.target.x-g.player.x,m.target.y-g.player.y)<=m.target.r;
  interact.hidden=!canAct;
  if(canAct){const x=$("missionInteractLabel"),label=m.status==="ready"?"سلّم المهمة":m.step?.speaker?"تحدّث مع سلمى":"افحص الموقع";if(x.textContent!==label)x.textContent=label;}
@@ -1771,180 +1775,6 @@ new ResizeObserver(()=>{if($("gameScreen").classList.contains("active"))resizeCa
 const AXE_DURATION=.78, AXE_CONTACT=.43, AXE_RANGE=53;
 function weaponsUnlockedForTest(){return !!(game?.buildTrial&&!game.towerTrial||game?.lab&&!game.shopTrial)}
 function ownsFirearm(id){return FIREARMS.includes(id)&&(weaponsUnlockedForTest()||save.armory.owned[id])}
-function vehicleEnabled(g=game){return !!(CAR&&WORLD&&g&&!g.lab&&(!g.buildTrial||g.photoStudio)&&g.forage);}
-function vehicleData(){return save.vehicle??=CAR.read(null,WW,HH);}
-function setupVehicle(g){
- const free=(x,y,r)=>x>r&&x<WW-r&&y>r&&y<HH-r&&!solids({x,y}).some(b=>hits(x,y,r,b));
- const supplyGround=(x,y,r)=>!inShelterLootZone(x,y,circleConfigs.length-1,54)&&free(x,y,r)&&
-  !lootPlacementBoxes({x,y},0,g.trees,g.treeStumps||[]).some(b=>lootBoxesOverlap(lootArtBox(x,y,r*2),b));
- g.carWreck=CAR.freePoint(CAR.WRECK,CAR.RADIUS+8,free);
- g.carDepot=CAR.freePoint(CAR.DEPOT,22,supplyGround);
- g.carParts=CAR.PARTS.map(p=>CAR.freePoint(p,20,supplyGround)).filter(Boolean);
-}
-function parkedVehicleObstacle(g){
- if(!vehicleEnabled(g)||g.driving)return [];
- const vehicle=vehicleMarker(g);
- return vehicle?[CAR.footprint(vehicle)]:[];
-}
-function clearParkedShelterCar(g,slab,outward){
- if(!vehicleEnabled(g)||!vehicleData().owned)return;
- const car=vehicleData(),bounds=CAR.footprint(car);
- if(Math.abs(bounds.x-slab.x)>=bounds.hw+slab.hw||Math.abs(bounds.y-slab.y)>=bounds.hh+slab.hh)return;
- // A vehicle can be left across an open gate. Roll it clear to the same side
- // rather than leaving its saved position inside the newly closed obstacle.
- const side=Math.sign(car.y-slab.y)||outward;
- const colliders=solids(car).filter(b=>!b.parkedVehicle);
- const occupied={x:g.player.x,y:g.player.y,hw:g.player.r,hh:g.player.r};
- for(const gap of [4,12,23,39,62,96,140])for(const offset of [0,-12,12,-24,24,-42,42]){
-  const p={x:car.x+offset,y:slab.y+side*(slab.hh+bounds.hh+gap)-4},next=CAR.footprint(p);
-  if(p.x<bounds.hw||p.y<bounds.hh||p.x>WW-bounds.hw||p.y>HH-bounds.hh||
-   [occupied,...colliders].some(b=>Math.abs(next.x-b.x)<next.hw+b.hw&&Math.abs(next.y-b.y)<next.hh+b.hh))continue;
-  car.x=p.x;car.y=p.y;return;
- }
-}
-function vehicleMarker(g=game){
- if(!vehicleEnabled(g))return null;
- const s=vehicleData();
- if(!s.owned)return g.carWreck;
- const p=g.driving?g.player:s;
- return {id:CAR.WRECK.id,name:"سيارتك",label:"المركبة التي أصلحتها ومكان ركنها الحالي.",x:p.x,y:p.y};
-}
-function vehicleDestinations(g=game){
- if(!vehicleEnabled(g))return [];
- const s=vehicleData();
- if(!s.started)return [];
- const marker=vehicleMarker(g),rows=[];
- if(marker&&!g.driving)rows.push(marker);
- if(s.inspected&&!s.owned)rows.push(...(g.carParts||[]).filter(p=>!s.parts.includes(p.id)));
- if(s.owned&&g.carDepot)rows.push(g.carDepot);
- return rows;
-}
-function vehicleScenery(g){
- if(!vehicleEnabled(g))return [];
- const s=vehicleData(),m=vehicleMarker(g),rows=[];
- if(m)rows.push({kind:"vehicle",x:m.x,y:m.y,art:s});
- if(s.inspected&&!s.owned)for(const p of g.carParts||[])if(!s.parts.includes(p.id))rows.push({...p,kind:"vehicle-point"});
- if(s.owned&&g.carDepot)rows.push({...g.carDepot,kind:"vehicle-point"});
- return rows;
-}
-function vehicleAction(g=game){
- if(!vehicleEnabled(g)||g.ended||g.work||g.towerRide)return null;
- if(g.driving)return {kind:"park",label:"انزل من السيارة"};
- const p=g.player,s=vehicleData(),marker=vehicleMarker(g);
- if(CAR.near(p,marker,60))return {kind:"car",label:s.owned?"السيارة والصندوق":s.inspected?"إصلاح السيارة":"افحص السيارة"};
- if(g.phase!=="day")return null;
- if(s.inspected&&!s.owned){
-  const spot=(g.carParts||[]).find(x=>!s.parts.includes(x.id)&&CAR.near(p,x,48));
-  if(spot)return {kind:"part",spot,label:"استلم "+spot.name};
- }
- if(s.owned&&CAR.near(p,g.carDepot,52))return {kind:"depot",label:"نقطة الوقود"};
- return null;
-}
-function refreshVehicleHud(g){
- const control=$("vehicleInteract"),badge=$("vehicleFuel");
- if(!control||!badge)return;
- const q=vehicleAction(g);
- control.hidden=!q;badge.hidden=!g.driving;
- if(q&&$("vehicleInteractLabel").textContent!==q.label)$("vehicleInteractLabel").textContent=q.label;
- if(g.driving){
-  const t="وقود السيارة · "+Math.ceil(vehicleData().fuel)+"٪";
-  if(badge.textContent!==t)badge.textContent=t;
- }
- document.body.classList.toggle("vehicle-driving",!!g.driving);
-}
-function driveStep(g,dx,dy,pace,dt){
- const p=g.player,s=vehicleData();if(s.fuel<=0)return;
- const x=p.x,y=p.y,step=Math.min(CAR.SPEED*pace*dt,s.fuel/CAR.RATE);
- moveBody(p,dx*step,dy*step);
- const d=Math.hypot(p.x-x,p.y-y);
- if(d>.001){s.heading=Math.atan2(p.y-y,p.x-x);p.dirX=dx;p.dirY=dy;s.x=p.x;s.y=p.y;
-  if(CAR.spend(s,d)<=0){playSfx("eventEmpty",{gain:.52});persist();toast("نفد الوقود · انزل وزوّد السيارة بالعلبة");}}
-}
-function startDriving(){
- const g=game,s=vehicleEnabled(g)&&vehicleData(),m=vehicleMarker(g),p=g?.player;
- if(!s?.owned||!g.paused||g.ended||g.driving||!CAR.near(p,m,60)||s.fuel<=0)return false;
- if(solids(m).some(b=>!b.parkedVehicle&&hits(m.x,m.y,CAR.RADIUS,b))){toast("لا توجد مساحة كافية للقيادة هنا");return false;}
- p.x=m.x;p.y=m.y;p.r=CAR.RADIUS;p.axeSwing=null;p.pendingArrow=null;p.bowPose=null;g.driving=true;
- if(save.waypoint===CAR.WRECK.id)delete save.waypoint;
- persist();resumeGame();playSfx("car_start",{gain:.70});toast("تحكّم بالسيارة بعصا الحركة · زر النزول في الأعلى");return true;
-}
-function parkVehicle(g=game,forced=false){
- if(!g?.driving)return false;
- const p=g.player,s=vehicleData(),obs=solids(p),footprint=CAR.footprint(p);
- const angles=[1,-1,2,-2,0,3,-3,4].map(z=>s.heading+z*Math.PI/4);
- let exit=null;
- for(const d of [36,47,63]){
-  exit=angles.map(a=>({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d})).find(q=>
-   q.x>=12&&q.y>=12&&q.x<=WW-12&&q.y<=HH-12&&!hits(q.x,q.y,12,footprint)&&!obs.some(b=>hits(q.x,q.y,12,b))&&!zombieTrace(p,q,10,obs));
-  if(exit)break;
- }
- if(!exit&&!forced){toast("لا يوجد مكان آمن للنزول · حرّك السيارة قليلًا");return false;}
- s.x=p.x;s.y=p.y;g.driving=false;p.r=12;
- if(exit&&!forced){p.x=exit.x;p.y=exit.y;}
- if(!forced){playSfx("car_door",{gain:.66});persist();refreshHud();toast("ركنت السيارة · مكانها محفوظ على الخريطة");}
- return true;
-}
-function trackVehicle(id){
- const g=game;if(!vehicleEnabled(g)||!g.paused)return;
- const s=vehicleData();s.started=true;
- if(!vehicleDestinations(g).some(x=>x.id===id))return;
- save.waypoint=id;persist();resumeGame();
-}
-function interactVehicle(){
- const g=game,q=vehicleAction(g);if(!q||g.paused)return;
- const s=vehicleData();
- if(q.kind==="park"){parkVehicle(g);return;}
- if(q.kind==="part"){
-  if(CAR.find(s,q.spot.id)){if(save.waypoint===q.spot.id)save.waypoint=vehicleDestinations(g).find(p=>p.id.startsWith("vehicle-part-"))?.id||CAR.WRECK.id;
-   playSfx("pickup",{gain:.65});persist();refreshHud();toast("حصلت على "+q.spot.name);}
-  return;
- }
- if(q.kind==="car"&&!s.inspected){
-  if(g.phase!=="day"){toast("افحص السيارة بعد الفجر");return;}
-  s.started=s.inspected=true;
-  if(save.waypoint===CAR.WRECK.id)save.waypoint=g.carParts[0]?.id||CAR.WRECK.id;
-  persist();
- }
- if(freezeForPanel())showVehicle();
-}
-function vehicleBagCard(){
- const s=vehicleData();return `<section class="bag-hunt vehicle-card" aria-labelledby="carBagTitle"><h3 id="carBagTitle">رحلة السيارة</h3><p>${s.owned?"الاستكشاف ونقل المؤن بصندوق السيارة.":s.inspected?`جمعت ${s.parts.length} من ٣ قطع للإصلاح.`:"اعثر على سيارة مهجورة قرب الطريق الجنوبي."}</p><button class="secondary" type="button" id="bagVehicleOpen">${glyph("vehicle")} ${s.owned?"سيارتك":"مهمة السيارة"}</button></section>`;
-}
-function showVehicle(){
- const g=game;if(!vehicleEnabled(g)||!g.paused)return;
- const s=vehicleData(),p=g.player,m=vehicleMarker(g),near=CAR.near(p,m,60),atDepot=CAR.near(p,g.carDepot,52);
- const day=g.phase==="day",canFix=day&&near&&s.inspected&&!s.owned&&!CAR.needs(s).length&&save.scrap>=CAR.REPAIR_SCRAP;
- const parts=(g.carParts||[]).map(q=>`<li><strong>${q.name}</strong><small>${q.place} · ${s.parts.includes(q.id)?"تم العثور عليها":"لم تجمعها"}</small>${!s.parts.includes(q.id)?`<button class="secondary" type="button" data-track-car="${q.id}">تتبّع</button>`:""}</li>`).join("");
- const cargo=CAR.ITEMS.map(id=>`<li><div><strong>${CAR.labels[id]}</strong><small>الحقيبة ${save[id]} · الصندوق ${s.cargo[id]}</small></div><div><button class="secondary" type="button" data-car-put="${id}" ${!near||g.driving||save[id]<=0||CAR.total(s)>=CAR.CAPACITY?"disabled":""}>خزّن ٥</button> <button class="secondary" type="button" data-car-get="${id}" ${!near||g.driving||s.cargo[id]<=0?"disabled":""}>اسحب ٥</button></div></li>`).join("");
- showModal(`<div class="building-panel facility-sheet vehicle-sheet"><header class="facility-header"><div><h2 class="facility-title">${glyph("vehicle")} ${s.owned?"سيارة الاستكشاف":"رحلة السيارة المهجورة"}</h2><p>${s.owned?"القيادة ونقل المؤن · من دون شراء":s.inspected?"صيانة ميدانية على الطريق الجنوبي":"ابدأ بتحديد السيارة على الخريطة ثم اقترب واضغط «افحص السيارة» نهارًا."}</p></div><b class="facility-level">${s.owned?"الوقود "+Math.ceil(s.fuel)+"٪":s.parts.length+" / ٣"}</b></header>
- <div class="bag-body">
- ${s.owned?`<p>صندوق السيارة: <bdi>${CAR.total(s)} / ${CAR.CAPACITY}</bdi> · ${s.can?"معك علبة وقود":"لا علبة وقود في الحقيبة"}.</p><ul class="vehicle-list">${cargo}</ul>`:
- s.inspected?`<ul class="vehicle-list">${parts}</ul><p>الإصلاح يحتاج القطع الثلاث و${CAR.REPAIR_SCRAP} خردة، قرب السيارة وفي النهار.</p>`:""}
- <div class="building-actions">
- ${s.owned?`<button class="primary" type="button" id="carDrive" ${!near||g.driving||s.fuel<=0?"disabled":""}>قد السيارة</button>
- <button class="secondary" type="button" id="carFill" ${!near||g.driving||!s.can||s.fuel>=CAR.MAX_FUEL?"disabled":""}>زوّد السيارة بالعلبة</button>
- <button class="secondary" type="button" id="carFuel" ${!atDepot||g.driving||!day||s.can||s.fuelDay>=save.night?"disabled":""}>خذ علبة وقود مجانية</button>
- <button class="secondary" type="button" data-track-car="${CAR.DEPOT.id}">تتبّع نقطة الوقود</button>`:""}
- ${s.inspected&&!s.owned?`<button type="button" class="primary" id="carFix" ${canFix?"":"disabled"}>أصلح السيارة · ${CAR.REPAIR_SCRAP} خردة</button>`:""}
- ${!g.driving?`<button class="secondary" type="button" data-track-car="${CAR.WRECK.id}">${s.owned?"تتبّع سيارتك":"تتبّع السيارة المهجورة"}</button>`:""}
- </div>
- ${s.owned?"<p>خذ علبة وقود من الملجأ بعد الفجر. تُستهلك عندما تتحرك السيارة فقط.</p>":""}
- </div><footer class="facility-footer"><button id="carClose" type="button" class="primary">متابعة اللعب</button></footer></div>`);
- const wire=(id,fn)=>{const e=$(id);if(e)e.onclick=fn;};
- document.querySelectorAll("[data-track-car]").forEach(b=>b.onclick=()=>trackVehicle(b.dataset.trackCar));
- for(const btn of document.querySelectorAll("[data-car-put],[data-car-get]"))btn.onclick=()=>{
-  if(!game?.paused||game.driving||!CAR.near(game.player,vehicleMarker(game),60))return;
-  if(CAR.store(s,save,btn.dataset.carPut||btn.dataset.carGet,!!btn.dataset.carPut)){playSfx("eventCargo",{gain:.68});persist();refreshHud();showVehicle();}
- };
- wire("carFix",()=>{
-  if(!vehicleEnabled()||!game.paused||game.phase!=="day"||!CAR.near(game.player,g.carWreck,60)||!CAR.repair(s,save,g.carWreck))return;
-  gain(8,12);playSfx("build",{gain:.56});persist();refreshHud();showVehicle();toast("أصلحت السيارة · خزان الوقود ممتلئ");
- });
- wire("carDrive",startDriving);
- wire("carFuel",()=>{if(game?.paused&&!game.driving&&game.phase==="day"&&CAR.near(game.player,g.carDepot,52)&&CAR.takeFuel(s,save.night)){playSfx("eventCargo",{gain:.63});persist();showVehicle();toast("علبة الوقود في حقيبتك");}});
- wire("carFill",()=>{if(game?.paused&&!game.driving&&CAR.near(game.player,vehicleMarker(game),60)&&CAR.fill(s)){playSfx("eventFuel",{gain:.71});persist();showVehicle();toast("تم تزويد السيارة بالوقود");}});
- wire("carClose",resumeGame);
-}
 function huntData(){return save.hunt??=HUNT.read();}
 function huntEnabled(g=game){return !!(HUNT&&WORLD&&g&&!g.lab&&(!g.buildTrial||g.photoStudio)&&g.forage);}
 function canUseBow(g=game){return huntEnabled(g)&&save.armory.bow;}
@@ -2001,7 +1831,6 @@ function updateHunt(g,dt){
   hurt:damage=>{
    g.health=Math.max(0,g.health-damage);g.damageFlash=.17;playSfx("eventDamage",{gain:.69});
    if(g.health<=0){
-    if(g.driving)parkVehicle(g,true);
     p.x=HOME_X;p.y=BASE_H/2+66;placeOnFreeGround(p);g.health=g.maxHealth;
     g.work=null;g.bullets=[];g.huntBear=null;g.zombies=[];g.falls=[];g.daySpawn=undefined;p.axeSwing=null;p.pendingArrow=null;
     playSfx("eventDefeat",{gain:.67});persist();toast("عدت إلى الملجأ بعد مواجهة الدب · تقدمك محفوظ");
@@ -2151,7 +1980,7 @@ function tickAxe(g,dt){
  if(a.time>=AXE_DURATION)p.axeSwing=null;
 }
 function attackCurrent(aim=attackAim.vector){
- if(!game||game.photoStudio||game.paused||game.ended||game.driving||game.player.axeSwing)return;
+ if(!game||game.photoStudio||game.paused||game.ended||game.player.axeSwing)return;
  if(game.towerRide){
   if(game.towerRide.mode!=="top")return;
   return equippedTool()==="axe"?throwTowerStone(aim):fire(aim);
@@ -2272,7 +2101,7 @@ function tickPlayerBow(g,dt){
  }
 }
 function fire(aim=null){
- if(!game||game.ended||game.paused||game.driving)return false;
+ if(!game||game.ended||game.paused)return false;
  const tool=equippedTool(),weapon=PLAYER_TOOLS[tool],p=game.player;
  if(tool==="axe"||p.fire>0||game.work||p.axeSwing||game.towerRide&&game.towerRide.mode!=="top")return false;
  if(tool==="bow")return beginBow(aim);
@@ -2300,7 +2129,7 @@ function fire(aim=null){
  if(!infinite){save.armory.ammo--;refreshWeaponHud();persist();}
  return true;
 }
-function build(){if(!game||game.lab||game.ended||game.paused||game.work||game.towerRide||game.driving)return;
+function build(){if(!game||game.lab||game.ended||game.paused||game.work||game.towerRide)return;
  const selected=selectedFoundation();
  if(selected){beginWork(selected);return}
  const near=nearby();
@@ -2698,7 +2527,7 @@ function tickShelterGrowl(g,dt){
  return played;
 }
 function playerOnSoil(g,p){
- if(g.lab||g.driving||g.towerRide||g.fortHidden||g.fortVisit||g.photoStudio||g.paused||g.ended)return false;
+ if(g.lab||g.towerRide||g.fortHidden||g.fortVisit||g.photoStudio||g.paused||g.ended)return false;
  const {x,y}=p,deck=LAND?.deck;
  if(deck&&x>=deck.left&&x<=deck.right&&y>=deck.top&&y<=deck.bottom)return false;
  if(FRONT?.surfaceAt?.(x,y)||RIVER?.onDeck?.(x,y)||RIVER?.wet?.(x,y)||PONDS?.wet?.(x,y)||MARSH?.wet?.(x,y)||LAND?.lakeInside?.(x,y))return false;
@@ -2717,7 +2546,7 @@ function playerOnSoil(g,p){
 }
 function updatePlayerFootfall(g,travel,pace){
  const p=g.player,run=pace>=WALK_GAIT_THRESHOLD;
- if(!(travel>.04)||!pace||g.driving||g.towerRide||g.paused||g.ended||g.fortHidden||g.fortVisit||g.photoStudio){p.stepTravel=0;p.stepNoiseTravel=0;return false;}
+ if(!(travel>.04)||!pace||g.towerRide||g.paused||g.ended||g.fortHidden||g.fortVisit||g.photoStudio){p.stepTravel=0;p.stepNoiseTravel=0;return false;}
  // Quietening audible steps does not make sprinting past zombies easier.
  const noiseStep=run?43:31;
  p.stepNoiseTravel=(p.stepNoiseTravel||0)+travel;
@@ -2775,13 +2604,12 @@ function updateSoundscape(g,dt){
  }
  const cook=zone==="shelter"&&level("restaurant")>0?facilities().find(f=>f.id==="restaurant"):null;
  const campfire=!!cook&&Math.hypot(p.x-cook.x,p.y-cook.y)<155;
- const driving=!!g.driving&&g.player.visualGait!=="idle"&&vehicleData().fuel>0;
- mixer.scene({zone,night,driving,campfire,threat:pressure,raining:g.weather?.kind==="rain"||g.weather==="rain"});
+ mixer.scene({zone,night,campfire,threat:pressure,raining:g.weather?.kind==="rain"||g.weather==="rain"});
  g.soundEventPoll=(g.soundEventPoll??8)-.38;
  if(g.soundEventPoll<=0){
   g.soundEventPoll=13+Math.random()*13;
-  if(zone==="town"&&!night&&!g.driving)playSfx("distant_dog",{gain:.31,pan:.53});
-  else if(zone==="forest"&&p.visualGait!=="idle"&&!g.driving)playSfx("foliage",{gain:.32,pan:-.38});
+  if(zone==="town"&&!night)playSfx("distant_dog",{gain:.31,pan:.53});
+  else if(zone==="forest"&&p.visualGait!=="idle")playSfx("foliage",{gain:.32,pan:-.38});
  }
 }
 function pressureTargets(g){
@@ -3258,7 +3086,6 @@ function tickDayEncounters(g,dt){
  for(const z of g.zombies)tickZombie(g,z,dt,patrol);
  tickPack(g,dt);
  if(g.health<=0){
-  if(g.driving)parkVehicle(g,true);
   p.x=HOME_X;p.y=BASE_H/2+66;placeOnFreeGround(p);
   g.health=g.maxHealth;g.damageFlash=0;g.work=null;g.zombies=[];g.falls=[];g.bullets=[];g.supplies=[];p.axeSwing=null;
   g.daySpawn=rules.grace;g.packTime=0;g.packDelay=3;p.pendingArrow=null;p.bowPose=null;playSfx("eventDefeat",{gain:.68});persist();toast("عدت إلى الملجأ بعد هجوم الزومبي · تقدّمك محفوظ");
@@ -3278,12 +3105,11 @@ function update(dt){
  p.fire=Math.max(0,p.fire-dt);
  if(g.farmGesture)tickFarmGesture(g,dt);
  const {dx,dy,pace}=g.farmGesture?{dx:0,dy:0,pace:0}:movementIntent();
- const boost=(!g.lab&&!g.buildTrial&&SKILLS)?SKILLS.stride(p,skillRank("stamina"),pace>=WALK_GAIT_THRESHOLD&&!climbing&&!g.driving,dt):1;
+ const boost=(!g.lab&&!g.buildTrial&&SKILLS)?SKILLS.stride(p,skillRank("stamina"),pace>=WALK_GAIT_THRESHOLD&&!climbing,dt):1;
  let pacedTravel=0;
  if(pace&&!climbing){
   if(g.work){const wt=g.work.target;if(wt&&wt.kind==="tree"){const tr=g.trees.find(t=>t.id===wt.id);if(tr)tr.flip=false}g.work=null;toast("تم إلغاء العمل")}
-  if(g.driving)driveStep(g,dx,dy,pace,dt);
-  else {const step=controlledFootStep(p,pace,dt,boost);moveBody(p,dx*step,dy*step);pacedTravel=Math.hypot(p.x-px0,p.y-py0);p.dirX=dx;p.dirY=dy;}
+  const step=controlledFootStep(p,pace,dt,boost);moveBody(p,dx*step,dy*step);pacedTravel=Math.hypot(p.x-px0,p.y-py0);p.dirX=dx;p.dirY=dy;
  }
  if(tickReplacementTrees(g))persist();
  for(const r of g.rocks)if(r.cut&&Date.now()>=r.regrow&&![p,...g.zombies].some(b=>hits(b.x,b.y,b.r,r)))r.cut=false;
@@ -3302,7 +3128,7 @@ function update(dt){
  updatePlayerFootfall(g,pacedTravel,pace);
  // Advance by actual travel, not elapsed render time, so wall contact never walks in place.
  p.visualStride=gait==="idle"?0:((p.visualStride||0)+traversed/playerStrideLength(gait))%1;
- if(!g.lab&&!climbing){if(!g.driving)collectSupplies(dt);if(traversed>.04){if(!g.driving)collectForage();tickDiscovery(g);}}
+ if(!g.lab&&!climbing){collectSupplies(dt);if(traversed>.04){collectForage();tickDiscovery(g);}}
  if(!g.lab&&!g.buildTrial&&SKILLS&&save.fieldPouch&&withinCamp(p)){
   const cargo=save.fieldPouch;
   if(cargo.wood||cargo.scrap||cargo.stone){
@@ -3420,7 +3246,7 @@ function missionActive(){
 }
 function missionOffer(g=game,{panel=false}={}){
  if(!missionsAllowed()||g!==game||g.lab||g.buildTrial||g.photoStudio||g.phase!=="day")return null;
- if(!panel&&(g.work||g.driving||g.towerRide))return null;
+ if(!panel&&(g.work||g.towerRide))return null;
  return MISSIONS.recommended?.(save.missions,missionCtx())??null;
 }
 function openMissionOffer(){
@@ -3546,11 +3372,6 @@ function cycleHelp(){
 function currentWaypoint(){
  if(save.waypoint==="mission-camp"&&missionsAllowed())return MISSIONS.camp;
  if(save.waypoint==="base")return campMarker;
- const carTarget=vehicleDestinations(game).find(x=>x.id===save.waypoint);
- if(carTarget){
-  if(game.phase==="night"&&!withinCamp(game.player))return campMarker;
-  return carTarget;
- }
  if(huntEnabled()&&save.waypoint===HUNT.den.id&&!huntData().done){
   if(game.phase==="night"||save.calendar?.elapsed>CYCLE?.DAY_SECONDS-20)return campMarker;
   return HUNT.den;
@@ -3586,7 +3407,7 @@ function showExpedition(view=game?.mapView||(FRONT&&FRONT.oldDistance(game?.play
  if(!FRONT)view="local";game.mapView=view;
  const seen=seenLandmarks(),visited=new Set(seen),marker=currentWaypoint();
  const listed=view==="world"?pointsOfInterest:[...(FORT?[FORT.marker]:[]),...originalPOI,...frontierDestinations.filter(z=>["rural-village","fishing-village"].includes(z.id))];
- const destinations=[campMarker,...vehicleDestinations(game),...(huntEnabled()&&huntData().started&&!huntData().done?[HUNT.den]:[]),...listed];
+ const destinations=[campMarker,...(huntEnabled()&&huntData().started&&!huntData().done?[HUNT.den]:[]),...listed];
  const rows=destinations.map(z=>{
   const card=REGIONS?.card(z.id)||z;
   const status=z.id==="base"?"نقطة العودة":visited.has(z.id)?"زرتها سابقًا":"لم تزرها بعد";
@@ -3677,7 +3498,7 @@ function landmarkHitboxes(row){
 const landmarkSolids=[...propOrder.flatMap(landmarkHitboxes),...newProps.flatMap(landmarkHitboxes),...(WORLD?.solids||[])];
 function recoverNewTerrainPosition(p,r){
  if(![...(LAND?.lakeObstacles?.(p,r)||[]),...(RIVER?.solids(p,r)||[]),...(PONDS?.solids(p,r)||[]),...(MARSH?.solids(p,r)||[]),...(LAND?.pineObstacles?.(p,r)||[]),...(LAND?.deadwoodObstacles?.(p,r)||[]),...(LAND?.caveObstacles?.(p,r)||[]),...(LAND?.powerObstacles?.(p,r)||[]),...(LAND?.streetFurnitureObstacles?.(p,r)||[]),...(LAND?.yardBarrierObstacles?.(p,r)||[]),...(LAND?.schoolFurnitureObstacles?.(p,r)||[]),...(LAND?.stationObstacles?.(p,r)||[]),...(LAND?.campObstacles?.(p,r)||[])].some(b=>hits(p.x,p.y,r,b)))return;
- const {x,y}=p,free=(tx,ty)=>!solids({x:tx,y:ty}).some(b=>!(b.parkedVehicle&&p===save.vehicle)&&hits(tx,ty,r+3,b));
+ const {x,y}=p,free=(tx,ty)=>!solids({x:tx,y:ty}).some(b=>hits(tx,ty,r+3,b));
  for(let d=24;d<=820;d+=24)for(let i=0;i<24;i++){
   const a=i*Math.PI/12,tx=x+Math.cos(a)*d,ty=y+Math.sin(a)*d;
   if(free(tx,ty)){p.x=tx;p.y=ty;return;}
@@ -3960,7 +3781,6 @@ function drawWorldCharacters(g,cam,vw,vh){
   ...newProps.concat(LAND?.townPlants||[],LAND?.cityPlants||[],LAND?.industrialPlants||[],RIVER?.props||[],PONDS?.props||[],FRONT?.visible("props",cam.x,cam.y,vw,vh,PONDS&&cam.x+vw>6550&&cam.x<8720&&cam.y+vh>4020&&cam.y<6790?615:RIVER&&cam.x+vw>22400&&cam.x<25800&&cam.y+vh>2370&&cam.y<5070?660:cam.x+vw>29400&&cam.x<33600&&cam.y+vh>11100&&cam.y<14000?835:cam.x+vw>23100&&cam.x<27000&&cam.y+vh>4400&&cam.y<8500?790:cam.x+vw>38100&&cam.x<40700&&cam.y+vh>25000&&cam.y<27100?600:cam.x+vw>10200&&cam.x<13400&&cam.y+vh>4450&&cam.y<6900?785:cam.x+vw>3650&&cam.x<5450&&cam.y+vh>4700&&cam.y<6600?420:180)||[]).map(row=>LAND?.propMargin?.(row)||row).map(row=>RIVER?.margin?.(row)||row).map(row=>PONDS?.margin?.(row)||row).filter(row=>FORT?.clears(row)!==false&&LAND?.lakeSceneryClear?.(row)!==false&&MARSH?.allowProp(row)!==false&&LAND?.railSceneryClear?.(row)!==false).filter(([,x,y,w])=>x+w/2>=cam.x&&x-w/2<=cam.x+vw&&y>=cam.y&&y-w*1.6<=cam.y+vh).map(row=>({kind:"landmark",y:row[2],row})),
   ...(WORLD?.structures||[]).map(s=>({kind:"structure",y:s.y,s})),
   ...(huntEnabled(g)?[{kind:"hunt-cave",y:HUNT.den.y-14}]:[]),
-  ...vehicleScenery(g),
   ...(LAND?.visible(cam,vw,vh)||[]).map(s=>({kind:"frontier-sprite",y:s.y,s})),
   ...(LAND?.keepWallSprites?.(cam,vw,vh)||[]).map(s=>({kind:"keep-wall",y:s.y,s})),
   ...(LAND?.keepGuards||[]).filter(m=>m.x>cam.x-60&&m.x<cam.x+vw+60&&m.y>cam.y-20&&m.y<cam.y+vh+70)
@@ -3988,13 +3808,6 @@ function drawWorldCharacters(g,cam,vw,vh){
    const a=g.keepAlert,m=z.m,watch=a?.guard===m.id,p=g.player;
    const dx=watch?p.x-m.x:m.dx,dy=watch?p.y-m.y:m.dy;
    drawCrewActor({id:"guard",karima:false,x:m.x,y:m.y,dx,dy,action:a?.flash?.some(f=>f.id===m.id)?"work":"idle"},now);
-   continue;
-  }
-  if(z.kind==="vehicle"||z.kind==="vehicle-point"){
-   if(z.x>cam.x-75&&z.x<cam.x+vw+75&&z.y>cam.y-35&&z.y<cam.y+vh+85){
-    if(z.kind==="vehicle")CAR.draw(ctx,z.art,z.x,z.y,!!g.driving&&g.player.visualGait!=="idle",now);
-    else CAR.drawPoint(ctx,z,z.id===CAR.DEPOT.id);
-   }
    continue;
   }
   if(z.kind==="hunt-cave"){
@@ -4027,7 +3840,7 @@ function drawWorldCharacters(g,cam,vw,vh){
   if(z.kind==="facility"){
    const f=z.f,l=level(f.id),b=facilityBounds(f,l);
    if(f.x+b.w/2<cam.x||f.x-b.w/2>cam.x+vw||z.y<cam.y-24||b.y>cam.y+vh+50)continue;
-   const obscures=!!l&&!care&&!g.towerRide&&!g.driving&&facilityOccludesPlayer(f,b,z.y,g.player);
+   const obscures=!!l&&!care&&!g.towerRide&&facilityOccludesPlayer(f,b,z.y,g.player);
    drawFacility(f);if(COMBAT_TOWERS.includes(f.id))drawTowerLayer(g,f);
    // Leave the building and construction layers opaque; show a clipped ghost
    // of the survivor only inside the foreground sprite's overlap.
@@ -4040,14 +3853,14 @@ function drawWorldCharacters(g,cam,vw,vh){
   if(z.kind==="region-feature"){REGIONS.draw(ctx,z.s);continue;}
   if(z.kind==="frontier-sprite"){
    const drawn=LAND.draw(ctx,z.s,g.player),cut=drawn&&LAND.roofClip?.(z.s,g.player);
-   if(cut&&!care&&!g.driving&&!g.towerRide){
+   if(cut&&!care&&!g.towerRide){
     ctx.save();ctx.beginPath();ctx.rect(cut.x,cut.y,cut.w,cut.h);ctx.clip();
     ctx.globalAlpha*=.63;drawPlayer(g.player);ctx.restore();
    }
    continue;
   }
   if(z.kind==="structure"){WORLD.drawStructure(ctx,z.s,cam,vw,vh);continue;}
-  if(z===g.player){if(!g.towerRide&&!g.driving&&!g.fortHidden)drawPlayer(z);continue}
+  if(z===g.player){if(!g.towerRide&&!g.fortHidden)drawPlayer(z);continue}
   if(z.kind==="zombie-fall"){
    if(z.x>=cam.x-85&&z.x<=cam.x+vw+85&&z.y>=cam.y-45&&z.y<=cam.y+vh+60)art?.drawFall(ctx,z);
    continue;
@@ -4344,15 +4157,15 @@ function resetPad(){
  if(id!==null&&movePad.hasPointerCapture(id))movePad.releasePointerCapture(id);
 }
 // Reach the laboratory's full running pace sooner on touch without removing the walk band.
-function joystickPace(distance,driving=false){
- const deadzone=7,range=driving?27:20;
+function joystickPace(distance){
+ const deadzone=7,range=20;
  return distance>deadzone?.46+.54*Math.min(1,(distance-deadzone)/(range-deadzone)):0;
 }
 function aimPad(e){
  const r=movePad.getBoundingClientRect(),sx=e.clientX-r.left-r.width/2,sy=e.clientY-r.top-r.height/2;
  // The existing portrait fallback rotates the arena clockwise by 90 degrees.
  const x=padRotation.matches?sy:sx,y=padRotation.matches?-sx:sy;
- const distance=Math.hypot(x,y),pace=joystickPace(distance,!!game?.driving);
+ const distance=Math.hypot(x,y),pace=joystickPace(distance);
  const dirX=distance?x/distance:0,dirY=distance?y/distance:0;
  movePadState.x=dirX*pace;movePadState.y=dirY*pace;
  movePad.style.setProperty("--pad-dx",dirX*pace*19+"px");movePad.style.setProperty("--pad-dy",dirY*pace*19+"px");
@@ -4383,7 +4196,6 @@ addEventListener("keydown",e=>{
  if(map[e.key]){keys[map[e.key]]=true;e.preventDefault();}
  if(e.key===" "){attackCurrent();e.preventDefault();}
  if(e.code==="KeyX"&&!e.repeat){toggleCombat();e.preventDefault();}
- if(e.code==="KeyE"&&!e.repeat&&!game.photoStudio&&vehicleAction(game)){interactVehicle();e.preventDefault();}
 });
 addEventListener("keyup",e=>{if(e.key==="Shift")keys.walk=false;let map={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};if(map[e.key])keys[map[e.key]]=false});
 
@@ -4455,7 +4267,7 @@ function tickFort(g,dt){
  const p=g.player;
  g.fortCooldown=Math.max(0,(g.fortCooldown||0)-dt);
  const gate=g.fortGateState??={near:false,hold:0,delay:0,side:1};
- const near=!g.driving&&FORT.nearGate(p),off=p.y-FORT.G.y,side=Math.sign(off)||gate.side;
+ const near=FORT.nearGate(p),off=p.y-FORT.G.y,side=Math.sign(off)||gate.side;
  const t=g.fortGateSlide||0;
  gate.delay=Math.max(0,gate.delay-dt);
  if(gate.hold>0){
@@ -4477,7 +4289,7 @@ function tickFort(g,dt){
   if(hits(p.x,p.y,p.r,slab))clearGateBody(p,slab,solids(p),gate.side);
  }
  if(goal!==t)g.fortGateSlide=goal?Math.min(1,t+dt*1.55):Math.max(0,t-dt*1.75);
- if(!g.fortVisit&&!g.fortCooldown&&!g.driving&&!g.work&&!g.towerRide&&!p.axeSwing&&FORT.threshold(p)){
+ if(!g.fortVisit&&!g.fortCooldown&&!g.work&&!g.towerRide&&!p.axeSwing&&FORT.threshold(p)){
   g.fortVisit={queue:FORT.pathToCounter(p),time:0};
   p.pendingArrow=null;p.bowPose=null;keys={};resetPad();clearAttack();
  }
@@ -4499,7 +4311,7 @@ function tickFort(g,dt){
 function marketDay(){return save.calendar?.day||1;}
 function marketStock(){
  const base={...save.forage,wood:save.wood,scrap:save.scrap,stone:save.stone,med:save.med,
-  ammo:save.armory.ammo,arrows:save.armory.arrows,bow:save.armory.bow,car:!!save.vehicle?.owned,can:!!save.vehicle?.can};
+  ammo:save.armory.ammo,arrows:save.armory.arrows,bow:save.armory.bow};
  for(const p of FORT.sku)if(p.inventory){
   const stored=p.inventory==="meals"?save.meals:save.farm?.[p.inventory];
   base[p.id]=stored?.[p.key]??(p.inventory==="seeds"?2:0);
@@ -4508,7 +4320,7 @@ function marketStock(){
 }
 function marketAvailability(source){
  return !arenaSave&&!constructionSave&&(!window.LastShelterLegal||window.LastShelterLegal.ready())&&
-  (source==="fort"?game?.fortHidden&&game.paused:source==="camp"&&(!game||game.paused&&game.phase==="day"&&withinCamp(game.player)&&!game.driving));
+  (source==="fort"?game?.fortHidden&&game.paused:source==="camp"&&(!game||game.paused&&game.phase==="day"&&withinCamp(game.player)));
 }
 function openCoinSupplyMarket({back=null,item=null,shelf=null}={}){
  if(!FORT||!COINS||game?.lab||game?.ended||game?.photoStudio||arenaSave||constructionSave)return false;
@@ -4526,7 +4338,7 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
  const picked=selected&&catalog.some(p=>p.id===selected)&&FORT.quote(save.marketStock,marketDay(),source,selected);
  const choice=picked&&FORT.order(save.marketStock,marketDay(),source,selected,wallet(),marketStock());
  const errors={funds:"ما يكفيك رصيد لتلك الصفقة.",stock:"نفد هذا الصنف اليوم. ارجع بعد الفجر.",
-  owned:defenseText("قوس الصيد موجود في حقيبتك بالفعل.","You already own a hunting bow."),vehicle:"أصلح سيارة الاستكشاف أولًا لتتمكّن من حمل الوقود.",carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
+  owned:defenseText("قوس الصيد موجود في حقيبتك بالفعل.","You already own a hunting bow."),carry:"لا توجد سعة كافية لهذا الصنف.",location:"شراء المتجر متاح داخل الملجأ نهارًا."};
  const problem=!marketAvailability(source)?"location":picked?choice?.error:null;
  const pose=news?.pose??(problem?"skeptical":picked?(picked.p.group==="مواد"?"interested":"approving"):"neutral");
  const itemName=p=>p.id==="bow"?defenseText(p.name,"Hunting bow"):p.name;
@@ -4569,8 +4381,7 @@ function showFortMarket(source="fort",selected=null,back=null,news=null,shelf=nu
   const q=FORT.order(save.marketStock,marketDay(),source,selected,wallet(),marketStock());
   if(q.error){redraw(selected,{pose:"skeptical",line:errors[q.error]},"fortSku-"+selected);return;}
   const {id,qty}=q.p;
-  if(id==="fuel")vehicleData().can=true;
-  else if(id==="bow"){
+  if(id==="bow"){
    save.armory.bow=true;
    save.armory.arrows=armoryAmmo(save.armory.arrows+q.p.starterArrows);
   }
@@ -4819,7 +4630,7 @@ function scheduleMedicTreatment(g,actor,clock){
 }
 function treatmentAllowed(g,a,request){
  const p=g.player;
- return !!request&&request.player===p&&!a.away&&!g.driving&&!g.towerRide&&!g.fortHidden&&!g.fortVisit&&!g.work&&
+ return !!request&&request.player===p&&!a.away&&!g.towerRide&&!g.fortHidden&&!g.fortVisit&&!g.work&&
   !p.axeSwing&&!p.bowCharge&&!p.pendingArrow&&!(p.bowPose?.age<.76)&&!keys.attack&&!movementIntent().pace&&
   Math.hypot(p.x-request.px,p.y-request.py)<2&&withinCamp(p);
 }
@@ -5045,7 +4856,7 @@ const countFarmSeconds=ms=>FARM.clock(ms);
 let farmTicker=0;
 function stopFarmTicker(){if(farmTicker){clearInterval(farmTicker);farmTicker=0}}
 function farmNearby(g){
- return g?.phase==="day"&&!g.paused&&!g.ended&&!g.work&&!g.farmGesture&&!g.driving&&!g.lab&&!g.fogRescue&&!g.fogArrival&&!g.defenseBriefing&&!g.photoStudio?.clean&&farmVisible()
+ return g?.phase==="day"&&!g.paused&&!g.ended&&!g.work&&!g.farmGesture&&!g.lab&&!g.fogRescue&&!g.fogArrival&&!g.defenseBriefing&&!g.photoStudio?.clean&&farmVisible()
   ?FARM.quickOffer(farmerData(),g.player,Date.now(),farmLayout()):null;
 }
 function refreshFarmNearby(g,cam,scale){
@@ -5071,7 +4882,7 @@ function useFarmNearby(){
  if(!farmAction(q.plot.id,q.action))resumeGame();
 }
 function openFarm(plot,quick=false){
- if(!farmVisible()||!game||game.ended||game.paused||game.work||game.farmGesture||game.driving)return;
+ if(!farmVisible()||!game||game.ended||game.paused||game.work||game.farmGesture)return;
  if(plot&&!FARM.near(game.player,plot)){toast("اقترب من الحقل أولًا");return}
  if(freezeForPanel()){const b=$("farmNearby");if(b)b.hidden=true;showFarm(plot?.id,0,quick);}
 }
@@ -5092,7 +4903,7 @@ function planFieldTilling(player,plot,obstacles){
  return null;
 }
 function farmAction(id,action,arg,autoWater=action==="plant"){
- if(!farmVisible()||!game?.paused||game.ended||game.work||game.farmGesture||game.driving||game.phase!=="day")return false;
+ if(!farmVisible()||!game?.paused||game.ended||game.work||game.farmGesture||game.phase!=="day")return false;
  const plot=farmPlots().find(p=>p.id===id),p=game.player;
  if(!plot||!FARM.near(p,plot))return false;
  const clip=FIELD_ACTIONS?.clips?.[action];
@@ -5117,7 +4928,7 @@ function farmAction(id,action,arg,autoWater=action==="plant"){
 function tickFarmGesture(g,dt){
  const a=g.farmGesture,p=g.player,clip=FIELD_ACTIONS?.clips[a?.id];
  if(!a||!clip)return;
- if(g.ended||g.phase!=="day"||g.work||g.driving||keys.attack||movementIntent().pace){
+ if(g.ended||g.phase!=="day"||g.work||keys.attack||movementIntent().pace){
   g.farmGesture=null;return;
  }
  if(a.dust)a.dust.age+=dt;
@@ -5323,7 +5134,7 @@ function updateOriginalLoadout(){
 }
 const consoleEscape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\u0022":"&quot;","'":"&#39;"})[c]);
 function nearbyCards(){
- const actions=["nightBtn","worldMissionOffer","rebuildLive","missionInteract","towerAccess","vehicleInteract","fogCampaignOffer","farmNearby"];
+ const actions=["nightBtn","worldMissionOffer","rebuildLive","missionInteract","towerAccess","fogCampaignOffer","farmNearby"];
  const field=$("fieldUpgrade");
  if(field&&!field.hidden)actions.push("fieldButton","repairBtn","rushWork");
  return actions.map(id=>({id,node:$(id)})).filter(x=>x.node&&(!x.node.hidden||x.id==="worldMissionOffer"&&missionOffer(game))&&String(x.node.textContent).trim());
@@ -5390,7 +5201,7 @@ function setupOriginalConsole(){
    btn.onclick=()=>{
     if(!game||game.paused||game.lab||game.ended)return;
     if(coin){openCoinSupplyMarket();return;}
-    if(game.phase!=="day"||!withinCamp(game.player)||game.driving){
+    if(game.phase!=="day"||!withinCamp(game.player)){
      toast(defenseText("التموين متاح داخل الملجأ نهارًا.","Supplies are available inside the shelter by day."));return;
     }
     openCoinSupplyMarket({item:stat==="energy"?null:stat,shelf:stat==="energy"?"طعام":stat==="med"?"رحلات":"مواد"});
@@ -5428,7 +5239,7 @@ const workshopIngredients=r=>Object.entries(r.needs).map(([id,qty])=>id.startsWi
  ?{from:"forage",id:id.slice(7),qty}:{from:r.from,id,qty});
 const workshopStock=from=>from==="forage"?save.forage:from==="produce"?farmerData().produce:save;
 function workshopAvailable(){
- if(!game?.paused||game.ended||game.lab||game.work||game.driving||game.towerRide||!level("bench")||!allowedFacility("bench"))return false;
+ if(!game?.paused||game.ended||game.lab||game.work||game.towerRide||!level("bench")||!allowedFacility("bench"))return false;
  const f=facilities().find(x=>x.id==="bench");
  return !!f&&interactionDistance(f)<=55;
 }
@@ -5639,7 +5450,7 @@ function showBackpack(){
   ...(farmUnlocked()?FARM.crops.filter(c=>farmerData().produce[c.id]>0).map(c=>[FARM.harvestArt(c),c.name,farmerData().produce[c.id],"من حصاد حقول الملجأ"]):[])];
  showModal(`<div class="building-panel facility-sheet backpack-sheet" aria-labelledby="backpackTitle">
   <header class="facility-header"><div><h2 class="facility-title" id="backpackTitle">${glyph("backpack")} حقيبة الناجي</h2><p>الموارد المتاحة في ملجئك الآن. التصنيع من ورشة العمل فقط.</p></div><b class="facility-level">الجرد</b></header>
-  <div class="bag-body">${vehicleEnabled()?vehicleBagCard():""}${archery}${SKILLS&&skillRank("carry")?`<p>جراب الحمل · <bdi>${pouchCount} / ${SKILLS.carryLimit(skillRank("carry"))}</bdi></p>`:""}<ul class="bag-list">${items.map(([ico,label,n,note])=>`<li>${ico.startsWith("assets/farm/")?`<img class="ui-glyph" src="${ico}" alt="" draggable="false">`:glyph(ico)}<div><b>${label}</b><small>${note}</small></div><bdi>${n}</bdi></li>`).join("")}</ul>
+  <div class="bag-body">${archery}${SKILLS&&skillRank("carry")?`<p>جراب الحمل · <bdi>${pouchCount} / ${SKILLS.carryLimit(skillRank("carry"))}</bdi></p>`:""}<ul class="bag-list">${items.map(([ico,label,n,note])=>`<li>${ico.startsWith("assets/farm/")?`<img class="ui-glyph" src="${ico}" alt="" draggable="false">`:glyph(ico)}<div><b>${label}</b><small>${note}</small></div><bdi>${n}</bdi></li>`).join("")}</ul>
    ${cooked.length?`<h3 class="kitchen-bag-title">وجبات مطبوخة</h3><ul class="bag-list kitchen-list">${cooked.map(r=>`<li>${mealPicture(r)}<div><b>${r.name} · ${r===HUNT?.meal?h.stew:mealsData()[r.id]}</b><small>يعيد حتى ${mealEnergy(r)} طاقة</small></div><button type="button" class="secondary" id="eat-${r.id}" ${energy()>=100?"disabled":""}>تناول</button></li>`).join("")}</ul>`:""}
   </div>
   <footer class="facility-footer"><div class="building-actions">
@@ -5649,7 +5460,6 @@ function showBackpack(){
    <button class="primary" id="bagClose">${glyph("play")} متابعة اللعب</button>
   </div></footer>
  </div>`);
- if(vehicleEnabled())$("bagVehicleOpen").onclick=showVehicle;
  for(const r of cooked)$("eat-"+r.id).onclick=()=>eatMeal(r.id);
  if(h&&a.bow){
    if(!h.done)$("huntTrack").onclick=trackBear;
@@ -5682,7 +5492,7 @@ function canStageWallReserve(state){
 function showRebuild(from=""){
  if(!rebuildAllowed()||!game.paused)return;
  const state=REBUILD.read(save.reconstruction),plan=REBUILD.targets(state.round),{task}=plan;
- const atCamp=withinCamp(game.player)&&game.phase==="day"&&!game.work&&!game.driving;
+ const atCamp=withinCamp(game.player)&&game.phase==="day"&&!game.work;
  const labels={wood:"خشب",scrap:"خردة",stone:"حجر"};
  const phase={idle:"مشروع جديد",preparing:REBUILD.ready(state)?"جاهز لليلة الدفاع":"التجهيز",defense:"ليلة الدفاع",reward:"المكافأة جاهزة"}[state.phase];
  const advice=state.phase==="idle"?"ابدأ مشروعًا من الملجأ نهارًا. لا توجد مهلة للتجهيز."
@@ -5717,7 +5527,7 @@ function showRebuild(from=""){
  $("rebuildClose").onclick=resumeGame;
  if($("rebuildBack"))$("rebuildBack").onclick=()=>{if(from==="story")showStory();else if(from==="missions")showMissions();else showPausePanel();};
  const handle=(id,action)=>{const el=$(id);if(el)el.onclick=()=>{
-  if(!rebuildAllowed()||!game.paused||game.phase!=="day"||!withinCamp(game.player)||game.work||game.driving)return;
+  if(!rebuildAllowed()||!game.paused||game.phase!=="day"||!withinCamp(game.player)||game.work)return;
   if(action()){persist();refreshHud();showRebuild(from);}
  };};
  handle("rebuildStart",()=>{const next=REBUILD.start(save.reconstruction);if(!next)return false;save.reconstruction=next;return true;});
@@ -5782,8 +5592,7 @@ function showStoryNote(id){
  const note=STORY.notes[id],known=STORY.readNotes(save.storyNotes);
  if(!note)return;
  if(!known.includes(id)){
-  if(game.driving)return;
-  const next=STORY.collectNote(known,id,game.player);
+   const next=STORY.collectNote(known,id,game.player);
   if(!next.includes(id))return;
   save.storyNotes=next;persist();
  }
@@ -5824,7 +5633,7 @@ function showStory(){
  ).join("")+'</ol>';
  const costs=step.cost?'<div class="building-cost">'+costBadge("wood",step.cost.wood,"خشب")+costBadge("scrap",step.cost.scrap,"خردة")+'</div>':"";
  const notes=STORY.readNotes(save.storyNotes);
- const nearbyNote=!game.driving?STORY.nearNote(game.player):null;
+ const nearbyNote=STORY.nearNote(game.player);
  const unfiled=nearbyNote&&!notes.includes(nearbyNote.id)?nearbyNote:null;
  const noteButton=(unfiled?button("storyFindNote",unfiled.audio?"افحص التسجيل القريب":"اقرأ الورقة القريبة"):"")
   +(notes.length?button("storyReadNote",notes.some(id=>STORY.notes[id].audio)?"أرشيف الناجين":"مذكّرات الناجين"):"");
@@ -5874,7 +5683,7 @@ function drawStoryRoute(cam,vw,vh){
    ctx.fillStyle="#857253";for(const j of [-4,0,3])ctx.fillRect(-9,j,14-(j&3),1);
   }
   ctx.restore();
-  if(!game.driving&&STORY.nearNote(game.player)?.id===n.id){
+  if(STORY.nearNote(game.player)?.id===n.id){
    ctx.save();ctx.font="bold 13px sans-serif";ctx.textAlign="center";
    ctx.lineWidth=3;ctx.strokeStyle="#322719";ctx.fillStyle="#ffe2a0";
    const label=worldText(n.audio?"تسجيل":"مذكّرة");ctx.strokeText(label,n.x,n.y+21);ctx.fillText(label,n.x,n.y+21);ctx.restore();
@@ -5966,7 +5775,6 @@ $("missionInteract").onclick=()=>{
  if(m.status==="ready"||m.step?.speaker){if(m.step?.speaker)game.missionTab="original";openMissions();}
  else if(m.step?.type==="search")missionResult(MISSIONS.advance(save.missions,{type:"search"},missionCtx()),{explain:true});
 };
-if($("vehicleInteract"))$("vehicleInteract").onclick=interactVehicle;
 $("worldClock").onclick=cycleHelp;
 $("sideMap").hidden=!WORLD;
 $("sideMap").onclick=()=>{if(!game?.lab&&WORLD&&freezeForPanel())showExpedition()};
@@ -6046,7 +5854,6 @@ function photoProfile(){
   record.farm=FARM.read({beds,seeds:Object.fromEntries(FARM.crops.map(c=>[c.id,18])),produce:Object.fromEntries(FARM.crops.map(c=>[c.id,24]))});
  }
  if(KITCHEN)record.meals=KITCHEN.read(Object.fromEntries(KITCHEN.recipes.map(r=>[r.id,4])));
- if(CAR)record.vehicle=CAR.read({owned:true,x:1035,y:891,fuel:100,can:true},WW,HH);
  if(HUNT)record.hunt=HUNT.read({done:true,meat:8,stew:4});
  return record;
 }

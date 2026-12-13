@@ -37,7 +37,7 @@ test("tap either cuttable type, ignore stumps and far targets, and respect energ
 test("the main HUD and modal-launch control groups still have distinct IDs and bindings",()=>{
  const html=read("index.html"),all=Array.from(html.matchAll(/<button[^<>]*\sid="([^"]+)"/g),m=>m[1]);
  assert.equal(all.length,new Set(all).size);
- for(const id of ["continueBtn","homeShop","sideBag","sideMap","sideCrew","sideShop","sideWall","sideMissions","sideStory","sideSound","sideCards","pauseBtn","zoomIn","zoomOut","zoomReset","fullscreenBtn","attackBtn","buildBtn","healBtn","farmNearby","repairBtn","fieldButton","nightBtn","vehicleInteract","towerAccess"]){
+ for(const id of ["continueBtn","homeShop","sideBag","sideMap","sideCrew","sideShop","sideWall","sideMissions","sideStory","sideSound","sideCards","pauseBtn","zoomIn","zoomOut","zoomReset","fullscreenBtn","attackBtn","buildBtn","healBtn","farmNearby","repairBtn","fieldButton","nightBtn","towerAccess"]){
   assert(all.includes(id),id+" absent");
   assert.match(game,new RegExp('\\$\\("'+id+'"\\)'),id+" not wired");
  }
