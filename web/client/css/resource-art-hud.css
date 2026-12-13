@@ -1,16 +1,8 @@
 /* Resource artwork uses the supplied sprites, never the printed sample values. */
-body.game-active #gameScreen.original-edge-layout #topSupplyDock{width:min(calc(100% - var(--edge-left) - var(--edge-right)),508px)}
-body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{
- grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.15vw,12px);
-}
 #gameScreen.original-edge-layout .supply-painted-icon{display:none}
 body.game-active #gameScreen.original-edge-layout.supply-art-ready .supply-painted-icon{
  display:block;background:url("../assets/ui/painted-hud/supplies-atlas.webp") var(--sprite-pos)/var(--sprite-size) no-repeat;
  clip-path:polygon(var(--sprite-outline));pointer-events:none;
-}
-body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>.supply-painted-icon{
- position:absolute;z-index:1;left:-2px;top:50%;transform:translateY(-50%);
- width:clamp(22px,6.5vmin,30px);height:clamp(22px,6.5vmin,30px);
 }
 body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>img{
  visibility:hidden;
@@ -31,12 +23,70 @@ body.game-active #gameScreen.original-edge-layout #survivorDock #healBtn.quick-h
  position:absolute;right:1px;bottom:1px;z-index:2;border-radius:5px;padding:1px 3px;
  background:#18100f;border:1px solid #bd9269;font-size:11px;line-height:1.05;font-variant-numeric:tabular-nums;
 }
-@media (orientation:landscape) and (max-width:530px),(orientation:portrait) and (max-height:530px){
- body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>.supply-painted-icon{width:22px;height:22px}
-}
 [data-supply-art="energy"]{--sprite-size:1638.40000% 406.54762%;--sprite-pos:3.27613% 0.97087%;--sprite-outline:49% 4%,95% 4%,99% 10%,75% 37%,96% 37%,98% 48%,18% 96%,10% 96%,13% 86%,26% 56%,2% 56%,1% 49%,36% 10%;}
 [data-supply-art="wood"]{--sprite-size:1083.59788% 446.40523%;--sprite-pos:28.77891% 0.94340%;--sprite-outline:0% 64%,7% 48%,20% 39%,24% 29%,43% 15%,67% 4%,77% 4%,88% 9%,93% 20%,92% 35%,98% 50%,94% 66%,84% 76%,61% 91%,46% 96%,22% 94%,10% 87%;}
 [data-supply-art="stone"]{--sprite-size:1066.66667% 467.80822%;--sprite-pos:56.19612% 1.30354%;--sprite-outline:0% 54%,12% 35%,18% 26%,32% 20%,40% 7%,61% 1%,74% 8%,82% 31%,90% 35%,98% 51%,98% 72%,92% 85%,70% 94%,40% 95%,14% 88%,3% 76%;}
 [data-supply-art="scrap"]{--sprite-size:1039.59391% 449.34211%;--sprite-pos:83.57645% 1.69492%;--sprite-outline:1% 54%,13% 45%,20% 22%,48% 1%,64% 4%,80% 10%,83% 23%,90% 32%,97% 52%,98% 64%,87% 78%,57% 93%,44% 99%,19% 91%,2% 80%;}
 [data-supply-art="coin"]{--sprite-size:1013.86139% 408.98204%;--sprite-pos:0.65005% 96.70543%;--sprite-outline:1% 49%,10% 31%,27% 23%,33% 12%,45% 4%,63% 1%,80% 4%,89% 12%,92% 24%,92% 62%,96% 79%,87% 89%,65% 93%,31% 99%,14% 92%,4% 77%;}
 [data-supply-art="aid"]{--sprite-size:1044.89796% 408.98204%;--sprite-pos:56.37149% 63.17829%;--sprite-outline:0% 61%,10% 39%,39% 19%,57% 6%,68% 3%,82% 7%,92% 16%,97% 31%,96% 47%,83% 59%,55% 80%,28% 94%,15% 92%,4% 81%;}
+
+/* Reference HUD: five independent slim plates, protruding artwork, one + at the far edge. */
+body.game-active #gameScreen.original-edge-layout #topSupplyDock{
+ --supply-clear:clamp(10px,2vw,28px);
+ --supply-icon:clamp(16px,4.85vmin,27px);
+ --supply-height:clamp(20px,5.7vmin,32px);
+ --supply-plus:clamp(15px,4.15vmin,23px);
+ top:max(6px,var(--edge-top));width:min(55.5%,760px);
+ max-width:calc(100% - var(--edge-left) - var(--edge-right));
+ min-height:var(--supply-height);
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{
+ grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--supply-clear);
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{
+ box-sizing:border-box;
+ height:var(--supply-height);
+ padding:1px 2px 1px calc(var(--supply-icon) - 1px);
+ border:1px solid #c7af86;
+ background:linear-gradient(#25201a 8%,#16130f 54%,#1c1814);
+ box-shadow:0 0 0 1px #1a140e,inset 0 1px #f6ddb17a,inset 0 -1px #735a3e95,0 2px 2px #0007;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph>img,
+body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>.supply-painted-icon{
+ position:absolute;z-index:1;left:-4px;top:50%;transform:translateY(-50%);
+ width:var(--supply-icon);height:var(--supply-icon);
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph b{
+ grid-column:1;grid-row:1;
+ color:#fff3d5;font-size:clamp(9px,2.65vmin,13px);
+ text-shadow:0 1px 1px #000;letter-spacing:-.15px;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{
+ box-sizing:border-box;
+ grid-column:2;grid-row:1;justify-self:end;
+ width:var(--supply-plus);min-width:var(--supply-plus);height:var(--supply-plus);
+ border:1px solid #aaca76;background:radial-gradient(circle at 32% 20%,#88b752,#4b8030 65%,#2c5420);
+ box-shadow:inset 0 1px 1px #eefbb58c,0 0 0 1px #242619;
+ color:#fff9dc;font-size:clamp(13px,3.5vmin,19px);font-weight:800;
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock :is([data-resource="wood"],[data-resource="coin"]) .resource-plus{
+ border-color:#edcc85;background:radial-gradient(circle at 32% 20%,#ddaf58,#a16c2c 65%,#6a471d);
+}
+body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus:focus-visible{
+ outline:2px solid #fff2bc;outline-offset:2px;
+}
+@media (pointer:coarse){
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus::after{
+  content:"";position:absolute;inset:-9px -5px;pointer-events:auto;
+ }
+}
+/* A compact phone keeps all five live counts on one row, inside display cutouts. */
+@media (max-width:660px){
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock{
+  width:min(84%,408px);
+  --supply-clear:clamp(8px,2.3vw,14px);
+ }
+}
+@media (max-width:370px){
+ body.game-active #gameScreen.original-edge-layout #topSupplyDock{width:calc(100% - 28px)}
+}
