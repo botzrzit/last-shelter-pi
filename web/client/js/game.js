@@ -37,7 +37,7 @@ const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
 const CAR=window.LastShelterVehicle;
-const BUILD_REV="165", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="166", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
 $("gameScreen")?.classList?.add("original-edge-layout");
@@ -2548,7 +2548,7 @@ function drawWalkFrame(p,art,fi,row){
  ctx.drawImage(art.img,fi*art.fw,(row===3?0:row)*art.fh,art.fw,art.fh,p.x-dw/2,p.y-dh*.46,dw,dh);
 }
 const SURVIVOR_SCALE=.54, SURVIVOR_CELL_W=96, SURVIVOR_CELL_H=112, MINE_SWING_PERIOD=.78,MINE_HIT=.55;
-const WALK_GAIT_THRESHOLD=.74, WALK_STRIDE=94, RUN_STRIDE=96;
+const WALK_GAIT_THRESHOLD=.74, WALK_STRIDE=94, RUN_STRIDE=65;
 function drawSurvivorPose(p,row,frame=0,gait="idle"){
  if(window.LastShelterClassicFrames?.draw(ctx,p,{row,gait,phase:(frame+.1)/8}))return true;
  if(typeof window!=="undefined"&&window.LastShelterSurvivorTeamArt?.draw(ctx,p,{row,gait,frameIndex:frame}))return true;
@@ -2660,7 +2660,9 @@ function drawPlayer(p){
  drawWalkFrame(p,S,fi,3);
 }
 // Preserve the input gait threshold and apply the reduction only to manual on-foot distance.
-function controlledFootStep(p,pace,dt,boost=1){return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1.25);}
+function controlledFootStep(p,pace,dt,boost=1){return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1);}
+// Shorter visual running strides never multiply movement, stamina, or audible/noise travel.
+function playerStrideLength(gait){return gait==="run"?RUN_STRIDE:WALK_STRIDE;}
 function movementIntent(){
  const kx=(keys.right?1:0)-(keys.left?1:0),ky=(keys.down?1:0)-(keys.up?1:0);
  const keyboard=kx!==0||ky!==0;
@@ -2968,6 +2970,11 @@ function packShelteredByGate(g,z,p){
  if(!ENCOUNTERS?.isProtected(p,camp)||ENCOUNTERS.isProtected(z,camp))return false;
  return g.barricades.some(b=>b.gate&&b.ring===ring&&b.hp>0&&!b.open);
 }
+function zombieTravelPace(g,z,d,base,chasing){
+ const pace=z.pack&&chasing&&ENCOUNTERS?ENCOUNTERS.packPace(z,d,base):base;
+ // Scale travel only: retain relative archetype speeds, chase behavior and attack cadence.
+ return pace*.88;
+}
 function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
  if(z.dead)return;
  const p=g.player,ox=z.x,oy=z.y,d=Math.hypot(p.x-z.x,p.y-z.y);
@@ -2990,7 +2997,7 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
  const slowed=z.towerSlowUntil>g.elapsed?(z.towerSlowPercent||0)/100:0;
  const t=(z.day?g.dayElapsed:g.elapsed)||0;
  const q=LEADERS?.get(z.type),baseSpeed=(q?LEADERS.movement(q,z,d,t):(ROSTER?.speed(z,d,t)??z.speed))*(intent?.speedScale??1);
- const speed=(z.pack&&chasing&&ENCOUNTERS?ENCOUNTERS.packPace(z,d,baseSpeed):baseSpeed)*(1-slowed);
+ const speed=zombieTravelPace(g,z,d,baseSpeed,chasing)*(1-slowed);
  const margin=ZOMBIE_LOOKAHEAD+96;
  const obs=solids(z).filter(b=>(!b.wall||b.wall.hp>0)&&Math.abs(z.x-b.x)<=margin+b.hw&&Math.abs(z.y-b.y)<=margin+b.hh);
  if(z.day&&!z.pack&&dayCamp)obs.push(dayCamp);
@@ -3294,7 +3301,7 @@ function update(dt){
  p.visualGait=gait;
  updatePlayerFootfall(g,pacedTravel,pace);
  // Advance by actual travel, not elapsed render time, so wall contact never walks in place.
- p.visualStride=gait==="idle"?0:((p.visualStride||0)+traversed/(gait==="run"?RUN_STRIDE:WALK_STRIDE))%1;
+ p.visualStride=gait==="idle"?0:((p.visualStride||0)+traversed/playerStrideLength(gait))%1;
  if(!g.lab&&!climbing){if(!g.driving)collectSupplies(dt);if(traversed>.04){if(!g.driving)collectForage();tickDiscovery(g);}}
  if(!g.lab&&!g.buildTrial&&SKILLS&&save.fieldPouch&&withinCamp(p)){
   const cargo=save.fieldPouch;
@@ -6160,7 +6167,7 @@ function updatePhotoStudio(g,dt){
   p.dirX=dx;p.dirY=dy;g.photoStudio.focus=null;
  }
  const travel=Math.hypot(p.x-x,p.y-y),gait=travel>.04?(pace>=WALK_GAIT_THRESHOLD?"run":"walk"):"idle";
- p.visualGait=gait;p.visualStride=gait==="idle"?0:((p.visualStride||0)+travel/(gait==="run"?RUN_STRIDE:WALK_STRIDE))%1;
+ p.visualGait=gait;p.visualStride=gait==="idle"?0:((p.visualStride||0)+travel/playerStrideLength(gait))%1;
  // Keep the working poses available for the entire session, with real task progress but no downtime.
  if(CREW)for(const m of Object.values(crewState().members))if(m.assigned)m.rest=0;
  tickCrew(g,dt);

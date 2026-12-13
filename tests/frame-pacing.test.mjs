@@ -4,14 +4,19 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 const js=new URL("../web/client/js/",import.meta.url);
 const read=f=>readFileSync(new URL(f,js),"utf8");
-const source=read("game.js"),body=source.slice(source.indexOf("function advanceActiveFrame"),source.indexOf("function collectSupplies"));
+const source=read("game.js");
+const slice=(first,last)=>source.slice(source.indexOf(first),source.indexOf(last,source.indexOf(first)+first.length));
+const body=slice("const WALK_GAIT_THRESHOLD","\n")+"\n"+
+ slice("function controlledFootStep","function movementIntent")+
+ slice("function zombieTravelPace","function tickZombie")+
+ slice("function advanceActiveFrame","function collectSupplies");
 function fixture(){
  const updates=[],audio=[];
  let hud=0,render=0,schedule=0;
  const document={hidden:false},g={player:0,zombie:0};
- const c={game:g,PI_MODE:false,window:{},document,last:0,raf:0,
+ const c={game:g,PI_MODE:false,window:{},document,last:0,raf:0,ENCOUNTERS:{packPace:(_z,_dist,base)=>base*1.22},
   refreshHud(){if(g.batchingHud){g.batchingHud.pending=true;return;}hud++;},
-  update(dt){updates.push(dt);g.player+=190*1.25*dt;g.zombie+=46*dt;c.refreshHud();},
+  update(dt){updates.push(dt);g.player+=c.controlledFootStep({speed:190},1,dt);g.zombie+=c.zombieTravelPace(g,{},100,46,true)*dt;c.refreshHud();},
   updateSoundscape(g,dt){audio.push(dt);},render(){render++;},requestAnimationFrame(){return ++schedule;}
  };
  vm.runInNewContext(body,c);
@@ -21,8 +26,8 @@ test("survivor and zombie movement advance the same distance at 15, 20, 30 and 6
  for(const fps of [15,20,30,60]){
   const {g,c,updates,audio,counts}=fixture();
   for(let i=1;i<=fps;i++)c.loop(1000*i/fps);
-  assert(Math.abs(g.player-237.5)<1e-6,fps+" fps survivor");
-  assert(Math.abs(g.zombie-46)<1e-6,fps+" fps zombie");
+  assert(Math.abs(g.player-190)<1e-6,fps+" fps survivor");
+  assert(Math.abs(g.zombie-46*.88)<1e-6,fps+" fps zombie");
   assert(Math.abs(audio.reduce((a,b)=>a+b,0)-1)<1e-8);
   assert(updates.every(x=>x>.007&&x<=.035)); // no tiny tail that selects an idle pose
   assert.deepEqual(counts(),[fps,fps,fps]);
@@ -60,4 +65,22 @@ test("four run views have the same fixed size, two matching passing-foot beats, 
   assert.equal(matrices[1][5],-2.15);assert.equal(matrices[4][5],-2.15);
   for(const i of [0,2,3,5])assert(matrices[i][5]===0);
  }
+});
+
+
+test("run rate and visual stride are decoupled; walking and skill boosts keep their existing behavior",()=>{
+ const {c}=fixture(),p={speed:190};
+ assert(Math.abs(c.controlledFootStep(p,1,1)-190)<1e-8);
+ assert(Math.abs(c.controlledFootStep(p,.59,1)-190*.59*.8)<1e-8);
+ assert(Math.abs(c.controlledFootStep(p,1,1,1.10)-209)<1e-8);
+ assert.equal(c.playerStrideLength("walk"),94);
+ assert.equal(c.playerStrideLength("run"),65);
+ assert(190/c.playerStrideLength("run")>237.5/96*1.17,"faster visual feet despite slower ground travel");
+});
+
+test("zombie travel is reduced without collapsing archetype or active-pack speed differences",()=>{
+ const {g,c}=fixture(),walk=c.zombieTravelPace(g,{},100,46,true),run=c.zombieTravelPace(g,{},100,88,true);
+ assert.equal(walk,46*.88);assert.equal(run,88*.88);assert(run>walk);
+ assert.equal(c.zombieTravelPace(g,{pack:true},100,88,true),88*1.22*.88);
+
 });
