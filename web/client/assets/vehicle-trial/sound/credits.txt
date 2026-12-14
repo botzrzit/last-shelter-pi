@@ -1,0 +1,8 @@
+Trial vehicle recordings (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/)
+Engine: Alex Fitzwater / needle media (Alex_hears_things), “4WD Engine & Rev.wav”
+https://freesound.org/people/Alex_hears_things/sounds/379914/
+Real Toyota Hilux diesel field recording, public high-quality preview. Idle 29.76–31.44s and throttle 48.02–50.88s, mono, EQ, matched level and loop joins.
+Door: Alex Fitzwater / needle media (Alex_hears_things), “Open & Close Car Door in Large Shed.wav”
+https://freesound.org/people/Alex_hears_things/sounds/379916/
+Real pickup door, public high-quality preview. Isolated closing at 3.906–4.478s, low-mid EQ and tapered tail.
+Startup: derived from the CC0 idle excerpt above, with an original synthesized starter and a rising speed envelope. No separate source recording.

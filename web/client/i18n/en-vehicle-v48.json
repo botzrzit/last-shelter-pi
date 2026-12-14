@@ -107,5 +107,10 @@
   "أصلح السيارة · 12 خردة": "Repair the pickup · 12 scrap",
   "خذ علبة وقود من الملجأ بعد الفجر. تُستهلك عندما تتحرك السيارة فقط.": "Pick up a fuel can at the shelter after dawn. The pickup uses fuel only while moving.",
   "علبة الوقود في حقيبتك": "Fuel can added to your backpack",
-  "تم تزويد السيارة بالوقود": "Pickup refueled"
+  "تم تزويد السيارة بالوقود": "Pickup refueled",
+  "اختبار قيادة السيارة": "Vehicle driving test",
+  "تُفتح مهمة إصلاح السيارة عند بلوغ مستوى الحساب ٥.": "The pickup repair mission unlocks at account level 5.",
+  "أصلحت السيارة · الوقود ٦٥٪": "Pickup repaired · 65% fuel",
+  "الإصلاح يحتاج القطع الثلاث و8 خردة، قرب السيارة وفي النهار.": "Repair requires all three parts and 8 scrap. Return to the pickup during daylight.",
+  "أصلح السيارة · 8 خردة": "Repair the pickup · 8 scrap"
 }

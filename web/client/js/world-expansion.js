@@ -212,13 +212,14 @@ function mapView(player,seen,marker){
  const circle=(x,y,r,cls)=>`<circle cx="${(x*scale).toFixed(1)}" cy="${(y*scale).toFixed(1)}" r="${r}" class="${cls}"/>`;
  return `<svg class="expedition-map" viewBox="0 0 ${mapW} 250" role="img" aria-label="خريطة العالم وموقع اللاعب">
  <rect width="${mapW}" height="250" rx="6" class="map-field"/><rect width="90" height="100" class="map-core"/>
+ <defs><pattern id="atlas-paper" width="9" height="7" patternUnits="userSpaceOnUse"><path d="M1 2h1m3 3h2M7 1h.7" fill="none" stroke="#fee5b2" stroke-opacity=".12" stroke-width=".6"/><path d="M1 5h1m3-4h.7" fill="none" stroke="#182b23" stroke-opacity=".22" stroke-width=".7"/></pattern></defs><rect x="1" y="1" width="${mapW-2}" height="${250-2}" rx="5" class="atlas-paper"/>
  ${ponds.map(p=>`<polygon points="${pts(p)}" class="map-water"/>`).join("")}
  ${window.LastShelterLandmarks?.lakeOnMap?.(scale,seen)??""}
  ${paths.map(p=>`<polyline points="${pts(p)}" class="map-path"/>`).join("")}
  <rect x="34" y="20" width="22" height="20" rx="2" class="map-home"/>
  ${zones.map(z=>circle(z.x,z.y,seen.includes(z.id)?3:2,seen.includes(z.id)?"map-seen":"map-hidden")).join("")}
  ${marker?circle(marker.x,marker.y,6,"map-target"):""}
- ${circle(chip(player.x,0,width),chip(player.y,0,height),3,"map-player")}</svg>`;
+ ${circle(chip(player.x,0,width),chip(player.y,0,height),3,"map-player")}<g transform="translate(${mapW-15} 17)" aria-hidden="true"><text y="-3" class="atlas-north">N</text><path d="M0 12V1l-3 5M0 1l3 5" class="atlas-scale"/></g></svg>`;
 }
 window.LastShelterWorld=Object.freeze({width,height,oldWidth,oldHeight,zones,paths:Object.freeze(paths),structures,solids,props,decor,deerSpawns,caches,drawGround,drawStructure,mapView});
 })();

@@ -43,6 +43,7 @@ const baseSku=[
  ["brick","طوب",12,14,20,3,"مواد","mason.svg","يُكسّر في الورشة لإنتاج الحجر."],
  ["med","حقائب إسعاف",3,18,26,4,"رحلات","med.webp","للعودة من رحلة صعبة."],
  ["ammo","ذخيرة",35,28,39,4,"رحلات","ammo.svg","تضاف إلى ذخيرة العتاد داخل اللعبة."],
+ ["fuel","علبة وقود",1,20,29,4,"رحلات","vehicle.svg","تضيف حتى 55٪ إلى خزان السيارة عند استعمالها."],
  ["bow","قوس الصيد",1,20,28,1,"رحلات","bow.svg","قوس صيد مع ٨ سهام بداية."],
  ["arrows","سهام",16,16,23,4,"رحلات","arrow.svg","تضاف إلى حقيبة القوس."],
  ["herb","أعشاب",10,11,16,4,"رحلات","forage-herb.svg","خامات لصناعة الإسعاف."]
@@ -80,6 +81,7 @@ function quote(raw,day,source,id){
 function order(raw,day,source,id,coins,inventory={}){
  const q=quote(raw,day,source,id);
  if(!q)return {error:"unknown"};
+ if(id==="fuel"&&(!inventory.car||inventory.can))return {error:inventory.car?"carry":"vehicle"};
  if(id==="bow"&&inventory.bow===true)return {error:"owned"};
  if(id==="bow"&&Number(inventory.arrows||0)+BOW_STARTER_ARROWS>99999)return {error:"carry"};
  if(q.left<=0)return {error:"stock"};

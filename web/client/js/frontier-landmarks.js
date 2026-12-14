@@ -1082,7 +1082,7 @@ function drawIndustryDrains(ctx,c,w,h){
  }
  ctx.restore();
 }
-function drawIndustryGround(ctx,c,w,h){
+function drawIndustryGround(ctx,c,w,h,extraArt=false){
  if(!frameNear(c,w,h,industrialBounds,60))return;
  ctx.save();
  const stain=ctx.createRadialGradient(31480,12505,490,31480,12505,1300);
@@ -1094,6 +1094,11 @@ function drawIndustryGround(ctx,c,w,h){
   const concrete=ctx.createLinearGradient(x,y,x+W*.72,y+H);
   concrete.addColorStop(0,"#848378");concrete.addColorStop(.48,"#73746a");concrete.addColorStop(1,"#686b60");
   ctx.fillStyle=concrete;ctx.fillRect(x,y,W,H);
+  if(extraArt){
+   ctx.save();ctx.globalAlpha*=.26;
+   window.LastShelterWorldArt?.tile?.(ctx,"surface-pavement",Math.max(x,c.x),Math.max(y,c.y),Math.min(x+W,c.x+w),Math.min(y+H,c.y+h),174);
+   ctx.restore();
+  }
   // The apron is laid in heavy concrete slabs. Only visual wear: collision and
   // access routes are still defined by the unchanged frontage / road data.
   for(let col=0;col<W;col+=77)for(let row=0;row<H;row+=63){
@@ -1630,7 +1635,7 @@ function drawLeafLitter(ctx,cam,w,h){
   ctx.restore();
  }
 }
-function drawGround(ctx,cam,w,h){
+function drawGround(ctx,cam,w,h,extraArt=false){
  drawWildflowers(ctx,cam,w,h);
  drawLeafLitter(ctx,cam,w,h);
  drawCaveApproaches(ctx,cam,w,h);
@@ -1645,7 +1650,7 @@ function drawGround(ctx,cam,w,h){
  const nearAsh=cam.x+w>=3910&&cam.x<=5040&&cam.y+h>=4980&&cam.y<=6290;
  const nearFarmstead=cam.x+w>=2790&&cam.x<=4200&&cam.y+h>=4510&&cam.y<=5280;
  if(!nearCamp&&!nearPass&&!nearFishing&&!nearFarmstead&&!nearAsh&&!keep&&!town&&!city&&!industry){drawIronRail(ctx,cam,w,h);drawUtilityLine(ctx,cam,w,h);return;}
- if(industry)drawIndustryGround(ctx,cam,w,h);
+ if(industry)drawIndustryGround(ctx,cam,w,h,extraArt);
  if(city)drawCityGround(ctx,cam,w,h);
  if(town)drawTownGround(ctx,cam,w,h);
  if(keep)drawKeepFoundation(ctx,cam,w,h);
@@ -1702,6 +1707,9 @@ function lakeOnMap(scale,seen){
   +'<polygon points="'+poly+'" class="map-water"/>'
   +'<ellipse cx="'+x*scale+'" cy="'+y*scale+'" rx="'+rx*scale+'" ry="'+ry*scale+'" fill="url(#reed-lake-fog)"/>';
 }
+// First pass at Ironworks art: retain the exact sprite canvas, ground anchor,
+ // access routes, building IDs and collision boxes when swapping the raster artwork.
+const paintedIronworks=new Set(["steel","assembly","loading","dispatch","workshop","box-blue","box-rust","box-sand","box-olive","freight","forklift"].map(k=>"ironworks-"+k));
 const renderImages=new Map();
 function visible(cam,w,h,pad=0){
  return items.filter(s=>
@@ -1710,10 +1718,20 @@ function visible(cam,w,h,pad=0){
 }
 function getImage(file){
  if(!renderImages.has(file)){
-  const img=new Image();img.decoding="async";img.src="assets/frontier/"+file+".webp";
+  const img=new Image();img.decoding="async";
+  const variant=paintedIronworks.has(file);
+  if(variant)img.onerror=()=>{img.onerror=null;img.src="assets/frontier/"+file+".webp";};
+  img.src="assets/frontier/"+file+(variant?"-painted":"")+".webp";
   renderImages.set(file,img);
  }
  return renderImages.get(file);
+}
+function landmarkAssets(files,retry=false){
+ return files.map(file=>{
+  const old=renderImages.get(file);
+  if(retry&&old?.complete&&!old.naturalWidth)renderImages.delete(file);
+  return getImage(file);
+ });
 }
 // Only the painted crown changes. Stable coordinates, sort anchors and collisions still use the original rows.
 const willowRoots=Object.freeze({"7309,5411":"willow-weeping","8175,5802":"willow-leaning","8283,5937":"willow-weeping","7441,6473":"willow-leaning"});
@@ -1782,7 +1800,7 @@ function roofClip(s,p){
  const h=rect(s,renderImages.get(s.file)).h;
  return p.y>=s.y-h*.84&&p.y<=s.y-7?{x:s.x-s.w*.35,y:s.y-h*.84,w:s.w*.7,h:h*.84-7}:null;
 }
-function draw(ctx,s,p){
+function draw(ctx,s,p,living=null,place=null){
  if(s.file==="school-iron-rail")return drawIronSchoolRail(ctx,s);
  const img=getImage(s.file);
  if(!img.complete||!img.naturalWidth)return false;
@@ -1804,12 +1822,21 @@ function draw(ctx,s,p){
   ctx.translate(s.x,s.y);ctx.rotate(s.angle);
   if(!s.id.startsWith("market-town-static-car")&&Number(s.id.split("-").at(-1))%5>=3)ctx.scale(-1,1);
   ctx.drawImage(img,-s.w/2,-a.h,s.w,a.h);
- }else ctx.drawImage(window.LastShelterLivingWorld?.facade(img,s)??img,a.l,a.t,s.w,a.h);
+ }else{
+  const fresh=paintedIronworks.has(s.file);
+  const original=fresh?img:(living?.facade(img,s)??img);
+  ctx.drawImage((fresh?null:place?.landmark(s,original))??original,a.l,a.t,s.w,a.h);
+ }
  ctx.restore();return true;
 }
 function solids(p,r=170){
  if(!p)return [];
  return [...items.flatMap(s=>s.bounds.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r)),...lakeObstacles(p,r),...(within(p.x,p.y,industrialBounds,r+30)?industrialPlantSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(within(p.x,p.y,cityBounds,r+30)?cityPlantSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(within(p.x,p.y,townBounds,r)?townTreeSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(nearKeep(p.x,p.y,r+20)?keepWalls.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[])];
 }
-window.LastShelterLandmarks=Object.freeze({audioZones:Object.freeze({industry:industrialBounds,town:townBounds,city:cityBounds,pine:pineBounds,water:lakeBounds,farm:Object.freeze({left:3240,right:6180,top:4450,bottom:5320})}),items:Object.freeze(items),destinations,flowerPatches,leafLitter,grassBanks,fungiPatches,pineSet,pineObstacles,deadwoodObstacles,caves,caveObstacles,ironPoles,powerObstacles,ruinedSignals,streetLamps,streetFurnitureObstacles,drawLampPools,schoolIronRails,willowBusShelter,schoolFurnitureObstacles,yardBarriers,yardBarrierObstacles,emergencyWing,emergencyObstacles,passengerStation,stationObstacles,forestCamp,campObstacles,ruralScenery,roads,eastRoads,stoneEntries,fishingRoads,farmsteadRoads,ashRoads,keepRoads,townRoads,townPlants,townTreeSolids,townFrontages,cityRoads,cityPlants,cityPlantSolids,industrialRoads,ironRail,railDistance,railSceneryClear,railOnMap,industrialPlants,industrialPlantSolids,industrialFrontages,industrialParking,ironDrains,drawIndustryDrains,keepWalls,keepGuards,keepWallSprites,drawKeepWall,nearKeep,wheatFields,fieldMargin,propMargin,ashDecor,deck,lake:waterOutline,lakeFog,lakeInside,beachAt,sandy,lakeObstacles,lakeDetour,lakeSceneryClear,drawLakeFog,lakeOnMap,visible,prefetch,broadleafFile,drawBroadleaf,berryFile,drawBerry,mossFile,drawMossRock,draw,roofClip,drawGround,solids});
+function onIndustrialPaving(x,y,pad=10){
+ if(!within(x,y,industrialBounds,45))return false;
+ return industrialLots.some(([l,t,w,h])=>x>l+pad&&x<l+w-pad&&y>t+pad&&y<t+h-pad)||
+  industrialFrontages.some(([,cx,t,end,width])=>Math.abs(x-cx)<width*.5-pad&&y>t&&y<end-27);
+}
+window.LastShelterLandmarks=Object.freeze({audioZones:Object.freeze({industry:industrialBounds,town:townBounds,city:cityBounds,pine:pineBounds,water:lakeBounds,farm:Object.freeze({left:3240,right:6180,top:4450,bottom:5320})}),items:Object.freeze(items),destinations,flowerPatches,leafLitter,grassBanks,fungiPatches,pineSet,pineObstacles,deadwoodObstacles,caves,caveObstacles,ironPoles,powerObstacles,ruinedSignals,streetLamps,streetFurnitureObstacles,drawLampPools,schoolIronRails,willowBusShelter,schoolFurnitureObstacles,yardBarriers,yardBarrierObstacles,emergencyWing,emergencyObstacles,passengerStation,stationObstacles,forestCamp,campObstacles,ruralScenery,roads,eastRoads,stoneEntries,fishingRoads,farmsteadRoads,ashRoads,keepRoads,townRoads,townPlants,townTreeSolids,townFrontages,cityRoads,cityPlants,cityPlantSolids,industrialRoads,ironRail,railDistance,railSceneryClear,railOnMap,industrialPlants,industrialPlantSolids,industrialFrontages,industrialParking,onIndustrialPaving,ironDrains,drawIndustryDrains,keepWalls,keepGuards,keepWallSprites,drawKeepWall,nearKeep,wheatFields,fieldMargin,propMargin,ashDecor,deck,lake:waterOutline,lakeFog,lakeInside,beachAt,sandy,lakeObstacles,lakeDetour,lakeSceneryClear,drawLakeFog,lakeOnMap,visible,prefetch,landmarkAssets,broadleafFile,drawBroadleaf,berryFile,drawBerry,mossFile,drawMossRock,draw,roofClip,drawGround,solids});
 })();

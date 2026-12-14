@@ -3,7 +3,7 @@
 "use strict";
 const root="assets/survivor-v150/",W=240,H=218,X=120,Y=169,s=.5,F=5,aimSeconds=3;
 const diagonal={1:"se",3:"sw",5:"nw",7:"ne"};
-const lengths={stand:8,east:8,west:8,"walk-side-v153":8,"walk-south-v153":8,"walk-north-v153":8,"idle-north-v153":1,rock:8,axe:8,sideRifle:8,sidePistol:8,sideBow:8};
+const lengths={stand:8,east:8,west:8,"walk-side-v153":8,"walk-south-v153":8,"walk-north-v153":8,"idle-north-v153":1,tree:6,rock:8,axe:8,sideRifle:8,sidePistol:8,sideBow:8};
 const points={"rifle-ne": [25.5, -39.29], "rifle-sw": [-20.28, -20.45], "rifle-nw": [-25.64, -39.29], "rifle-se": [20.14, -20.45], "sideRifle": [20.14, -32.42], "pistol-ne": [19.61, -38.46], "pistol-sw": [-19.63, -20.8], "pistol-nw": [-19.75, -38.46], "pistol-se": [19.49, -20.8], "sidePistol": [17.62, -31.19], "bow-ne": [19.54, -32.25], "bow-sw": [-20.35, -26.38], "bow-nw": [-19.68, -32.25], "bow-se": [20.2, -26.48], "sideBow": [17.29, -32.65]};
 const images=new Map();
 function stage(id){const retained=window.LastShelterAssetLoader?.image?.(root+id+".webp");if(retained?.complete&&retained.naturalWidth)return retained;if(!images.has(id)){const a=new Image();a.decoding="async";a.src=root+id+".webp";images.set(id,a);}return images.get(id);}
@@ -36,6 +36,10 @@ function motion(ctx,p,{heading,gait,phase,now}){
 }
 const head=(dx,dy)=>!Number.isFinite(dx)||!Number.isFinite(dy)||Math.hypot(dx,dy)<1e-5?null:(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
 const sides=(dx,dy)=>head(dx,dy)!==2&&head(dx,dy)!==6;
+function treeFrame(time,period,impact){
+ const t=Math.max(0,time)%period;return step(t/impact,6);
+}
+function tree(ctx,p,{dx,time,period,impact}){return paint(ctx,p,"tree",treeFrame(time,period,impact),dx<0);}
 function mine(ctx,p,{dx,time,period,impact}){
  const t=Math.max(0,time)%period;
  const f=t<impact?step(t/impact,6):6+step((t-impact)/(period-impact),2);
@@ -60,8 +64,12 @@ function shotFrame(id,side,elapsed,hold){
 function fire(ctx,p,{id,dx,dy,heading,elapsed,hold=false}){
  const v=ranged(id,heading??head(dx,dy));return !!v&&paint(ctx,p,v.clip,shotFrame(id,v.side,elapsed,hold),v.flip);
 }
-function origin(id,dx,dy,heading){
- const v=ranged(id,heading??head(dx,dy)),k=v&&points[v.clip];
+function paintedRangedHeading(p,heading){
+ const left=p?.sheetFacingSide===4;
+ return heading===6?(left?5:7):heading===2?(left?3:1):heading;
+}
+function origin(id,dx,dy,heading,p){
+ const v=ranged(id,paintedRangedHeading(p,heading??head(dx,dy))),k=v&&points[v.clip];
  return k&&canPaint(v.clip)?{x:k[0]*(v.flip?-1:1),y:k[1]}:null;
 }
 function held(p,id,now){
@@ -83,18 +91,21 @@ function draw(ctx,p,o={}){
  if(dir!==2&&dir!==6)p.sheetFacingSide=side;
  const angle=(heading,dx,dy)=>{
   const h=heading??head(dx,dy)??dir;
-  return h===6?(p.sheetFacingSide===4?5:7):h===2?(p.sheetFacingSide===4?3:1):h;
+  return paintedRangedHeading(p,h);
  };
  const faceX=(dx)=>Math.abs(dx??0)>.01?dx:(p.sheetFacingSide===4?-1:1);
  const rifle=o.shot,aim=o.aim,bow=o.bow,w=o.work,a=o.axe;
  const fired=(item,hold=false)=>fire(ctx,p,{...item,heading:angle(item.heading,item.dx,item.dy),hold});
  if(bow&&fired(bow))return true;
+ if(w?.kind==="tree")return tree(ctx,p,{...w,dx:faceX(w.dx)});
  if(w?.kind==="rock")return mine(ctx,p,{...w,dx:faceX(w.dx)});
  if(a)return axe(ctx,p,{...a,dx:faceX(a.dx),dy:0});
  if(rifle&&fired(rifle))return true;
  if(aim&&fired(aim,true))return true;
  const gait=p.visualGait??"idle",phase=p.visualStride??0;
+ if(dir%2&&window.LastShelterSurvivorRegistered?.draw(ctx,p,{heading:dir,gait,phase}))return true;
  return motion(ctx,p,{heading:view,gait,phase,now:o.now??0});
 }
-window.LastShelterPiSurvivorFrames=Object.freeze({preload,draw,motion,mine,axe,fire,origin,held,head,aimSeconds});
+function icon(id){return ["pistol","rifle","bow","arrow","axe"].includes(id)?root+"equipment-"+id+".png":null;}
+window.LastShelterPiSurvivorFrames=Object.freeze({preload,draw,motion,treeFrame,icon,mine,axe,fire,origin,held,head,aimSeconds});
 })();

@@ -1,0 +1,28 @@
+#vehicleLabHUD:not([hidden]){position:absolute;z-index:7;inset:0;display:block;pointer-events:none;color:#f7ebd3;font-family:system-ui,sans-serif}
+#vehicleLabHUD [hidden]{display:none!important}
+#vehicleLabHUD .vehicle-lab-status{position:absolute;inset-block-start:max(10px,env(safe-area-inset-top));inset-inline-start:max(14px,env(safe-area-inset-left));display:flex;gap:5px;flex-direction:column;max-width:min(48%,300px);padding:8px 13px;border:1px solid #d9bc795e;border-radius:13px;background:#171c17ed;box-shadow:0 8px 24px #12120c48;line-height:1.28}
+#vehicleLabHUD strong{color:#ffe3a7;font-size:13px} #vehicleLabHint{font-size:11px;color:#e4d6bc}
+#vehicleLabStats{font-size:11px;font-variant-numeric:tabular-nums;color:#f8dca0}
+#vehicleLabHUD .lab-options{position:absolute;inset-block-start:max(9px,env(safe-area-inset-top));inset-inline-end:max(14px,env(safe-area-inset-right));display:flex;max-width:47%;gap:5px;justify-content:flex-end;flex-wrap:wrap}
+#vehicleLabHUD button,#vehicleLabHUD select{pointer-events:auto;background:#27291fee;border:1px solid #d9bc7990;color:#fff1ce;border-radius:10px;min-height:44px;padding:4px 11px;font:700 12px system-ui;touch-action:manipulation}
+#vehicleLabHUD select{max-width:122px}
+#vehicleLabHUD button:focus-visible,#vehicleLabHUD select:focus-visible{outline:2px solid #ffe09c;outline-offset:2px}
+#vehicleLabHUD #vehicleLabAction{position:absolute;inset-inline-end:max(20px,env(safe-area-inset-right));inset-block-end:max(24px,env(safe-area-inset-bottom));min-width:109px;min-height:52px;color:#fff4d4;background:#725025;box-shadow:0 3px 1px #322811,0 8px 20px #18170866}
+#vehicleLabHUD #vehicleLabAction:disabled{opacity:.66}
+body.vehicle-lab-active #gameScreen :is(.game-head,.shelter-shortcuts,.game-footer,.action-pad,#worldGoal,#worldReadouts,#topSupplyDock,#survivorDock,#worldZoom,#labTools){display:none!important}
+body.vehicle-lab-active #gameScreen .mobile-controls{display:flex!important;pointer-events:none}
+body.vehicle-lab-active #gameScreen #movePad{display:block!important;pointer-events:auto}
+body.vehicle-lab-active #gameScreen .arena-wrap{flex:1;min-height:0}
+@media(max-height:415px){#vehicleLabHUD .vehicle-lab-status{padding:6px 9px;gap:3px}}
+/* Story pickup actions remain reachable independently of the hidden story-card rail. */
+.campaign-pickup-controls{position:absolute;top:calc(var(--edge-top,8px) + 82px);
+ right:calc(var(--edge-right,12px) + 53px);z-index:7;display:flex;align-items:center;
+ gap:5px;max-width:calc(100% - 100px);pointer-events:none}
+.campaign-pickup-controls #vehicleInteract{pointer-events:auto;min-height:44px}
+.campaign-pickup-controls #vehicleFuel{white-space:nowrap}
+.campaign-pickup-controls [hidden],.vehicle-lab-active .campaign-pickup-controls{display:none!important}
+
+#vehicleLabSpeedLimit{position:absolute;inset-inline-end:max(20px,env(safe-area-inset-right));inset-block-end:calc(max(24px,env(safe-area-inset-bottom)) + 61px)}
+#vehicleSpeedLimit{pointer-events:auto;flex:none;min-height:44px;max-width:120px;padding:4px 7px;
+ background:#27291fee;border:1px solid #d9bc7990;color:#fff1ce;border-radius:9px;font:700 12px system-ui}
+.campaign-pickup-controls{flex-wrap:wrap;justify-content:flex-end;max-width:min(248px,calc(100% - 105px))}

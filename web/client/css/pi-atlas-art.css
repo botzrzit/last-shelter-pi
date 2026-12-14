@@ -1,0 +1,29 @@
+/* Pi exploration atlas: colored ink over a restrained paper texture. */
+.expedition-map-pane {padding:7px;gap:7px;border:1px solid #8c80524d;border-radius:9px;background:linear-gradient(148deg,#364136,#1c2925);}
+.expedition-map {background:#24352c;border:1px solid #8e987358;border-radius:5px}
+.expedition-map .map-field{fill:#44594a;stroke:#a89b6c}
+.expedition-map .map-core{fill:#817554;opacity:.66;stroke:#ddc58b55;stroke-width:.65}
+.expedition-map .map-water{fill:#497d84;stroke:#9bbab1}
+.expedition-map .map-path{stroke:#cfb984;stroke-width:1.27}
+.expedition-map .map-highway{stroke:#dec99a;stroke-width:1.45}
+.expedition-map .map-drybed{stroke:#79a6aa;opacity:.68}
+.expedition-map .map-grid{stroke:#f3df9b27}
+.expedition-map .map-target{stroke:#ffd380;stroke-width:1.75}
+.expedition-map .map-player{fill:#faffee;stroke:#233c30;paint-order:stroke;stroke-width:3}
+.expedition-map .map-hidden{fill:#c6b993;opacity:.75}
+.expedition-map .map-seen{fill:#d9e49c}
+.expedition-map .atlas-paper{fill:url(#atlas-paper);pointer-events:none}
+.expedition-map .atlas-scale{fill:none;stroke:#fae4ad;stroke-width:1;stroke-linecap:round;pointer-events:none}
+.expedition-map .atlas-north{font:700 8px system-ui,sans-serif;fill:#fae4ad;text-anchor:middle;pointer-events:none}
+.expedition-body .map-list>button.map-place{
+ display:grid;grid-template-columns:clamp(44px,7vw,70px) minmax(0,1fr);align-items:center;gap:8px;
+ padding:7px;text-align:start;background:linear-gradient(125deg,#4c4938,#343b30);font-weight:500;border-color:#8b805f90;
+}
+.expedition-body .map-list>button.map-place[aria-pressed="true"]{background:#665636;border-color:#e1ba73}
+.expedition-body .map-place>img{width:100%;height:auto;aspect-ratio:1.34;object-fit:cover;border-radius:4px;border:1px solid #ddd2a04f}
+.expedition-body .map-place>span{min-width:0;display:grid;gap:3px;align-content:center;line-height:1.24}
+.expedition-body .map-place:not(:has(>img))>span{grid-column:1/-1}
+.expedition-body .map-place b{color:#fff1cf;font-size:.92rem}
+.expedition-body .map-place small{margin:0;color:#decfb2;font-size:.72rem;font-weight:500;overflow-wrap:anywhere}
+.expedition-body .map-place small[id^="pin-status-"]{color:#c5d599;font-size:.66rem;letter-spacing:.015em}
+@media(max-width:480px){.expedition-map-pane{padding:4px;gap:4px}.expedition-body .map-list>button.map-place{grid-template-columns:37px minmax(0,1fr);gap:5px;padding:5px}}

@@ -470,6 +470,7 @@ function worldMap(player,seen,marker,known,keySites=[]){
  return `<svg class="expedition-map frontier-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="خريطة العالم والطريق القديم">
  <rect width="${W}" height="${H}" rx="5" class="map-field"/>
  ${rect(0,0,previousWidth,previousHeight,"map-core")}
+ <defs><pattern id="atlas-paper" width="9" height="7" patternUnits="userSpaceOnUse"><path d="M1 2h1m3 3h2M7 1h.7" fill="none" stroke="#fee5b2" stroke-opacity=".12" stroke-width=".6"/><path d="M1 5h1m3-4h.7" fill="none" stroke="#182b23" stroke-opacity=".22" stroke-width=".7"/></pattern></defs><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="5" class="atlas-paper"/>
  ${Array.from({length:7},(_,i)=>`<path class="map-grid" d="M${(i+1)*W/8} 0V${H}"/>`).join("")}
  ${Array.from({length:5},(_,i)=>`<path class="map-grid" d="M0 ${(i+1)*H/6}H${W}"/>`).join("")}
  ${line(dryBed,"map-drybed")}${trails.map(l=>line(l,"map-path")).join("")}${line(highway,"map-highway")}
@@ -483,7 +484,7 @@ function worldMap(player,seen,marker,known,keySites=[]){
  }).join("")}
  ${dot(900,600,3.8,"map-home")}
  ${marker?dot(marker.x,marker.y,6,"map-target"):""}
- ${dot(clamp(player.x,0,width),clamp(player.y,0,height),3,"map-player")}</svg>`;
+ ${dot(clamp(player.x,0,width),clamp(player.y,0,height),3,"map-player")}<g transform="translate(${W-15} 17)" aria-hidden="true"><text y="-3" class="atlas-north">N</text><path d="M0 12V1l-3 5M0 1l3 5" class="atlas-scale"/></g></svg>`;
 }
 window.LastShelterFrontier=Object.freeze({width,height,previousWidth,previousHeight,areas,reserves,carSpaces,highway,trails,caches:[...caches,fixedCampCache],surfaceAt,clearOfTravel,trailAt:index=>trailPoints[index]?.map(p=>p.slice())||[],ground,groundProfile,floorOpacity,visible,worldMap,oldDistance});
 })();

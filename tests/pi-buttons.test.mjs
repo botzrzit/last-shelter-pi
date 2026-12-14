@@ -18,7 +18,8 @@ test("coin supply is reachable from the Pi store and the resource bar without st
  state.game={lab:true};assert.equal(state.openCoinSupplyMarket(),false);
  assert.match(game,/if\(coin\)\{openCoinSupplyMarket\(\)/);
  assert.match(game,/openCoinSupply:FORT&&COINS[^\n]+openCoinSupplyMarket/);
- assert.doesNotMatch(game,/vehicleMissionAvailable|vehicleMissionLockText/);
+ assert.match(game,/function vehicleMissionAvailable/); // Repair gates fuel, not the whole coins market.
+ assert.match(game,/vehicle:.*أصلح السيارة/);
  assert.match(game,/const problem=!marketAvailability\(source\)\?"location"/);
  assert.match(read("js/pi-shop.js"),/piCoinSupply"\)\)\$\("piCoinSupply"\)\.onclick=openCoinSupply/);
 });
