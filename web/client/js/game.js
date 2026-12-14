@@ -36,7 +36,7 @@ const FACILITY_VARIANTS=typeof window!=="undefined"?window.LastShelterFacilityVa
 const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
-const BUILD_REV="168", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="169", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const CAR=window.LastShelterVehicle;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
@@ -4109,6 +4109,27 @@ function drawWorldCharacters(g,cam,vw,vh){
    continue;
   }
   if(z.fortdraw){FORT.draw(ctx,z,g,now);continue;}
+  if(z.kind==="car-boarding-walk"){drawPlayer({...g.player,...z.p});continue;}
+  if(z.kind==="car-boarding-pose"){
+   const turn=window.LastShelterVehicleTurnArt,open=VL.doorAmount(fx);
+   ctx.save();turn?.clipActor(ctx,fx.car,z.p.t);
+   if(!vf()?.actor(ctx,z.p)&&z.p.t<.8)drawPlayer({...g.player,x:z.p.x,y:z.p.y,r:12,dirX:z.p.facing,dirY:0,visualGait:"idle"});
+   ctx.restore();if(open>.004)turn?.door(ctx,fx.car,open,"flap");continue;
+  }
+  if(z.kind==="vehicle"||z.kind==="vehicle-point"){
+   if(z.x>cam.x-75&&z.x<cam.x+vw+75&&z.y>cam.y-35&&z.y<cam.y+vh+85){
+    if(z.kind==="vehicle"){
+     const turning=window.LastShelterVehicleTurnArt,car={...z.art,x:z.x,y:z.y,skin:"rust",wheelSP:fx?.car?.wheelSP||0};
+     turning?.prefetch("rust");
+     if(!turning?.paint(ctx,car,!!g.driving&&fx?.speed>16,now))CAR.draw(ctx,z.art,z.x,z.y,false,now);
+     if(!z.art.owned){ctx.fillStyle="#4c392ab3";ctx.beginPath();ctx.ellipse(z.x+6,z.y+10,12,4,.12,0,Math.PI*2);ctx.fill();}
+     const open=fx?VL.doorAmount(fx):0;
+     if(open>.004)turning?.door(ctx,car,open,boardPose?"cabin":"both");
+    }
+    else CAR.drawPoint(ctx,z,z.id===CAR.DEPOT.id);
+   }
+   continue;
+  }
   if(z.kind==="keep-wall"){LAND?.drawKeepWall?.(ctx,z.s);continue;}
   if(z.kind==="keep-guard"){
    const a=g.keepAlert,m=z.m,watch=a?.guard===m.id,p=g.player;

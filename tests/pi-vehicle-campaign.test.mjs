@@ -13,7 +13,7 @@ function boot(raw,saved=new Map(raw?[['lastShelterWorldV1',JSON.stringify(raw)]]
   return elements.get(id);
  };
  const canvas=eles('arena'),visual=[];canvas.clientWidth=780;canvas.clientHeight=450;
- canvas.getContext=()=>new Proxy({globalAlpha:1},{get(o,k){return o[k]??((...args)=>{if(k==='drawImage')visual.push(args[0]?.path);});}});
+ canvas.getContext=()=>new Proxy({globalAlpha:1},{get(o,k){return o[k]??((...args)=>{if(k==="drawImage")visual.push(args[0]?.path);if(String(k).endsWith("Gradient"))return {addColorStop(){}};});}});
  const c={window:pi?{addEventListener(){},LastShelterPiLogin:{isVerified:()=>true,identity:{accountRef:ref}}}:{},Option:class{constructor(text,value){this.text=text;this.value=value}},Image:class{set src(s){this.path=s;this.complete=true;this.naturalWidth=s.includes("bow-v47")?720:s.includes("locomotion")?1632:s.includes("survivor-idle")?96:1536;this.naturalHeight=s.includes("bow-v47")?640:448;this.onload?.()}},
   document:{documentElement:{lang:"en"},getElementById:eles,body:eles('body'),querySelectorAll:()=>[],addEventListener(){}},
   localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},structuredClone,
@@ -301,4 +301,9 @@ test("from the authenticated Pi home button, lab boarding, animation tick, and e
  q.render();
  assert(q.exitVehicleLab());assert.equal(q.g,null);assert.equal(q.s.wood,108);
  assert.equal(saved.get("lastShelterWorldV1:pi:"+ref),before);
+});
+
+test("campaign draws the visible truck sprite in the world canvas",()=>{
+ const {q,visual}=boot({vehicle:{owned:true,x:1720,y:1870,fuel:100},base:{player:{x:1753,y:1903}}});
+ q.render(); assert(visual.includes("assets/frontier/car-11.webp"), "fallback truck canvas sprite");
 });
