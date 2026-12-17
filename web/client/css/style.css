@@ -796,3 +796,8 @@ body.game-active #gameScreen .game-footer #fieldInfo{font-size:11px;line-height:
 body.game-active #gameScreen .game-footer #fieldUpgrade button:not([hidden]){min-height:35px;padding:4px 7px;margin:0;font-size:11px}
 body.game-active #gameScreen .game-footer #fieldUpgrade progress,
 body.game-active #gameScreen .game-footer #rushWork{grid-column:1/-1}
+
+.gem-wallet,.gem-shop-entry{border-color:#66d3c5!important;color:#b8fff0!important}
+.gem-ad{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #426e67;border-radius:8px;background:#19302d;color:#d7fff1}
+.gem-ad small{display:block;font-size:.76em;color:#a7dacf;margin-top:3px}
+.gem-shop button:disabled{opacity:.62;cursor:default}

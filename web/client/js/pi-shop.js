@@ -26,7 +26,7 @@ const img=file=>`<img class="ui-glyph" src="${painted[file]?window.LastShelterLo
 const price=p=>p.amount?`<bdi class="pi-amount" dir="ltr">${p.amount} Pi</bdi>`:`<span class="pi-amount">متاح للمعاينة فقط</span>`;
 const testLabel=id=>id===COIN_PACK?"جرّب حزمة العملات":"جرّب شراء السلاح";
 const art=p=>`<img class="pi-pack-art" src="assets/shop-v35/${p.art}.${p.id===COIN_PACK?"svg":"webp"}" alt="" width="224" height="176" loading="lazy" decoding="async" draggable="false">`;
-function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest,getGear=()=>null,getCrew=()=>null,bindScroll,openCoinSupply,checkout,onReceipt,prefer="pistol"}){
+function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest,getGear=()=>null,getCrew=()=>null,bindScroll,openCoinSupply,openGems,checkout,onReceipt,prefer="pistol"}){
  const gearTrial=typeof onTry==="function",crewTrial=typeof onCrewTry==="function",trial=gearTrial||crewTrial,
   initial=PRODUCTS.find(p=>p.id===prefer)||PRODUCTS.find(p=>p.id==="pistol");
  const canTry=p=>gearTrial&&canSandbox(p.id)||crewTrial&&p.id==="crewboost";
@@ -51,6 +51,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
    ${!trial&&typeof openTest==="function"?`<button type="button" class="secondary" id="piShopTest">${testLabel(initial.id)}</button>`:""}
    ${!trial&&typeof openCrewTest==="function"?'<button type="button" class="secondary" id="piCrewTest">جرّب نشاط الفريق</button>':""}
    ${typeof openCoinSupply==="function"?`<button type="button" class="secondary" id="piCoinSupply">${img("coin.svg")} تموين بالعملات</button>`:""}
+   ${typeof openGems==="function"?'<button type="button" class="secondary gem-shop-entry" id="piGems">💎 متجر الجواهر</button>':""}
    <button type="button" class="secondary" id="piShopClose">${img("close.webp")} إغلاق</button></div>
   </footer>
  </div>`);
@@ -124,6 +125,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   else if(initial.id===COIN_PACK&&supplyTitle)body.scrollTop=supplyTitle.offsetTop-4;
  }
  if($("piCoinSupply"))$("piCoinSupply").onclick=openCoinSupply;
+ if($("piGems"))$("piGems").onclick=openGems;
  $("piShopClose").onclick=onClose;
  notice();
 }

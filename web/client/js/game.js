@@ -36,7 +36,7 @@ const FACILITY_VARIANTS=typeof window!=="undefined"?window.LastShelterFacilityVa
 const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
-const BUILD_REV="169", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="170", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const CAR=window.LastShelterVehicle;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
@@ -2151,7 +2151,14 @@ function grantWeaponPack({weapon=null,pistol=0,rifle=0,ammo=0,receiptId}={}){
 function deliverPiPack(receipt){
  if(!PI_MODE||!window.LastShelterPiLogin?.isVerified()||window.LastShelterCloudSave?.restoring||arenaSave||constructionSave
    ||receipt?.state!=="verified"||receipt.network!=="mainnet"||!/^[0-9a-f]{32}$/.test(receipt.orderId))return false;
- const id="pi:"+receipt.orderId,g=receipt.grants;
+ return deliverShelterShopGrant("pi:"+receipt.orderId,receipt.grants);
+}
+function deliverGemPack(receipt){
+ if(!PI_MODE||!window.LastShelterPiLogin?.isVerified()||window.LastShelterCloudSave?.restoring||arenaSave||constructionSave||
+    !["pistol","rifle","ammo","med","builder"].includes(receipt?.sku))return false;
+ return deliverShelterShopGrant("gems:"+receipt.sku,receipt.grants);
+}
+function deliverShelterShopGrant(id,g){
  if(!g)return false;
  if(save.armory.receipts.includes(id))return true;
  const prior=structuredClone(save);
@@ -2174,6 +2181,7 @@ function deliverPiPack(receipt){
 }
 function recoverPiPacks(){
  window.LastShelterPiCheckout?.recover(deliverPiPack).catch(()=>{});
+ window.LastShelterGems?.recover(deliverGemPack);
 }
 if(PI_MODE){
  window.addEventListener("online",recoverPiPacks);
@@ -4603,6 +4611,9 @@ function openPiShop(fromPause=false,prefer="pistol"){
  const getCrew=()=>typeof crewStoreState==="function"?crewStoreState():null,crewTrial=getCrew()?.trial;
  window.LastShelterShop.show({showModal,onClose,modalRoot:$("modalContent"),prefer,getGear,
   bindScroll:body=>attachFarmScroll(body,true),
+  openGems:PI_MODE&&!trial&&!crewTrial&&window.LastShelterGems?()=>window.LastShelterGems.show({
+   showModal,modalRoot:$("modalContent"),bindScroll:body=>attachFarmScroll(body,true),
+   onBack:()=>openPiShop(fromPause,prefer),onReceipt:deliverGemPack,getOwned:()=>save.armory.owned}):null,
   openCoinSupply:FORT&&COINS&&!trial&&!crewTrial?()=>openCoinSupplyMarket({back:()=>openPiShop(fromPause,prefer)}):null,
   getCrew,onCrewTry:crewTrial?()=>tryCrewBoost():null,
   onTry:trial?sku=>tryShopPack(sku):null,

@@ -15,3 +15,10 @@
 5. اختبر الدخول وحفظ الحساب واستعادته، ورفض الإذن، وحسابًا ثانيًا لعزل الحفظ؛ ثم تحقق من الدفع بموافقة مالك المحفظة داخل Pi Wallet. لا تبدأ دفعات حقيقية من أجل اختبار الخادم وحده.
 
 هذه الحزمة لا تحتوي على بيانات لاعبين أو مفاتيح أو سجل git. ظهور قفل تسجيل الدخول حاليًا متوقّع إلى أن يربط عنوان Mainnet المسجّل.
+
+## v170 · Gem Shop (Pi Mainnet only)
+- Optional verified rewarded ad → 20 gems. Gems are non-transferable in-game currency, separate from Mainnet Pi payments and existing shelter coins.
+- One-time gem offers: rifle + 20 rounds for 100, pistol + 20 rounds for 80, 60 rounds for 35, five medkits for 25, and a builder’s cache for 45.
+- Rollout order: validate a preview; apply `neon/gem-shop.sql` to the matching Mainnet database (grant runtime privileges only if it uses a separate role); deploy the Neon function with existing secrets intact; deploy the Worker and its static assets together. Enable `PI_ENABLE_REWARDED_ADS=true` only for this app when authorized/ready inside Pi Developer Portal, then test a real completed ad and an early close in Pi Browser. No other ad network is integrated.
+- Rewards require a fresh, authenticated attempt, server verification from Pi, and one durable claim per ad ID. Purchases use the server-side catalogue and are recoverable after sync. The provider does not guarantee a player UID in the ad-status response; where present it must match the Pi session.
+- Tests: `node --test tests/*.test.mjs`.

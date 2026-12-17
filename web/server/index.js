@@ -1,5 +1,5 @@
 // Site/Worker entry point only. A separately deployed Neon Function owns all account/payment state.
-const allowed=p=>/^\/api\/(?:shelter-save\/pi(?:\/(?:session|config))?|shelter-ranks\/pi(?:\/[a-z-]+)?|pi\/(?:config|orders|approve|complete|receipts))$/.test(p);
+const allowed=p=>/^\/api\/(?:shelter-save\/pi(?:\/(?:session|config))?|shelter-ranks\/pi(?:\/[a-z-]+)?|pi\/(?:config|orders|approve|complete|receipts|gems(?:\/(?:buy|reward|attempt))?))$/.test(p);
 const json=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export default {async fetch(req,env){
  const url=new URL(req.url);

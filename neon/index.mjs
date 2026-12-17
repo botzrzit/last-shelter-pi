@@ -2,6 +2,7 @@ import {timingSafeEqual} from 'node:crypto';
 import {createPiCloudHandler,isPiCloudPath} from './pi-cloud-worker.mjs';
 import {createLeaderboardHandler,isLeaderboardPath} from './shelter-ranks-worker.mjs';
 import {handlePi} from './checkout.mjs';
+import {createGemHandler,isGemPath} from './gem-shop.mjs';
 import {ledger} from './ledger.mjs';
 const isCheckout=p=>/^\/api\/pi\/(?:config|orders|approve|complete|receipts)$/.test(p);
 const json=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
@@ -27,6 +28,8 @@ export function service(env=process.env,{query=sql,fetcher=globalThis.fetch}={})
  const db=ledger((q,p)=>query(database,q,p));
  const auth=createPiCloudHandler({query:first,verifyFetch:fetcher});
  const rank=createLeaderboardHandler({query:first,authenticatePi:(req,e)=>auth.getRankIdentity(req,e)});
+ const gems=createGemHandler({authenticate:(req,e,uid)=>auth.getRankIdentity(req,e,uid),fetcher,
+  run:async(op,owner,item,cost,attempt,grantedAt)=>(await query(database,'SELECT shelter_pi.gem_action($1,$2,$3,$4,$5,$6) AS state',[owner,op,item,cost,attempt,grantedAt]))[0]?.state});
  const origin=env.PI_GAME_ORIGIN;
  const config={...env,PI_SAVE_DATABASE:database,PI_SAVE_ORIGIN:origin,PI_ALLOWED_ORIGIN:origin,PI_DB:db,LS_RANKS_DATABASE:database,LS_RANKS_ORIGIN:origin};
  return {async fetch(req){
@@ -38,12 +41,13 @@ export function service(env=process.env,{query=sql,fetcher=globalThis.fetch}={})
     return json(row?.ready?200:503,{service:'last-shelter-pi',schemaReady:row?.ready===true});
    }catch{return json(503,{service:'last-shelter-pi',schemaReady:false});}
   }
-  if(!isPiCloudPath(path)&&!isCheckout(path)&&!isLeaderboardPath(path))return json(404,{error:'not_found'});
+  if(!isPiCloudPath(path)&&!isCheckout(path)&&!isLeaderboardPath(path)&&!isGemPath(path))return json(404,{error:'not_found'});
   if(!same(req.headers.get('X-LS-Proxy'),env.PI_PROXY_SECRET))return json(403,{error:'forbidden'});
   try{if(new URL(origin).origin!==origin||!origin.startsWith('https://'))return json(503,{error:'unconfigured'});}
   catch{return json(503,{error:'unconfigured'});}
   const forwarded=new Request(new URL(path+url.search,origin),req);
   if(isPiCloudPath(path))return auth.fetch(forwarded,config);
+  if(isGemPath(path))return gems(forwarded,config);
   if(isLeaderboardPath(path)){
    if(!path.startsWith('/api/shelter-ranks/pi'))return json(404,{error:'not_found'});
    return rank.fetch(forwarded,config);
