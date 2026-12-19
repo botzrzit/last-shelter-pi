@@ -36,7 +36,7 @@ const FACILITY_VARIANTS=typeof window!=="undefined"?window.LastShelterFacilityVa
 const SKILLS=typeof window!=="undefined"?window.LastShelterSkills:null;
 const REBUILD=typeof window!=="undefined"?window.LastShelterReconstruction:null;
 const STORY=typeof window!=="undefined"?window.LastShelterStory:null;
-const BUILD_REV="171", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="172", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const CAR=window.LastShelterVehicle;
 const PI_MODE=!!$("piLoginGate")&&typeof window.LastShelterPiLogin?.isVerified==="function";
 const WORLD_LIFE=window.LastShelterLivingWorld,FIELD_ACTIONS=window.LastShelterFarmActions;
@@ -2043,8 +2043,22 @@ function showVehicle(){
  wire("carFill",()=>{if(game?.paused&&!game.driving&&CAR.near(game.player,vehicleMarker(game),60)&&CAR.fill(s)){playSfx("eventFuel",{gain:.71});persist();showVehicle();toast("تم تزويد السيارة بالوقود");}});
  wire("carClose",()=>{if(s.owned)playSfx("eventStorageClose",{gain:.56});resumeGame();});
 }
-function resizeCanvas(){let r={width:canvas.clientWidth,height:canvas.clientHeight},d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));ctx.setTransform(d,0,0,d,0,0)}
-new ResizeObserver(()=>{if($("gameScreen").classList.contains("active"))resizeCanvas()}).observe(canvas);
+function resizeCanvas(){
+ const d=Math.min(devicePixelRatio||1,2);
+ const w=Math.floor(canvas.clientWidth*d),h=Math.floor(canvas.clientHeight*d);
+ // A transient zero-size layout or no-op resize should not erase a valid scene.
+ if(w<1||h<1)return false;
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h;
+ ctx.setTransform(d,0,0,d,0,0);
+ return true;
+}
+function redrawCanvasWhenIdle(){
+ if(game&&(game.paused||game.ended))requestAnimationFrame(()=>{if(game&&(game.paused||game.ended))render();});
+}
+new ResizeObserver(()=>{if($("gameScreen").classList.contains("active")&&resizeCanvas())redrawCanvasWhenIdle();}).observe(canvas);
+canvas.addEventListener("contextlost",()=>resetPad());
+canvas.addEventListener("contextrestored",()=>{if(game&&resizeCanvas())redrawCanvasWhenIdle();});
 const AXE_DURATION=.78, AXE_CONTACT=.43, AXE_RANGE=53;
 function weaponsUnlockedForTest(){return !!(game?.buildTrial&&!game.towerTrial||game?.lab&&!game.shopTrial)}
 function ownsFirearm(id){return FIREARMS.includes(id)&&(weaponsUnlockedForTest()||save.armory.owned[id])}
@@ -2532,7 +2546,12 @@ function collectForage(){
   if(cacheCount)missionEvent({type:"cache",amount:cacheCount});
  }
 }
-const K=.143,loadSprite=src=>{const warmed=window.LastShelterAssetLoader?.image(src);if(warmed?.complete&&warmed.naturalWidth)return {img:warmed,ready:true};const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true};o.img.src=src;return o};
+const K=.143,loadSprite=src=>{
+ const loader=window.LastShelterAssetLoader;
+ const img=loader?.image(src)??Object.assign(new Image(),{src});
+ return {get img(){return loader?.image(src)??img;},
+  get ready(){const a=this.img;return !!(a.complete&&a.naturalWidth&&a.naturalHeight);}};
+};
 const FORAGE_ART=Object.create(null);
 const forageArt=type=>FORAGE_ART[type]??=loadSprite(lootAsset(type,"ground")||glyphPath("forage-"+type));
 const ROCK_LOOT_ART=LOOT?loadSprite(lootAsset("stone","ground")):null;
@@ -2785,8 +2804,10 @@ function drawPlayer(p){
  const row=fullBodyMoveRow(p),gait=p.visualGait||"idle";
  const fi=gait==="idle"?0:Math.min(S.frames-1,Math.floor((p.visualStride||0)*S.frames));
  if(drawSurvivorPose(p,row,fi,gait))return;
- if(row===3||WALK_DIRECTIONS.ready){drawWalkFrame(p,row===3?S:WALK_DIRECTIONS,fi,row);return}
- drawWalkFrame(p,S,fi,3);
+ if(row!==3&&WALK_DIRECTIONS.ready){drawWalkFrame(p,WALK_DIRECTIONS,fi,row);return}
+ if(S.ready){drawWalkFrame(p,S,fi,3);return}
+ // Keep the approved neutral stance visible while a direction sheet is recovering.
+ window.LastShelterPiSurvivorFrames?.motion(ctx,p,{heading:2,gait:"idle",phase:0,now});
 }
 // Preserve the input gait threshold and apply the reduction only to manual on-foot distance.
 function controlledFootStep(p,pace,dt,boost=1){return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1);}
@@ -3506,7 +3527,7 @@ function update(dt){
 }
 function fmt(t){let m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
 // Same origin as the previous build; additional terrain is appended below y = BASE_H.
-const imageAsset=path=>{const i=new Image();i.src="assets/terrain/"+path+(path.includes("ground")?"?v=16":"");return i};
+const imageAsset=path=>{const url="assets/terrain/"+path+(path.includes("ground")?"?v=16":"");const i=window.LastShelterAssetLoader?.image(url);if(i)return i;const a=new Image();a.src=url;return a};
 const groundBase=imageAsset("ground-base.webp"),southGround=imageAsset("south-ground.webp"),landmarkArt=imageAsset("landmarks.webp");
 const landmarkArtMap={"oak":[2,2,123,117],"deepOak":[168,2,114,117],"goldOak":[334,2,111,117],"amberOak":[500,2,99,117],"pinkOak":[666,2,108,117],"palm":[832,2,113,117],"palmSmall":[998,2,100,117],"berries":[1164,2,116,116],"yellowBush":[1330,2,106,111],"whiteBush":[1496,2,96,98],"violetBush":[2,142,92,91],"limeBush":[168,142,83,78],"ridge":[334,142,159,104],"bigRock":[500,142,155,117],"rockLine":[666,142,159,102],"slantedRock":[832,142,158,117],"roundRock":[998,142,146,100],"flatRock":[1164,142,144,89],"doubleRock":[1330,142,121,74],"stones":[1496,142,95,70],"stonePair":[2,282,78,61],"gravelA":[168,282,88,50],"gravelB":[334,282,70,62],"gravelC":[500,282,69,37],"grassA":[666,282,159,113],"grassB":[832,282,159,111],"flowers":[998,282,159,117],"moss":[1164,282,154,117],"sprigsA":[1330,282,148,117],"sprigsB":[1496,282,117,103],"sprigsC":[2,422,101,98],"sprigsD":[168,422,106,65],"sprigsE":[334,422,100,77],"mossPieces":[500,422,98,86],"flowerStones":[666,422,93,101],"fieldPieces":[832,422,99,93],"dirt":[998,422,159,90],"cracks":[1164,422,159,104],"pebbles":[1330,422,159,114],"wetA":[1496,422,159,105],"wetB":[2,562,159,108],"mossPad":[168,562,143,117],"algae":[334,562,159,107],"sand":[500,562,159,111],"stump":[666,562,102,95],"log":[832,562,79,108],"branch":[998,562,133,84]};
 function drawGroundBase(cam,vw,vh){
@@ -4146,7 +4167,7 @@ function drawWorldCharacters(g,cam,vw,vh){
     if(z.kind==="vehicle"){
      const turning=window.LastShelterVehicleTurnArt,car={...z.art,x:z.x,y:z.y,skin:"rust",wheelSP:fx?.car?.wheelSP||0};
      turning?.prefetch("rust");
-     if(!turning?.paint(ctx,car,!!g.driving&&fx?.speed>16,now))CAR.draw(ctx,z.art,z.x,z.y,false,now);
+     turning?.paint(ctx,car,!!g.driving&&fx?.speed>16,now);
      if(!z.art.owned){ctx.fillStyle="#4c392ab3";ctx.beginPath();ctx.ellipse(z.x+6,z.y+10,12,4,.12,0,Math.PI*2);ctx.fill();}
      const open=fx?VL.doorAmount(fx):0;
      if(open>.004)turning?.door(ctx,car,open,boardPose?"cabin":"both");
@@ -6451,14 +6472,14 @@ function refreshVehicleLab(s){
  action.disabled=parked?!near:driving?s.speed>35:true;
  pickupLimitControl("vehicleLabSpeedLimit",driving,s,"speedCap");
  paintLabText("vehicleLabAction",parked?vlText("اركب السيارة","Get in"):vlText(s.speed>35?"خفّف السرعة":"انزل من السيارة",s.speed>35?"Slow down":"Get out"));
- const role=$("vehicleLabRole");role.disabled=!parked;$("vehicleLabSkin").disabled=!parked;
+ const role=$("vehicleLabRole");role.disabled=!parked;
  if(role.value!==s.role)role.value=s.role;
  $("vehicleLabMute").setAttribute("aria-pressed",String(s.muted));
  paintLabText("vehicleLabMute",s.muted?vlText("شغّل الصوت","Unmute"):vlText("اكتم الصوت","Mute"));
 }
-function startVehicleLab(role="survivor",muted,skin="rust"){
+function startVehicleLab(role="survivor",muted){
  if(!VL||!ROSTER||game&&!game.vehicleLab||constructionSave||window.LastShelterCloudSave?.restoring||!playerMayEnter())return false;
- const s=VL.make(ROSTER,role,skin==="classic"?"classic":"rust");
+ const s=VL.make(ROSTER,role);
  if(game?.vehicleLab){game.vehicleLab.sfx?.destroy?.();cancelAnimationFrame(raf);}
  else {if(arenaSave)return false;arenaSave=save;save=structuredClone(defaults);}
  closeModal();keys={};resetPad();clearAttack();
@@ -6470,7 +6491,7 @@ function startVehicleLab(role="survivor",muted,skin="rust"){
  window.LastShelterZombieArt?.preload([...new Set(VL.types)]);
  window.LastShelterCrewArt?.preload(VL.roles.filter(r=>r!=="survivor"));
  window.LastShelterClassicFrames?.preload?.();
- window.LastShelterVehicleTurnArt?.prefetch(s.car.skin);window.LastShelterVehicleTurnArt?.warmDoor(0);
+ window.LastShelterVehicleTurnArt?.prefetch();
  game={vehicleLab:s,lab:{mode:"vehicle",bounds:VL.bounds,obstacles:VL.obstacles,count:s.zombies.length},
   player:s.player,zombies:s.zombies,phase:"day",elapsed:0,kills:0,health:145,maxHealth:145,
   work:null,paused:false,ended:false,bullets:[],falls:[],traces:[],supplies:[],trees:[],rocks:[],barricades:[],wallSites:[],built:new Set(),damageFlash:0};
@@ -6480,14 +6501,11 @@ function startVehicleLab(role="survivor",muted,skin="rust"){
  paintLabText("vehicleLabTitle",vlText("اختبار قيادة السيارة","Vehicle test"));
  paintLabText("vehicleLabReset",vlText("إعادة","Restart"));
  paintLabText("vehicleLabExit",vlText("خروج","Exit"));
- const select=$("vehicleLabRole"),style=$("vehicleLabSkin");
- style.setAttribute("aria-label",vlText("شكل سيارة الاختبار","Test truck artwork"));
- style.replaceChildren(new Option(vlText("السيارة الجديدة","Rust pickup"),"rust"),new Option(vlText("السيارة الزرقاء","Original blue pickup"),"classic"));style.value=s.car.skin;
- style.onchange=()=>{if(s.stage==="walk")startVehicleLab(s.role,s.muted,style.value);};
+ const select=$("vehicleLabRole");
  select.setAttribute("aria-label",vlText("اختر السائق","Choose driver"));
  select.replaceChildren(...VL.roles.map((id,i)=>new Option(vlText(...vlNames[i]),id)));
  $("vehicleLabAction").onclick=useVehicleLab;
- $("vehicleLabReset").onclick=()=>startVehicleLab(s.role,s.muted,s.car.skin);
+ $("vehicleLabReset").onclick=()=>startVehicleLab(s.role,s.muted);
  $("vehicleLabExit").onclick=exitVehicleLab;
  $("vehicleLabMute").onclick=()=>{
   s.muted=!s.muted;
@@ -6524,7 +6542,7 @@ function drawVehicleLab(s,cam,w,h){
   }
  }
  const art=window.LastShelterZombieArt,frames=vf(),time=s.time*1000,car=s.car,p=s.player;
- const pose=VL.actorPose(s),turnArt=window.LastShelterVehicleTurnArt;let paintedTurn=false;
+ const pose=VL.actorPose(s),turnArt=window.LastShelterVehicleTurnArt;
  for(const z of s.zombies){
   const hit=z.vehicleImpact;if(!hit||s.time-hit.since<.25)continue;
   const elapsed=s.time-hit.since, t=Math.min(1,elapsed/.42),roll=s.time-(hit.rollAt??-1);
@@ -6547,15 +6565,13 @@ function drawVehicleLab(s,cam,w,h){
    }
   }else if(k==="car"){
    const open=VL.doorAmount(s),rolling=s.stage==="driving"&&s.speed>18;
-   paintedTurn=!!turnArt?.paint(ctx,car,rolling,time);
-   if(!paintedTurn)CAR?.draw(ctx,car,car.x,car.y,false,time);
-
-   if(open>.004){if(car.skin==="rust")turnArt?.door(ctx,car,open,pose?"cabin":"both");else frames?.door(ctx,{x:car.x,y:car.y,heading:car.heading,t:open,layer:pose?"cabin":"both"});}
+   turnArt?.paint(ctx,car,rolling,time);
+   if(open>.004)turnArt?.door(ctx,car,open,pose?"cabin":"both");
   }else if(k==="driver"){
    if(s.role==="survivor")drawPlayer(p);
    else drawCrewActor({id:s.role,x:p.x,y:p.y,dx:p.dirX,dy:p.dirY,action:p.visualGait==="idle"||!p.visualGait?"idle":"walk",moveSpeed:p.visualGait==="run"?174:85,karima:s.role==="guard"},time);
   }else if(k==="pose"){
-   ctx.save();if(car.skin==="rust")turnArt?.clipActor(ctx,car,q.t);
+   ctx.save();turnArt?.clipActor(ctx,car,q.t);
    if(!frames?.actor(ctx,q)&&q.t<.83){
     ctx.save();ctx.globalAlpha=1-q.t;
     if(s.role==="survivor")drawPlayer({...p,x:q.x,y:q.y,dirX:q.facing,dirY:0,visualGait:"idle"});
@@ -6563,7 +6579,7 @@ function drawVehicleLab(s,cam,w,h){
     ctx.restore();
    }
    ctx.restore();
-   const open=VL.doorAmount(s);if(open>.004){if(car.skin==="rust")turnArt?.door(ctx,car,open,"flap");else frames?.door(ctx,{x:car.x,y:car.y,heading:car.heading,t:open,layer:"flap"});}
+   const open=VL.doorAmount(s);if(open>.004)turnArt?.door(ctx,car,open,"flap");
   }else if(q.vehicleImpact){
    const hit=q.vehicleImpact,t=(s.time-hit.since)/.42;
    frames?.zombie(ctx,{type:q.type,x:q.x,y:q.y,r:q.r,dx:hit.dx,dy:hit.dy,t,phase:"impact"})||

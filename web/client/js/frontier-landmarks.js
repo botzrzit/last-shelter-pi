@@ -109,7 +109,7 @@ const defs=[
  ["market-town-house-green","willow-detail-sage-north",12376,5808,226,426/550,[[.018,-.143,.26,.102]]],
  ["market-town-house-terrace","willow-detail-ivory-south",12631,5814,239,471/550,[[.018,-.144,.27,.104]]],
  ["market-town-square-willow","willow-market-tree",11334,5692,226,360/390,[[0,-.128,.052,.045]]],
- ["market-town-static-car-1","car-11",10741,5460,123,.94,[[0,-.138,.33,.135]],.32,true],
+ ["market-town-static-car-1","car-10",10741,5460,123,.94,[[0,-.138,.33,.135]],.32,true],
  ["market-town-static-car-2","car-02",10949,5596,115,.94,[[0,-.136,.33,.135]],.35,true],
  ["market-town-static-car-3","car-31",11695,5424,178,.47,[[0,-.137,.38,.089]],.07,true],
  ["market-town-static-car-4","car-07",11859,5601,117,.94,[[0,-.132,.33,.135]],.31,true],
@@ -459,7 +459,7 @@ for(let i=0;i<parkingX.length;i++){
  const offset=(i%2?1:-1)*[69,48,57,47,63,48,79][i%7];
  const foot=center+offset+10, w=Math.round(106+(motorSizes[i]-57)*.62);
  const angle=(i%4-1.5)*.11;
- place("road-wreck-"+(i+1),"car-"+String(i+1).padStart(2,"0"),x,foot,w,.94,[[0,-.17,.32,.13]],angle,true);
+ place("road-wreck-"+(i+1),"car-"+String(i===10?10:i+1).padStart(2,"0"),x,foot,w,.94,[[0,-.17,.32,.13]],angle,true);
 }
 
 const roads=Object.freeze([

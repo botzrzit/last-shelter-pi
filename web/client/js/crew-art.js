@@ -24,6 +24,7 @@ const atlas=id=>`assets/crew/${id}-atlas.webp`;
 const portrait=id=>known.has(id)?`assets/crew/${id}-portrait.webp`:null;
 function sheet(id){
  if(!known.has(id))return null;
+ const warmed=window.LastShelterAssetLoader?.image(atlas(id));if(warmed)return warmed;
  let img=sheets.get(id);
  if(!img){img=new Image();img.decoding="async";img.src=atlas(id);sheets.set(id,img);}
  return img;

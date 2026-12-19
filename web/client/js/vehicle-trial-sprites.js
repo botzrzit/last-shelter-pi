@@ -12,24 +12,19 @@ const carFrames=[
 // expose enough of the wheel face to replace it with the separate wheel art.
 const visibleWheel={9:[[365,607,18,12,.8]],10:[[687,633,19,12,.56]],11:[[816,546,20,13,.53],[959,615,20,13,.53]]};
 const lookup=new Map();
-const width=122;
 const rad=a=>a*Math.PI/180;
 const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 function load(file){
+ const warmed=window.LastShelterAssetLoader?.image(file);if(warmed)return warmed;
  if(!lookup.has(file))lookup.set(file,Object.assign(new Image(),{src:file}));
  return lookup.get(file);
 }
 const ready=im=>!!(im?.complete&&im.naturalWidth);
-function prefetch(skin){
- const classic=load("assets/frontier/car-11.webp");
- if(skin!=="classic"){
-  for(const f of ["truck-isolated-a","truck-isolated-b","wheel-isolated-a","wheel-isolated-b"])load(root+f+".webp");
-  window.LastShelterRustDoor?.prefetch();
- }
- return classic;
-}
+const paths=Object.freeze(["truck-isolated-a","truck-isolated-b","wheel-isolated-a","wheel-isolated-b","rust-door-frames"].map(f=>root+f+".webp"));
+function prefetch(){for(const path of paths)load(path);}
+function readyBody(){return paths.slice(0,2).every(p=>ready(load(p)));}
 function pose(heading){
  const a=Number.isFinite(heading)?heading:0;
  let idx=0,mirror=false,best=Infinity,d=0;
@@ -66,19 +61,11 @@ function doorShape(car,t){
  return {...g,opened:[a,b,[c[0]+k.x*20*n,c[1]+k.y*16*n+5*n],[d[0]+k.x*24*n,d[1]+k.y*17*n+6*n]]};
 }
 function getHand(car,t=0){
- if(car.skin==="rust"){
-  const {opened:[,,c,d]}=doorShape(car,t);return {x:d[0]*.68+c[0]*.32,y:d[1]*.68+c[1]*.32};
- }
- const f=window.LastShelterVehicleFrames,q={x:car.x,y:car.y,heading:car.heading,t};
- return (t>0?f?.openHandlePoint(q):f?.handlePoint(q))||{x:car.x-(Math.cos(car.heading)>=0?18:-18),y:car.y-21};
+ const {opened:[,,c,d]}=doorShape(car,t);return {x:d[0]*.68+c[0]*.32,y:d[1]*.68+c[1]*.32};
 }
 function station(car){
- const h=getHand(car),side=Math.cos(car.heading)>0?-1:1;
- if(car.skin==="rust"){
-  const {seat}=rustGeo(car);
-  return {x:h.x+side*9,y:car.y+36,face:-side,seatX:seat.x,seatY:seat.y+12,handleX:h.x,handleY:h.y};
- }
- return {x:h.x+side*12,y:car.y+30,face:-side,seatX:car.x+side*10,seatY:car.y-8,handleX:h.x,handleY:h.y};
+ const h=getHand(car),side=Math.cos(car.heading)>0?-1:1,{seat}=rustGeo(car);
+ return {x:h.x+side*9,y:car.y+36,face:-side,seatX:seat.x,seatY:seat.y+12,handleX:h.x,handleY:h.y};
 }
 function poly(ctx,p){
  ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();
@@ -105,14 +92,6 @@ function clipActor(ctx,car,t){
  const edge=car.y-45+ease((t-.63)/.29)*92;
  ctx.beginPath();ctx.rect(car.x-160,edge,320,210);ctx.clip();
 }
-function paintClassic(ctx,car,im){
- if(!ready(im))return false;
- ctx.save();ctx.translate(car.x,car.y);
- const h=car.heading, flip=Math.cos(h)>0;if(flip)ctx.scale(-1,1);
- ctx.rotate(Math.sin(h)*(flip?.22:-.22));
- const height=width*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,-width/2,-height+22,width,height);
- ctx.restore();return true;
-}
 function paintWheel(ctx,f,car,rolling,clock){
  if(!rolling||!visibleWheel[f.idx])return;
  const speed=car.wheelSP??.5;
@@ -136,13 +115,12 @@ function paint(ctx,car,rolling=false,clock=0){
     3+t*7,2+t*3,a,0,T);ctx.fillStyle=`rgba(195,164,109,${.30*(1-t)})`;ctx.fill();}
  }
  ctx.restore();
- if(car.skin!=="rust")return paintClassic(ctx,car,load("assets/frontier/car-11.webp"));
  const f=pose(a),j=f.idx%8,im=load(root+(f.row?"truck-isolated-b":"truck-isolated-a")+".webp");
- if(!ready(im))return paintClassic(ctx,car,load("assets/frontier/car-11.webp"));
+ if(!ready(im))return false;
  ctx.save();ctx.translate(car.x,car.y-11);ctx.rotate(f.rot);
  if(f.mirror)ctx.scale(-1,1);
  ctx.drawImage(im,(j%4)*CAR_CELL,(j>>2)*CAR_CELL,CAR_CELL,CAR_CELL,-CAR_CELL/2,-CAR_CELL/2,CAR_CELL,CAR_CELL);
  ctx.restore();paintWheel(ctx,f,car,rolling,clock);return true;
 }
-window.LastShelterVehicleTurnArt=Object.freeze({paint,prefetch,warmDoor(){},station,hand:getHand,door,clipActor,pose});
+window.LastShelterVehicleTurnArt=Object.freeze({paint,prefetch,readyBody,paths,warmDoor(){window.LastShelterRustDoor?.prefetch();},station,hand:getHand,door,clipActor,pose});
 })();

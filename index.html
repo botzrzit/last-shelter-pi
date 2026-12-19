@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="css/shelter-leaderboard.css?v=113">
 <link rel="stylesheet" href="css/painted-hud.css?v=157">
 <link rel="stylesheet" href="css/resource-art-hud.css?v=161">
-<link rel="stylesheet" href="css/vehicle-lab.css?v=168">
+<link rel="stylesheet" href="css/vehicle-lab.css?v=172">
 </head>
 <body>
 <section id="piLoginGate" class="pi-login-gate" lang="en" dir="ltr" translate="no" aria-labelledby="piLoginTitle">
@@ -39,12 +39,11 @@
   <div class="pi-asset-loading">
    <div class="pi-asset-label"><span id="piAssetStatus" role="status">Loading game files</span><bdi id="piAssetPercent">0%</bdi></div>
    <progress id="piAssetProgress" max="100" value="0" aria-label="Loading game files"></progress>
-   <button type="button" id="piAssetRetry" hidden>Retry download</button>
   </div>
   <noscript>JavaScript is required to sign in and play.</noscript>
  </div>
 </section>
-<script src="js/pi-assets-loader.js?v=171"></script>
+<script src="js/pi-assets-loader.js?v=172"></script>
 <main id="app" hidden inert>
  <header class="topbar">
   <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>LAST SHELTER · SURVIVAL PROTOCOL</small></div></div>
@@ -78,7 +77,7 @@
   <div class="game-head"><div class="world-status"><button id="worldProgress" aria-label="تقدّم الملجأ"><img class="ui-glyph" src="assets/ui/icons/account.svg" alt="" draggable="false"><b id="accountTag">الحساب 1</b><img class="ui-glyph" src="assets/ui/icons/character.svg" alt="" draggable="false"><b id="characterTag">الشخصية 1</b></button></div><div class="game-metrics"><span class="status-glyph" title="الصحة"><img class="ui-glyph" src="assets/ui/icons/heart.svg" alt="" draggable="false"><b id="health">100 / 100</b></span><progress id="sprintSkillMeter" aria-label="دفعة الجري" hidden></progress><span class="status-glyph" title="الزومبي المهزومون"><img class="ui-glyph" src="assets/ui/icons/skull.svg" alt="" draggable="false"><b id="kills">0</b></span><span class="status-glyph" id="combatTimer" title="الوقت"><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt="" draggable="false"><b id="timer">00:00</b></span></div><div class="game-head-actions"><button type="button" class="mini" id="coinWallet" aria-label="عملات الملجأ"><img class="ui-glyph" src="assets/ui/icons/coin.svg" alt=""><b id="coinCount">120</b></button><button type="button" id="weaponMode" class="mini" aria-label="تبديل إلى الفأس" title="تبديل السلاح (X)" aria-keyshortcuts="X" aria-pressed="false"><img id="weaponGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"></button><button id="fullscreenBtn" data-painted-icon="fullscreen" class="mini" aria-label="ملء الشاشة"><img class="ui-glyph" id="fullscreenGlyph" src="assets/ui/icons/fullscreen.svg" alt="" draggable="false"></button><button id="playHudToggle" data-painted-icon="hide" type="button" class="mini" data-no-i18n aria-label="إخفاء أيقونات اللعب" aria-pressed="false" aria-keyshortcuts="H" title="إخفاء أيقونات اللعب"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12s3.7-6 9.8-6 9.8 6 9.8 6-3.7 6-9.8 6-9.8-6-9.8-6z"/><circle cx="12" cy="12" r="2.6"/><path class="play-hud-eye-off" d="m3.3 3.4 17.4 17.2"/><path class="play-hud-eye-open" d="M12 2.7v1.6m0 15.4v1.6"/></svg></button><button id="pauseBtn" data-painted-icon="pause" class="mini" aria-label="إيقاف مؤقت"><img class="ui-glyph" src="assets/ui/icons/pause.webp" alt="" draggable="false"></button></div></div>
   <div class="arena-wrap">   <aside id="vehicleLabHUD" hidden data-no-i18n>
     <div class="vehicle-lab-status"><strong id="vehicleLabTitle"></strong><span id="vehicleLabHint" role="status" aria-live="polite"></span><span id="vehicleLabStats"></span></div>
-    <div class="lab-options"><select id="vehicleLabRole"></select><select id="vehicleLabSkin"></select><button id="vehicleLabMute" type="button"></button><button id="vehicleLabReset" type="button"></button><button id="vehicleLabExit" type="button"></button></div>
+    <div class="lab-options"><select id="vehicleLabRole"></select><button id="vehicleLabMute" type="button"></button><button id="vehicleLabReset" type="button"></button><button id="vehicleLabExit" type="button"></button></div>
     <select id="vehicleLabSpeedLimit" hidden data-no-i18n aria-label="حد سرعة السيارة"></select>
     <button id="vehicleLabAction" type="button" aria-keyshortcuts="E"></button>
    </aside>
@@ -111,7 +110,7 @@
 <div id="toast" class="notice-rail" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
 <script src="js/zombie-roster.js?v=42"></script>
 <script src="js/zombie-leaders.js?v=44"></script>
-<script src="js/zombie-art.js?v=155"></script>
+<script src="js/zombie-art.js?v=172"></script>
 <script src="js/loot-catalog.js?v=167"></script>
 <script src="js/pi-shop.js?v=170"></script>
 <script src="js/pi-gems.js?v=170"></script>
@@ -129,7 +128,7 @@
 <script src="js/cascade-river.js?v=69"></script>
 <script src="js/oakwood-ponds.js?v=72"></script>
 <script src="js/wind-basin-marsh.js?v=2"></script>
-<script src="js/frontier-landmarks.js?v=168"></script>
+<script src="js/frontier-landmarks.js?v=172"></script>
 <script src="js/frontier-fog.js?v=19"></script>
 <script src="js/farm-art.js?v=23"></script>
 <script src="js/farm.js?v=157"></script>
@@ -151,7 +150,7 @@
 <script src="js/layan-art.js?v=137"></script>
 <script src="js/crew-specialist-art.js?v=137"></script>
 <script src="js/layan-combat-art.js?v=123"></script>
-<script src="js/crew-art.js?v=123"></script>
+<script src="js/crew-art.js?v=172"></script>
 <script src="js/crew-expeditions.js?v=37"></script>
 <script src="js/crew-panel.js?v=155"></script>
 <script src="js/facility-variants.js?v=33"></script>
@@ -222,13 +221,13 @@
 <script src="js/pi-wayfinder.js?v=141"></script>
 <script src="js/pi-classic-survivor.js?v=136"></script>
 <script src="js/survivor-registered.js?v=168"></script>
-<script src="js/pi-survivor-frames.js?v=168"></script>
+<script src="js/pi-survivor-frames.js?v=172"></script>
 <script src="js/remote-roamers.js?v=168"></script>
 <script src="js/vehicle-lab-audio.js?v=171"></script>
-<script src="js/vehicle-lab-frames.js?v=168"></script>
-<script src="js/ls-rust-door-render.js?v=168"></script>
-<script src="js/vehicle-trial-sprites.js?v=168"></script>
-<script src="js/vehicle.js?v=168"></script>
-<script src="js/vehicle-lab.js?v=168"></script>
-<script src="js/pi-login-gate.js?v=171"></script>
+<script src="js/vehicle-lab-frames.js?v=172"></script>
+<script src="js/ls-rust-door-render.js?v=172"></script>
+<script src="js/vehicle-trial-sprites.js?v=172"></script>
+<script src="js/vehicle.js?v=172"></script>
+<script src="js/vehicle-lab.js?v=172"></script>
+<script src="js/pi-login-gate.js?v=172"></script>
 </body></html>

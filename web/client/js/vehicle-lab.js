@@ -77,8 +77,8 @@ function followBoarding(actor,path,step){
  return !path.length;
 }
 function station(car,sign=1){const a=window.LastShelterVehicleTurnArt;if(a)return a.station(car);const face=Math.cos(car.heading)>=0?1:-1;return{x:car.x-27*face,y:car.y+28*sign,face,handleX:car.x-18*face,handleY:car.y-21};}
-function make(roster,role,skin="classic"){
- const car={x:2585,y:2710,heading:skin==="rust"?.50:0,skin},at=station(car);
+function make(roster,role){
+ const car={x:2585,y:2710,heading:.50,skin:"rust"},at=station(car);
  const zombies=slots.map(([x,y],i)=>roster.make(types[i],x,y,1,i*.31)||roster.make("lurker",x,y,1,i*.31));
  for(let i=0;i<zombies.length;i++)zombies[i].home={x:zombies[i].x,y:zombies[i].y};
  return {car,player:{x:at.x-12,y:at.y+29,r:12,speed:176,dirX:0,dirY:-1},zombies,
@@ -228,12 +228,12 @@ function actorPose(s){
  const entering=s.stage===phases.entry,exiting=s.stage===phases.exit;
  if(!entering&&!exiting)return null;
  const q=s.doorSpot, t=entering?clamp((s.phaseTime-.01)/.94,0,1):1-clamp((s.phaseTime-.10)/.64,0,1);
- const handle=window.LastShelterVehicleTurnArt?.hand(s.car,doorAmount(s))||window.LastShelterVehicleFrames?.openHandlePoint({x:s.car.x,y:s.car.y,heading:s.car.heading,t:doorAmount(s)})||{x:q.handleX,y:q.handleY};
+ const handle=window.LastShelterVehicleTurnArt?.hand(s.car,doorAmount(s))||{x:q.handleX,y:q.handleY};
  const reach=smooth((t-.01)/.29),step=smooth((t-.44)/.56);
  const handleLand=q.handleX-q.face*8,feetLand=q.handleY+23;
  const frontX=lerp(q.x,handleLand,reach),frontY=lerp(q.y,feetLand,reach);
  return {role:s.role,x:lerp(frontX,q.seatX??s.car.x-13*q.face,step),y:lerp(frontY,q.seatY??s.car.y-4,step),
-  facing:q.face,handleX:handle.x,handleY:handle.y,t,carX:s.car.skin==="rust"?undefined:s.car.x,carY:s.car.skin==="rust"?undefined:s.car.y,heading:s.car.heading};
+  facing:q.face,handleX:handle.x,handleY:handle.y,t};
 }
 function ground(ctx,s,cam,w,h,art){
  const {left,right,top,bottom}=bounds, x0=Math.max(left,cam.x),x1=Math.min(right,cam.x+w),y0=Math.max(top,cam.y),y1=Math.min(bottom,cam.y+h);

@@ -50,7 +50,7 @@ test("harvest preloads and consumes once, and tilling finishes after three stops
  g.farmGesture={id:"prepare",plot,tilling:true,passes,pass:0,worked:[],route:[],elapsed:0,walkTime:0,facing:1};
  for(let i=0;i<160;i++)c.tickFarmGesture(g,.05);
  assert.equal(g.farmGesture,null);assert.deepEqual(actions,[["plot-1","prepare",null]]);assert(moves.includes(20));
- const manifest=JSON.parse(read("assets/pi-entry-files-v157.json"));
+ const manifest=JSON.parse(read("assets/pi-entry-files-v"+read("js/game.js").match(/BUILD_REV="(\d+)"/)[1]+".json"));
  assert(manifest.includes("assets/farm-actions/harvest.webp"));
  for(const q of manifest)assert(fs.existsSync(new URL(q,root)),q);
 });

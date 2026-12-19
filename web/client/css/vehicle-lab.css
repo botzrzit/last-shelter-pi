@@ -7,7 +7,7 @@
 #vehicleLabHUD button,#vehicleLabHUD select{pointer-events:auto;background:#27291fee;border:1px solid #d9bc7990;color:#fff1ce;border-radius:10px;min-height:44px;padding:4px 11px;font:700 12px system-ui;touch-action:manipulation}
 #vehicleLabHUD select{max-width:122px}
 #vehicleLabHUD button:focus-visible,#vehicleLabHUD select:focus-visible{outline:2px solid #ffe09c;outline-offset:2px}
-#vehicleLabHUD #vehicleLabAction{position:absolute;inset-inline-end:max(20px,env(safe-area-inset-right));inset-block-end:max(24px,env(safe-area-inset-bottom));min-width:109px;min-height:52px;color:#fff4d4;background:#725025;box-shadow:0 3px 1px #322811,0 8px 20px #18170866}
+#vehicleLabHUD #vehicleLabAction{position:absolute;right:var(--edge-right,24px);bottom:var(--edge-bottom,24px);width:clamp(92px,28%,160px);margin:0;min-height:52px;color:#fff4d4;background:#725025;box-shadow:0 3px 1px #322811,0 8px 20px #18170866}
 #vehicleLabHUD #vehicleLabAction:disabled{opacity:.66}
 body.vehicle-lab-active #gameScreen :is(.game-head,.shelter-shortcuts,.game-footer,.action-pad,#worldGoal,#worldReadouts,#topSupplyDock,#survivorDock,#worldZoom,#labTools){display:none!important}
 body.vehicle-lab-active #gameScreen .mobile-controls{display:flex!important;pointer-events:none}
@@ -22,7 +22,10 @@ body.vehicle-lab-active #gameScreen .arena-wrap{flex:1;min-height:0}
 .campaign-pickup-controls #vehicleFuel{white-space:nowrap}
 .campaign-pickup-controls [hidden],.vehicle-lab-active .campaign-pickup-controls{display:none!important}
 
-#vehicleLabSpeedLimit{position:absolute;inset-inline-end:max(20px,env(safe-area-inset-right));inset-block-end:calc(max(24px,env(safe-area-inset-bottom)) + 61px)}
+#vehicleLabSpeedLimit{position:absolute;right:var(--edge-right,24px);bottom:calc(var(--edge-bottom,24px) + 61px);margin:0}
 #vehicleSpeedLimit{pointer-events:auto;flex:none;min-height:44px;max-width:120px;padding:4px 7px;
  background:#27291fee;border:1px solid #d9bc7990;color:#fff1ce;border-radius:9px;font:700 12px system-ui}
 .campaign-pickup-controls{flex-wrap:wrap;justify-content:flex-end;max-width:min(248px,calc(100% - 105px))}
+
+/* The joystick is physically left in both languages, including the rotated phone layout. */
+body.vehicle-lab-active #gameScreen .mobile-controls{direction:ltr;justify-content:flex-start}

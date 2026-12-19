@@ -6,7 +6,7 @@ const diagonal={1:"se",3:"sw",5:"nw",7:"ne"};
 const lengths={stand:8,east:8,west:8,"walk-side-v153":8,"walk-south-v153":8,"walk-north-v153":8,"idle-north-v153":1,tree:6,rock:8,axe:8,sideRifle:8,sidePistol:8,sideBow:8};
 const points={"rifle-ne": [25.5, -39.29], "rifle-sw": [-20.28, -20.45], "rifle-nw": [-25.64, -39.29], "rifle-se": [20.14, -20.45], "sideRifle": [20.14, -32.42], "pistol-ne": [19.61, -38.46], "pistol-sw": [-19.63, -20.8], "pistol-nw": [-19.75, -38.46], "pistol-se": [19.49, -20.8], "sidePistol": [17.62, -31.19], "bow-ne": [19.54, -32.25], "bow-sw": [-20.35, -26.38], "bow-nw": [-19.68, -32.25], "bow-se": [20.2, -26.48], "sideBow": [17.29, -32.65]};
 const images=new Map();
-function stage(id){const retained=window.LastShelterAssetLoader?.image?.(root+id+".webp");if(retained?.complete&&retained.naturalWidth)return retained;if(!images.has(id)){const a=new Image();a.decoding="async";a.src=root+id+".webp";images.set(id,a);}return images.get(id);}
+function stage(id){const retained=window.LastShelterAssetLoader?.image?.(root+id+".webp");if(retained)return retained;if(!images.has(id)){const a=new Image();a.decoding="async";a.src=root+id+".webp";images.set(id,a);}return images.get(id);}
 function preload(){for(const id in lengths)stage(id);for(const d of Object.values(diagonal))for(const w of ["rifle","pistol","bow"])stage(w+"-"+d);}
 function canPaint(id){const a=stage(id);return a.complete&&a.naturalWidth===W*(lengths[id]??4)&&a.naturalHeight===H;}
 function paint(ctx,p,id,f,flip=false,run=null){

@@ -19,6 +19,7 @@ const cap=t=>Math.max(0,Math.min(1,Number.isFinite(t)?t:0));
 const frame=t=>Math.max(0,marks.findLastIndex(m=>cap(t)>=m));
 let sheet;
 function prefetch(){
+ const warmed=window.LastShelterAssetLoader?.image(url);if(warmed)return sheet=warmed;
  if(!sheet){sheet=new Image();sheet.decoding="async";sheet.src=url;}
  return sheet;
 }

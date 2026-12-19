@@ -22,7 +22,7 @@ const drawable=image=>!!image?.complete&&image.naturalWidth===768&&image.natural
 function atlas(type){
  const path=pathFor(type);
  const retained=window.LastShelterAssetLoader?.image?.(path);
- if(drawable(retained))return retained;
+ if(retained)return retained;
  if(!extraArt.has(type)){const img=new Image();img.decoding="async";img.src=path;extraArt.set(type,img);}
  return extraArt.get(type);
 }

@@ -20,7 +20,7 @@ function boot(raw,saved=new Map(raw?[['lastShelterWorldV1',JSON.stringify(raw)]]
   ResizeObserver:class{observe(){}},performance:{now:()=>1},devicePixelRatio:1,
   matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},setTimeout(){},clearTimeout(){},
   requestAnimationFrame:()=>1,cancelAnimationFrame(){}};
- for(const f of ['shelter-cycle','zombie-roster','world-expansion','world-encounters','crew','farm-art','farm','restaurant','bow-art','bear-hunt','vehicle'])
+ for(const f of ['shelter-cycle','zombie-roster','world-expansion','world-encounters','crew','farm-art','farm','restaurant','bow-art','bear-hunt','vehicle','vehicle-trial-sprites'])
   vm.runInNewContext(js(f),c);
  if(fx){
   vm.runInNewContext(js('vehicle-lab'),c);
@@ -305,5 +305,6 @@ test("from the authenticated Pi home button, lab boarding, animation tick, and e
 
 test("campaign draws the visible truck sprite in the world canvas",()=>{
  const {q,visual}=boot({vehicle:{owned:true,x:1720,y:1870,fuel:100},base:{player:{x:1753,y:1903}}});
- q.render(); assert(visual.includes("assets/frontier/car-11.webp"), "fallback truck canvas sprite");
+ q.render(); assert(visual.some(f=>f?.includes("vehicle-trial/truck-isolated-")), "approved pickup canvas sprite");
+ assert(!visual.some(f=>f?.includes("car-11")));
 });

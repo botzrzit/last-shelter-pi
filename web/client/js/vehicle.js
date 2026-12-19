@@ -53,29 +53,7 @@ function freePoint(center,r,free){
  }
  return null;
 }
-const img=new Image();img.src="assets/frontier/car-11.webp";
 const crate=new Image();crate.src="assets/loot-a/wood-crate-ground.webp";
-function draw(ctx,s,x,y,rolling=false,clock=0){
- const heading=s.heading||0,flip=Math.cos(heading)>0;
- ctx.save();
- ctx.beginPath();ctx.ellipse(x,y+5,44,16,0,0,Math.PI*2);ctx.fillStyle="#15181266";ctx.fill();
- if(rolling){
-  const px=x-Math.cos(heading)*27,py=y-Math.sin(heading)*16;
-  for(let i=0;i<3;i++){const f=(clock/200+i/3)%1;ctx.beginPath();
-   ctx.ellipse(px-Math.cos(heading)*17*f,py-Math.sin(heading)*11*f,3+6*f,2+3*f,0,0,Math.PI*2);
-   ctx.fillStyle="rgba(195,165,102,"+(.25*(1-f))+")";ctx.fill();}
- }
- ctx.translate(x,y);
- if(flip)ctx.scale(-1,1);
- if(img.complete&&img.naturalWidth&&img.naturalHeight){
-  const w=DISPLAY_WIDTH,h=w*img.naturalHeight/img.naturalWidth;
-  ctx.rotate(Math.sin(heading)*(flip?.22:-.22));
-  ctx.drawImage(img,-w/2,-h+22,w,h);
- }else{
-  ctx.fillStyle="#546a6e";ctx.fillRect(-46,-29,92,48);
- }
- ctx.restore();
-}
 function drawPoint(ctx,p,depot=false){
  ctx.save();
  ctx.translate(p.x,p.y);
@@ -89,5 +67,5 @@ function drawPoint(ctx,p,depot=false){
  if(depot){ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillStyle="#f1da9c";ctx.fillText("⛽",0,-25);}
  ctx.restore();
 }
-window.LastShelterVehicle=Object.freeze({WRECK,DEPOT,PARTS,CAPACITY,REPAIR_SCRAP,MAX_FUEL,REFUEL,RATE,RADIUS,SPEED,DISPLAY_WIDTH,footprint,ITEMS,labels,read,total,needs,find,repair,store,takeFuel,fill,spend,near,freePoint,draw,drawPoint});
+window.LastShelterVehicle=Object.freeze({WRECK,DEPOT,PARTS,CAPACITY,REPAIR_SCRAP,MAX_FUEL,REFUEL,RATE,RADIUS,SPEED,DISPLAY_WIDTH,footprint,ITEMS,labels,read,total,needs,find,repair,store,takeFuel,fill,spend,near,freePoint,drawPoint});
 })();

@@ -10,7 +10,7 @@ class Image{
   else{const h=b.readUInt32LE(21);this.naturalWidth=(h&0x3fff)+1;this.naturalHeight=((h>>14)&0x3fff)+1;}}
 }
 const window={};vm.runInNewContext(read('js/pi-survivor-frames.js'),{window,Image});
-const F=window.LastShelterPiSurvivorFrames,manifest=JSON.parse(read('assets/pi-entry-files-v156.json'));
+const F=window.LastShelterPiSurvivorFrames,manifest=JSON.parse(read('assets/pi-entry-files-v'+read('js/game.js').match(/BUILD_REV="(\d+)"/)[1]+'.json'));
 test('selected files are present, and the new sheet does not change construction or gate artwork',()=>{
  F.preload();
  assert.equal(new Set(manifest).size,manifest.length);

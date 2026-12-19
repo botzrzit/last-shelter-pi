@@ -72,7 +72,7 @@ test("boarding from the other side walks around the oriented truck, and blocked 
 });
 test("the selectable top speed applies to real travel, including when steering",()=>{
  for(const [mode,factor] of [["slow",.35],["normal",.65],["full",1]]){
-  const s=launch("survivor");s.zombies=[];s.speedCap=mode;
+  const s=launch("survivor");s.zombies=[];s.speedCap=mode;s.car.heading=0;
   tick(s,east,42);
   assert(Math.abs(s.speed-factor*L.speedLimit)<1e-6);
   assert(Math.abs(s.car.wheelSP-factor)<1e-6);

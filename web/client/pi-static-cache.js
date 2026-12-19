@@ -3,10 +3,19 @@
 // Bump this generation (and the loader's registration URL) whenever a
 // release changes the media manifest or replaces any file at the same URL.
 // Additive release: preserve existing media cache; all changed art has a new path.
-const generation=171,mediaEpoch=145,prefix="last-shelter-pi-static-v",cacheName=prefix+mediaEpoch;
-const manifestPath="/assets/pi-entry-files-v171.json";
-const assetPath=/^assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|svg|wav|mp3)(?:\?v=\d+)?$/i;
-const mediaPath=/^\/assets\/.+\.(?:webp|png|jpe?g|svg|wav|mp3)$/i;
+const generation=172,mediaEpoch=145,prefix="last-shelter-pi-static-v",cacheName=prefix+mediaEpoch;
+const manifestPath="/assets/pi-entry-files-v172.json";
+const pathPattern=/^(?:assets\/[\w./-]+\.(?:webp|png|jpe?g|svg|wav|mp3|dat)|(?:js|css|i18n)\/[\w./-]+\.(?:js|css|json))(?:\?v=\d+)?$/i;
+const imagePath=/\.(?:webp|png|jpe?g|svg)(?:\?|$)/i;
+function mediaType(path){
+ if(imagePath.test(path))return /^image\//i;
+ if(/\.(wav|mp3)(?:\?|$)/i.test(path))return /^audio\//i;
+ if(/\.dat(?:\?|$)/i.test(path))return /^application\/octet-stream/i;
+ if(/\.css(?:\?|$)/i.test(path))return /^text\/css/i;
+ if(/\.json(?:\?|$)/i.test(path))return /^application\/json/i;
+ return /^(?:text|application)\/(?:x-)?javascript/i;
+}
+const canFetch=(response,path)=>response.ok&&!response.redirected&&mediaType(path).test(response.headers.get("content-type")||"");
 const silentGet={credentials:"omit",mode:"same-origin",redirect:"error"};
 const urls=path=>new URL(path,self.location.origin).href;
 let staticCache,allowList;
@@ -21,7 +30,7 @@ async function availableFiles(){
  if(source.status!==200)throw Error("manifest");
  const list=await source.clone().json();
  if(!Array.isArray(list)||!list.length||list.length>2000||new Set(list).size!==list.length||
-    list.some(p=>typeof p!=="string"||p.includes("..")||!assetPath.test(p)))throw Error("manifest");
+    list.some(p=>typeof p!=="string"||p.includes("..")||!pathPattern.test(p)))throw Error("manifest");
  if(!cached)await cache?.put(key,source).catch(()=>{});
  return new Set(list.map(urls));
 }
@@ -38,14 +47,13 @@ self.addEventListener("activate",event=>{
    for(const name of await caches.keys()){
     if(name.startsWith(prefix)&&/^\d+$/.test(name.slice(prefix.length))&&Number(name.slice(prefix.length))<mediaEpoch)await caches.delete(name);
    }
+   await (await storage())?.delete(urls("assets/frontier/car-11.webp"));
   }catch{}
   await self.clients.claim();
  })());
 });
 function valid(response,url){
- const type=response.headers.get("content-type")||"";
- return response.status===200&&!response.redirected&&
-  (/\.(?:wav|mp3)$/i.test(new URL(url).pathname)?/^audio\//i:/^image\//i).test(type);
+ return response.status===200&&canFetch(response,new URL(url).pathname);
 }
 const inflight=new Map(),differentRelease=new Set();
 function loadAsset(url,cache){
@@ -83,7 +91,7 @@ self.addEventListener("fetch",event=>{
   })());
   return;
  }
- if(mediaPath.test(url.pathname))event.respondWith(read(req));
+ if(pathPattern.test(url.pathname.slice(1)+url.search))event.respondWith(read(req));
 });
 self.addEventListener("message",event=>{
  const data=event.data,port=event.ports[0];
@@ -95,7 +103,7 @@ self.addEventListener("message",event=>{
   }
   return;
  }
- if(data?.type!=="delete-failed-media"||typeof data.path!=="string"||!assetPath.test(data.path)||data.path.includes("..")||!port)return;
+ if(data?.type!=="delete-failed-media"||typeof data.path!=="string"||!pathPattern.test(data.path)||data.path.includes("..")||!port)return;
  event.waitUntil((async()=>{
   try{
    const key=urls(data.path);
