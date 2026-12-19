@@ -3,8 +3,8 @@
 /* Audition mixing engine, now bound to the game’s existing AudioContext. */
 const GROUPS = Object.freeze({ambience:.60,music:.44,steps:.60,sfx:.78,voices:.35,ui:.53,vehicle:.58});
 const NATURE_CUES = new Set(["birds","wind","night","water","rain","foliage","distant_dog"]);
-const ROLES = {zombie_short:1,zombie_long:1,zombie_alert:2,zombie_attack:3};
-const COOLDOWNS = {step_dirt:.11,step_grass:.11,step_wood:.11,step_hard:.11,ui_click:.07,radio:.5};
+const ROLES = {zombie_short:1,zombie_long:1,zombie_alert:2,zombie_attack:3,zombieGrowl:1,zombieDeathVoice:2,zombieHit:2,zombieAlert:3,zombieAttack:4,eventLeader:5};
+const COOLDOWNS = {step_dirt:.11,step_grass:.11,step_wood:.11,step_hard:.11,step_water:.11,step_mud:.11,ui_click:.07,radio:.5};
 const clamp = (x,l=0,h=1) => Math.max(l,Math.min(h,Number.isFinite(x)?x:l));
 const KEY = "last-shelter.audio.review-v1";
 const same = (a,b) => (a.size===b.size&&[...a].every(([key,value])=>b.get(key)===value));
@@ -12,7 +12,7 @@ const pick = (choices, index) => choices.length>1 ? index==null
  ? Math.floor(Math.random()*choices.length)
  : (index+1+Math.floor(Math.random()*(choices.length-1)))%choices.length : 0;
 
-function planAudioWorld({night=false,zone="forest",raining=false,driving=false,threat=0,campfire=false}={}){
+function planAudioWorld({night=false,zone="forest",raining=false,driving=false,gravel=false,threat=0,campfire=false}={}){
  const desired = new Map();
  const safe=zone==="shelter";
  if(raining)desired.set("rain", safe?.38:.68);
@@ -26,7 +26,8 @@ function planAudioWorld({night=false,zone="forest",raining=false,driving=false,t
   else if(zone==="forest"||zone==="field")desired.set("birds",raining?.24:.53);
  }
  if(driving)desired.set("car_drive",.7);
- if(threat>=.48)desired.set("music_threat",.30+.48*clamp(threat));
+ if(gravel)desired.set("campaignGravel",.22);
+ if(threat>=.48){desired.set("music_threat",.30+.48*clamp(threat));desired.set("horde_far",threat>=.76?.19:.10);}
  else if(safe)desired.set("music_safe",.64);
  return desired;
 }
@@ -123,7 +124,7 @@ class AudioDirector {
   const strength=clamp(volume)*(NATURE_CUES.has(id)?this.natureGain:1)*(1-clamp(distance/Math.max(1,range)))**1.22;
   if(strength===0)return false;
   this.selected.set(id,index);
-  const item=this.start(buffer,id,{gain:strength,pan:clamp(pan,-1,1),rate:clamp(rate,.90,1.11),at});
+  const item=this.start(buffer,id,{gain:strength*(event.trim??1),pan:clamp(pan,-1,1),rate:clamp(rate,.90,1.11),at});
   if(event.group==="voices"){
    this.voice=item;
    const bus=this.groups.get("music")?.gain,t=at,reset=t+Math.min(6.8,buffer.duration);
@@ -144,11 +145,11 @@ class AudioDirector {
   }
   for(const [id,gain] of wanted){
    const item=this.loops.get(id);
-   if(item){this.ramp(item.trim.gain,gain,.34);continue;}
+   if(item){this.ramp(item.trim.gain,gain*(this.catalog[id].trim??1),.34);continue;}
    if(!this.catalog[id]?.loop)continue;
    wait.push(this.load(this.catalog[id].files[0]).then(buffer=>{
     if(!buffer||rev!==this.revision||!this.wanted.has(id)||this.loops.has(id))return;
-    this.loops.set(id,this.start(buffer,id,{loop:true,gain,fadeIn:this.catalog[id].group==="music"?1.45:.85}));
+    this.loops.set(id,this.start(buffer,id,{loop:true,gain:gain*(this.catalog[id].trim??1),fadeIn:this.catalog[id].group==="music"?1.45:.85}));
    }));
   }
   await Promise.all(wait);

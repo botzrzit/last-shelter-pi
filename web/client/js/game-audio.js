@@ -1,8 +1,10 @@
 /* Last Shelter soundscape: one shared renderer, no campaign values or rules. */
 (()=>{
 "use strict";
-const catalog=window.LastShelterSoundCatalog,lib=window.LastShelterSoundDirector;
-if(!catalog||!lib)return;
+const baseCatalog=window.LastShelterSoundCatalog,lib=window.LastShelterSoundDirector;
+if(!baseCatalog||!lib)return;
+const reviewed=window.LastShelterReviewedAudio??{};
+const catalog=Object.freeze({...baseCatalog,...reviewed});
 const KEY="lastShelterSoundMixV1";
 const channels=Object.freeze(["master","music","ambience","effects","voices"]);
 const DEFAULT=Object.freeze({master:1,music:1,ambience:1,effects:1,voices:1});
@@ -20,6 +22,7 @@ const mapped=Object.freeze({
 });
 const voices=new Set(["zombie","zombieAmbient","zombieGrowl","zombieMoan","zombieAlert","zombieAttack"]);
 let director=null,context=null,muted=false,activeKey="",warmOnce=false;
+let baseDirector=null;
 const failed=new Set();
 const failedUntil=new Map();
 function snapshot(){return Object.fromEntries(channels.map(k=>[k,mix[k]]));}
@@ -34,10 +37,10 @@ function apply(){
   old.setGroupVolume?.("voices",mix.voices);
  }
  if(!director)return;
- director.volume("master",.84*mix.master);
+ for(const renderer of [director,baseDirector])renderer?.volume("master",.84*mix.master);
  for(const [k,baseline] of Object.entries(lib.baselines)){
   const amount=k==="music"?mix.music:k==="ambience"?mix.ambience:k==="voices"?mix.voices:mix.effects;
-  director.volume(k,baseline*amount);
+  for(const renderer of [director,baseDirector])renderer?.volume(k,baseline*amount);
  }
 }
 function volume(k,n){
@@ -54,7 +57,7 @@ function stop(){
 }
 function setMuted(n){
  const next=!!n;if(next===muted)return;
- muted=next;director?.mute(next);
+ muted=next;director?.mute(next);baseDirector?.mute(next);
  if(next)stop();
 }
 function attach(audio,{natureGain=.60}={}){
@@ -62,12 +65,17 @@ function attach(audio,{natureGain=.60}={}){
  if(context!==audio){
   stop();context=audio;failed.clear();failedUntil.clear();warmOnce=false;
   director=new lib.AudioDirector(catalog,{base:"assets/soundscape-v124/",contextFactory:()=>audio,natureGain,
+   fetcher:url=>url.startsWith("assets/soundscape-v124/reviewed-ls-dec19/")
+    ? window.LastShelterReviewedAudioBytes(url.slice("assets/soundscape-v124/".length)).then(b=>new Response(b))
+    : fetch(url),
    onWarning:(_err,file)=>{if(file){failed.add(file);failedUntil.set(file,performance.now()+25_000);}}});
-  apply();director.mute(muted);
+  baseDirector=new lib.AudioDirector(baseCatalog,{base:"assets/soundscape-v124/",contextFactory:()=>audio,natureGain});
+  apply();director.mute(muted);baseDirector.mute(muted);
  }
  if(muted)return false;
  if(!director.unlocked){
   const unlock=director.unlock();
+  void baseDirector.unlock();
   if(!warmOnce){warmOnce=true;unlock?.then?.(ok=>{if(ok)for(const k of ["ui_click","step_dirt","step_hard","run_dirt","run_grass","wood_chop","bow","tree_fall","tree_land"])director?.warm(k);});}
  }
  return director.unlocked;
@@ -78,9 +86,14 @@ function play(name,opts={}){
  if(!event||event.loop||!director?.unlocked||muted)return false;
  // A failed optional addon gives later events back to the older bank.
  // Retry it on new interactions after a cooldown rather than fetching each frame.
- if(event.files.every(f=>failed.has(f)&&performance.now()<(failedUntil.get(f)??0)))return false;
- if(mix.effects===0||mix.master===0)return true;
- void director.play(id,{volume:opts.gain??1,pan:opts.pan??0,rate:opts.rate??1,maxDelay:opts.maxDelay}).catch(()=>{});
+ const isUnavailable=event.files.every(f=>failed.has(f)&&performance.now()<(failedUntil.get(f)??0));
+ const renderer=isUnavailable&&reviewed[id]?baseDirector:director;
+ if(isUnavailable&&(!baseCatalog[id]||!reviewed[id]))return false;
+ if((event.group==="voices"?mix.voices:mix.effects)===0||mix.master===0)return true;
+ const config={volume:opts.gain??1,pan:opts.pan??0,rate:opts.rate??1,maxDelay:opts.maxDelay};
+ void renderer.play(id,config).then(played=>{
+  if(!played&&reviewed[id]&&baseCatalog[id]&&renderer===director&&event.files.every(f=>failed.has(f)))return baseDirector.play(id,config);
+ }).catch(()=>{});
  return true;
 }
 function voice(name,played){
@@ -93,7 +106,7 @@ function scene(value){
   return;
  }
  const w={
-  zone:value.zone,night:!!value.night,raining:!!value.raining,driving:!!value.driving,campfire:!!value.campfire,
+  zone:value.zone,night:!!value.night,raining:!!value.raining,gravel:!!value.driving,campfire:!!value.campfire,
   threat:value.threat>=.76?.86:value.threat>=.45?.58:0
  };
  const key=JSON.stringify(w);
