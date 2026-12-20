@@ -6,7 +6,7 @@ const store=window.LastShelterStaticAssets;
 if(!bar||!pct||!message||!store)return;
 const retained=new Map(),loads=new Map(),completed=new Set();
 const imagePath=/\.(?:webp|png|jpe?g|svg)(?:\?|$)/i;
-const cacheRelease=251,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
+const cacheRelease=252,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
 let files,entries,critical,pending,done=false,setup,state="loading",wakeup;
 const tr=(key,fallback)=>window.LastShelterPiLocale?.text(key,fallback)??fallback;
 let sw;
@@ -65,6 +65,41 @@ function image(path,priority="auto",source){
  img.src=source||path;
  return img;
 }
+function peek(path){
+ const img=retained.get(path);
+ return img?.complete&&img.naturalWidth&&img.naturalHeight?img:null;
+}
+async function prepareOpening(groups){
+ const status=$("piOpeningStatus"),ar=()=>document.documentElement?.lang?.startsWith("ar");
+ const show=(state)=>{
+  if(!status)return;
+  status.hidden=state==="ready";
+  status.textContent=state==="failed"
+   ?(ar()?"تعذّر تجهيز المباني. اضغط دخول الملجأ للمحاولة مجددًا.":"Some buildings could not be prepared. Press Enter Shelter to retry.")
+   :(ar()?"جارٍ تجهيز صور المباني…":"Preparing building images…");
+ };
+ show("opening");
+ let pending=[...new Map(groups.map(value=>{
+  const paths=Array.isArray(value)?value:[value];
+  return [paths.join("|"),paths];
+ })).values()];
+ async function one(paths){
+  for(const path of paths){
+   if(peek(path))return true;
+   const asset=image(path,"high"), task=loads.get(path);
+   if(!asset||!task)continue;
+   try{await task;if(peek(path))return true;}catch{}
+  }
+  return false;
+ }
+ for(let attempt=0;attempt<2&&pending.length;attempt++){
+  const queue=pending;pending=[];let next=0;
+  async function worker(){while(next<queue.length){const item=queue[next++];if(!await one(item))pending.push(item);}}
+  await Promise.all(Array.from({length:Math.min(8,queue.length)},worker));
+ }
+ show(pending.length?"failed":"ready");
+ return !pending.length;
+}
 async function download(path,attempt){
  let response;
  if(ours()){
@@ -120,7 +155,7 @@ function start(){
  report("loading");
  pending=load().finally(()=>{pending=null;});return pending;
 }
-window.LastShelterAssetLoader=Object.freeze({start,get ready(){return done;},readyFor:()=>done,hide(){},image});
+window.LastShelterAssetLoader=Object.freeze({start,get ready(){return done;},readyFor:()=>done,hide(){},image,peek,prepareOpening});
 let hold=false;
 try{hold=sessionStorage.getItem("last-shelter-pi-login-first")==="1";}catch{}
 if(hold)report("hold");else void start();

@@ -1,7 +1,7 @@
 /* Public static assets only: neither session requests nor player saves enter this store. */
 (global=>{
 "use strict";
-const version=251, name="last-shelter-pi-content-v1";
+const version=252, name="last-shelter-pi-content-v1";
 const manifest="assets/pi-entry-files-v"+version+".json";
 const revisions="assets/pi-asset-revisions-v"+version+".json";
 const boot="assets/pi-boot-files-v"+version+".json";

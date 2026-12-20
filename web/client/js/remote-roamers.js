@@ -174,7 +174,8 @@ function campaignCreate(w,h,night,{playable=()=>true,checkpoint=null}={}){
 function campaignRecord(s){
  const g=s?.group;if(!s?.campaign||!g)return s?.checkpoint??null;
  return {seed:s.routeSeed,night:s.night,cursor:g.cursor,count:g.count,trail:g.trail.map(({x,y})=>[x,y]),
-  killed:[...s.killed].map(id=>Number(id.split(":").at(-1)))};
+  killed:[...s.killed].map(id=>Number(id.split(":").at(-1))),
+  ...(g.pursuing&&g.members.some(z=>!z.dead)?{pursuing:true,lastSeen:g.lastSeen}:{} )};
 }
 function campaignTrail(s,c,solids,clear){
  if(!Array.isArray(c?.trail)||c.trail.length<2||c.trail.length>128)return null;
@@ -204,6 +205,10 @@ function campaignTrain(s,p,roster,solids,clear){
  if(restored){
   const g=campaignMembers(s,restored,n,roster);
   g.cursor=Number.isSafeInteger(c?.cursor)&&c.cursor>=0&&c.cursor<s.itinerary.length?c.cursor:0;
+  const last=c?.lastSeen;
+  if(c?.pursuing===true&&g.members.length&&last&&Number.isFinite(last.x)&&Number.isFinite(last.y)&&last.x>=0&&last.x<=s.w&&last.y>=0&&last.y<=s.h){
+   g.pursuing=true;g.lastSeen={x:last.x,y:last.y};
+  }
   return g;
  }
  // Form the pack at an offscreen point with room for its complete trail.
@@ -285,7 +290,7 @@ function* campaignDetour(s,start,target,solids,clear,chase){
  const route=[];for(let p=best;p?.prev;p=p.prev)route.unshift({x:p.x,y:p.y});
  return route;
 }
-function campaignMove(s,g,target,dt,solids,clear,chasing){
+function campaignMove(s,g,target,dt,solids,clear,chasing,walkSpeed){
  const escaping=!chasing&&!clear(g.x,g.y,HORDE_BUFFER,false),bypass=escaping||chasing;
  if(!chasing){
   g.sectorGoal??=s.itinerary.length?sectorGoal(s,g,solids,clear):null;
@@ -299,7 +304,7 @@ function campaignMove(s,g,target,dt,solids,clear,chasing){
  if(chasing&&gap(g,target)<22){
   g.lookX=(target.x-g.x);g.lookY=(target.y-g.y);return;
  }
- if(g.planner&&chasing&&gap(g.planningTarget,target)>78){g.planner=null;g.route=null;}
+ if(g.planner&&chasing&&gap(g.planningTarget,target)>240){g.planner=null;g.route=null;}
  if(chasing&&s.time>=g.steerAt){
   g.steerAt=s.time+.31;
   const q=travelStep(g,target,310);
@@ -329,17 +334,24 @@ function campaignMove(s,g,target,dt,solids,clear,chasing){
   g.validateAt=s.time+.65;
   if(!campaignLine(s,g,next,solids,clear,bypass)){g.route=null;return;}
  }
- const q=travelStep(g,next,dt*(chasing?CHASE:WALK));
+ const pace=chasing?(Number.isFinite(walkSpeed)&&walkSpeed>0?walkSpeed:CHASE):WALK;
+ const q=travelStep(g,next,dt*pace);
  if(gap(g,q)>.01)advanceTrail(g,q,gap(q,next)<1);
 }
-function campaignTick(s,dt,p,roster,solids,clear,hit,visible,night){
+function clearPursuit(s){
+ const g=s?.group;
+ if(!g)return;
+ g.pursuing=false;g.chasing=false;g.seenUntil=0;g.lastSeen=null;
+ g.goal=null;g.steerAt=0;g.scanAt=0;g.route=null;g.planner=null;g.retryAt=0;
+}
+function campaignTick(s,dt,p,roster,solids,clear,hit,visible,night,exposed=true,walkSpeed){
  if(s.group&&s.night!==night&&!s.group.members.some(z=>!z.dead)){
   // A defeated pack comes back only on a new day, not in front of the player.
   s.routeSeed=night;s.group=null;s.checkpoint=null;s.killed.clear();s.retryAt=s.time+2;
   s.itinerary=campaignRoute({...s,night});
  }
  s.night=night;
- nightTick(s,dt,p,roster,solids,clear,hit,visible);
+ nightTick(s,dt,p,roster,solids,clear,hit,visible,exposed,walkSpeed);
 }
 function placeFollowers(g){
  const path=g.trail;
@@ -378,7 +390,7 @@ function advanceTrail(g,{x,y},end){
  if(n>.01){const next={x,y,d:last.d+n};path.push(next);g.d=next.d;g.headTransient=n<TRAIL_STEP&&!end;}
  while(path.length>3&&path[1].d<g.d-32*TOWLINE)path.shift();
 }
-function nightTick(s,dt,p,roster,solids,clear,hit,visible=()=>true){
+function nightTick(s,dt,p,roster,solids,clear,hit,visible=()=>true,exposed=true,walkSpeed){
  s.time+=dt;
  if(!s.group){
   if(s.time<s.retryAt)return;
@@ -387,28 +399,35 @@ function nightTick(s,dt,p,roster,solids,clear,hit,visible=()=>true){
   placeFollowers(s.group);
  }
  const g=s.group,live=g.members.filter(z=>!z.dead);
- if(!live.length){s.near=[];return;}
+ if(!live.length){s.near=[];if(s.campaign)clearPursuit(s);return;}
  if(s.time>=g.scanAt){
   g.scanAt=s.time+.24;
-  if(live.some(z=>gap(z,p)<=SIGHT&&visible(z,p))){g.seenUntil=s.time+7.5;g.lastSeen={x:p.x,y:p.y};}
+  if((!s.campaign||exposed)&&live.some(z=>gap(z,p)<=SIGHT&&visible(z,p))){
+   if(s.campaign)g.pursuing=true;
+   else g.seenUntil=s.time+7.5;
+   g.lastSeen={x:p.x,y:p.y};
+  }
  }
- const chasing=g.seenUntil>s.time;
+ // Only acquisition needs visual contact. Keep following an exposed survivor
+ // outside sight range, and wait at the last outside point while they hide.
+ if(s.campaign&&g.pursuing&&exposed)g.lastSeen={x:p.x,y:p.y};
+ const chasing=s.campaign?g.pursuing===true:g.seenUntil>s.time;
  if(g.chasing!==chasing){g.goal=null;g.steerAt=0;g.route=null;g.planner=null;g.retryAt=0;g.chasing=chasing;}
  for(let i=0;i<live.length;i++)live[i].lag=Math.max(i*TOWLINE,live[i].lag-dt*13);
  // On disengage, allow the train to move back out without getting stranded
  // between the wider patrol boundary and the closer pursuit boundary.
  const escaping=!chasing&&!clear(g.x,g.y,24,false);
- if(s.campaign)campaignMove(s,g,g.lastSeen,dt,solids,clear,chasing);
+ if(s.campaign)campaignMove(s,g,g.lastSeen,dt,solids,clear,chasing,walkSpeed);
  else moveTrain(s,g,chasing?g.lastSeen:p,dt,solids,escaping?(x,y,r)=>clear(x,y,r,true):clear,chasing);
  placeFollowers(g);
  s.near=nightQuery(s,{x:p.x-720,y:p.y-720,w:1440,h:1440});
  let contact=null,distance=Infinity;
  for(const z of s.near){
-  const d=gap(z,p);z.isStriking=chasing&&d<z.r+18&&visible(z,p);
+  const d=gap(z,p);z.isStriking=chasing&&(!s.campaign||exposed)&&d<z.r+18&&visible(z,p);
   if(z.isStriking&&s.campaign){z.lookX=p.x-z.x;z.lookY=p.y-z.y;}
   if(z.isStriking&&d<distance&&z.contactAt<=s.time){contact=z;distance=d;}
  }
  if(contact&&s.contactAt<=s.time&&hit(contact)!==false){s.contactAt=s.time+.75;contact.contactAt=s.time+1.25;}
 }
-window.LastShelterRemoteRoamers=Object.freeze({create,fill,query,tick,bounds,count,nightCreate,nightQuery,nightTick,campaignCreate,campaignTick,campaignRecord});
+window.LastShelterRemoteRoamers=Object.freeze({create,fill,query,tick,bounds,count,nightCreate,nightQuery,nightTick,campaignCreate,campaignTick,campaignRecord,clearPursuit});
 })();

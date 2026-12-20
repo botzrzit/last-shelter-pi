@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="242", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="252", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -861,6 +861,7 @@ function capture(){
  save.base={layout:BASE_LAYOUT,ever:[...g.built],walls:g.barricades.filter(w=>w.hp>0).map(w=>({...w})),
   trees:Object.fromEntries(g.trees.filter(t=>t.cut).map(t=>[t.id,t.regrow])),
   rocks:Object.fromEntries(g.rocks.filter(r=>r.cut).map(r=>[r.id,r.regrow])),
+  nodeYield:Object.fromEntries([...g.trees,...g.rocks].filter(t=>!t.cut&&savedNodeYield(t.harvestLeft)).map(t=>[t.id,t.harvestLeft])),
   mining:g.work?.target.kind==="rock"?{id:g.work.target.id,time:g.work.walk?(g.work.savedTime||0):g.work.time}:null,
   defenseJob:g.work?.target.kind==="horde-prep"?{id:g.work.target.defenseId,sector:g.work.target.sector,transitFrom:g.work.trenchTransit,movingFronts:g.work.trench?2:undefined,time:g.work.walk?(g.work.savedTime||0):g.work.time}:null,
   pendingWall:g.work&&["wall","reinforce","repair"].includes(g.work.target.kind)?{id:g.work.target.site||g.work.target.id,kind:g.work.target.kind,time:g.work.walk?(g.work.savedTime||0):g.work.time}:null,
@@ -1406,15 +1407,21 @@ function transferFieldCargo(direction,id,quantity){
 function showBagStorage(){
  if(!game?.paused||!atBagStorage())return;
  const bag=fieldCargo(),stock=storageStock(),total=LOGISTICS.used(bag),max=carryCapacity();
- const show=FIELD_LOAD_KEYS.filter(id=>stock[id]>0||bag[id]>0);
+ const show=FIELD_LOAD_KEYS.filter(id=>stock[id]>0||bag[id]>0), selections=new Map();
  showModal(`<section class="building-panel facility-sheet depot-cargo" data-no-i18n dir="${defenseText("rtl","ltr")}" aria-labelledby="depotCargoTitle">
  <header class="facility-header"><div><h2 class="facility-title" id="depotCargoTitle">${glyph("warehouse")} ${defenseText("مخزن الموارد","Supply depot")}</h2><p>${defenseText("انقل المؤن بين المخزن والحقيبة.","Move supplies between storage and your backpack.")}</p></div></header>
  <div class="bag-body"><section class="field-carry"><h3>${defenseText("حمولة الحقيبة","Backpack load")} · <bdi>${total} / ${max}</bdi></h3><progress max="${max}" value="${total}" aria-label="${defenseText("سعة الحقيبة","Backpack capacity")}"></progress>
  ${total>max?`<p>${defenseText("أغراضك القديمة محفوظة. أفرغ الفائض قبل أخذ مؤن جديدة.","Your existing cargo is safe. Unload the excess before taking more.")}</p>`:""}</section>
  <ul class="depot-list">${show.map(k=>{
- const deposit=Math.min(bag[k]||0,999999-stock[k]),take=Math.min(stock[k],Math.max(0,max-total)),limit=Math.max(deposit,take,1);
- return `<li><strong>${cargoName(k)}</strong><small>${defenseText("في المخزن","In storage")}: <bdi>${stock[k]}</bdi> · ${defenseText("في الحقيبة","In backpack")}: <bdi>${bag[k]||0}</bdi></small>
- <div class="depot-actions"><input type="number" inputmode="numeric" min="1" max="${limit}" value="1" id="depot-qty-${k}" aria-label="${defenseText("الكمية","Amount")}: ${cargoName(k)}">
+ const deposit=Math.min(bag[k]||0,999999-stock[k]),take=Math.min(stock[k],Math.max(0,max-total)),limit=Math.max(deposit,take);
+ const value=limit?1:0;
+ selections.set(k,{value,limit});
+ const title=cargoName(k),amount=defenseText("الكمية","Amount")+": "+title;
+ return `<li><strong>${title}</strong><small>${defenseText("في المخزن","In storage")}: <bdi>${stock[k]}</bdi> · ${defenseText("في الحقيبة","In backpack")}: <bdi>${bag[k]||0}</bdi></small>
+ <div class="depot-actions"><div class="depot-stepper" role="group" aria-label="${amount}" dir="ltr">
+ <button type="button" class="secondary" id="depot-minus-${k}" aria-label="${defenseText("إنقاص كمية","Decrease amount")}: ${title}" disabled>−</button>
+ <output id="depot-qty-${k}" aria-label="${amount}">${value}</output>
+ <button type="button" class="secondary" id="depot-plus-${k}" aria-label="${defenseText("زيادة كمية","Increase amount")}: ${title}" ${limit<=1?"disabled":""}>+</button></div>
  <button type="button" class="secondary" id="depot-put-${k}" ${deposit?"":"disabled"}>${defenseText("أودع","Deposit")}</button>
  <button type="button" class="primary" id="depot-get-${k}" ${take?"":"disabled"}>${defenseText("خذ","Take")}</button>
  <button type="button" class="secondary" id="depot-fill-${k}" ${take?"":"disabled"}>${defenseText("املأ بهذا","Fill with this")}</button></div></li>`;
@@ -1428,9 +1435,20 @@ function showBagStorage(){
  const b=$(id);(b&&!b.disabled?b:$("depot-close"))?.focus?.({preventScroll:true});
  };
  for(const k of show){
+  const selection=selections.get(k),out=$("depot-qty-"+k),minus=$("depot-minus-"+k),plus=$("depot-plus-"+k);
+  const step=delta=>{
+   if(!selection.limit)return;
+   const next=Math.max(1,Math.min(selection.limit,selection.value+delta));
+   if(next===selection.value)return;
+   selection.value=next;out.textContent=String(next);
+   minus.disabled=next<=1;plus.disabled=next>=selection.limit;
+   const other=delta>0?minus:plus;
+   if(document.activeElement===(delta>0?plus:minus)&&(delta>0?plus:minus).disabled)other.focus?.({preventScroll:true});
+  };
+  minus.onclick=()=>step(-1);plus.onclick=()=>step(1);
   for(const [kind,dir] of [["put","deposit"],["get","take"],["fill","take"]]){
    const id="depot-"+kind+"-"+k;
-   $(id).onclick=()=>run(dir,k,kind==="fill"?undefined:Number($("depot-qty-"+k).value),id);
+   $(id).onclick=()=>run(dir,k,kind==="fill"?undefined:selection.value,id);
   }
  }
  $("depot-empty").onclick=()=>run("deposit",undefined,undefined,"depot-empty");
@@ -1452,6 +1470,17 @@ function storeHarvest(kind,amount){
   game.supplies.push({x,y,type:kind,harvest:true,remaining:left,life:16});
  }
  return found.count;
+}
+const sourceResourceMode=g=>!!(PI_NETWORK&&housesOnly(g));
+const savedNodeYield=n=>Number.isInteger(n)&&n>0&&n<=60?n:undefined;
+function gatherFromNode(g,site,kind,full){
+ if(!sourceResourceMode(g)){return {taken:storeHarvest(kind,full),exhausted:true};}
+ const amount=savedNodeYield(site.harvestLeft)??full;
+ const found=carryPickup({[kind]:amount});
+ if(!found){save[kind]+=amount;delete site.harvestLeft;return {taken:amount,exhausted:true};}
+ const left=found.left[kind]||0;
+ if(left)site.harvestLeft=left;else delete site.harvestLeft;
+ return {taken:found.count,exhausted:!left};
 }
 const supplyMed=()=>fieldBagHere()?(fieldCargo().med||0):save.med+(fieldBagAllowed()?(fieldCargo().med||0):0);
 const logisticsText=n=>LOGISTICS.format(n,defenseLanguage()==="ar");
@@ -2076,9 +2105,12 @@ function fieldUpdate(dt){
     save.wood-=j.w;save.scrap-=j.s;save.energy-=j.e;
     if(rock){
      const stones=STONE_PER_ROCK+(perks("scavenger").mineStone||0);
-     rock.cut=true;rock.regrow=Date.now()+ROCK_RECOVERY;
-     if(j.pickCycle&&j.pickHit?.final)rock.breakFx={...j.pickHit,elapsed:Math.max(0,j.time-j.pickHit.at)};
-     const taken=storeHarvest("stone",stones);gain(5,0);
+     const {taken,exhausted}=gatherFromNode(g,rock,"stone",stones);
+     if(exhausted){
+      rock.cut=true;rock.regrow=Date.now()+ROCK_RECOVERY;
+      if(j.pickCycle&&j.pickHit?.final)rock.breakFx={...j.pickHit,elapsed:Math.max(0,j.time-j.pickHit.at)};
+      gain(5,0);
+     }
      missionEvent({type:"gather",resource:"stone",amount:taken});
      playCue("stone");toast(`جمعت ${taken} حجرًا · اضغط على قطعة سور لتدعيمها`);
     }else if(wall){
@@ -2089,7 +2121,9 @@ function fieldUpdate(dt){
      damaged.hp+=fixed;playCue("repair");toast(`أُصلح ${damaged.gate?"الباب":"السور"} · +${Math.round(fixed)} متانة`);missionEvent({type:"repair",wall:damaged.site,amount:1});
     }else if(f.kind==="tree"){
      const t=g.trees.find(t=>t.id===f.id),wood=WOOD_PER_TREE+(perks("scavenger").chopWood||0);
-     t.cut=true;t.regrow=Date.now()+TREE_RECOVERY;t.fallElapsed=0;playSfx("treeFallStart",{gain:.61,maxDelay:.12});const taken=storeHarvest("wood",wood);gain(8,0);missionEvent({type:"gather",resource:"wood",amount:taken});toast(`جمعت ${taken} خشبًا`);
+     const {taken,exhausted}=gatherFromNode(g,t,"wood",wood);
+     if(exhausted){t.cut=true;t.regrow=Date.now()+TREE_RECOVERY;t.fallElapsed=0;playSfx("treeFallStart",{gain:.61,maxDelay:.12});gain(8,0);}
+     missionEvent({type:"gather",resource:"wood",amount:taken});toast(`جمعت ${taken} خشبًا`);
     }else if(f.kind==="wall"){
      game.selectedFoundation=null;
      const first=!g.built.has(f.id);
@@ -2576,12 +2610,13 @@ function drawHouseSupplies(g,h){
  for(const q of h.loot||[]){
   const contents=remainingHouseSupply(q);if(!contents)continue;
   const {x,y}=HOUSE_FLOOR.toWorld(h.plan,q.x,q.y);
-  const width=Math.max(15,Math.min(27,h.plan.width*.178));
+  const small=PI_NETWORK;
+  const width=small?Math.max(11,Math.min(16,h.plan.width*.106)):Math.max(15,Math.min(27,h.plan.width*.178));
   const kind=Object.keys(contents)[0]||"wood";
-  const art=loadHouseGroundArt(kind);
+  const art=loadHouseGroundArt(small?(kind==="wood"?"wood-crate":["stone","scrap"].includes(kind)?"metal-crate":kind):kind);
   // Ground items are distinct from furnishings, even while the artwork loads.
-  ctx.save();ctx.fillStyle="#171611d9";ctx.strokeStyle="#e4b66f";ctx.lineWidth=1.2;
-  ctx.beginPath();ctx.ellipse(x,y+3,width*.51,width*.29,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.save();ctx.fillStyle=small?"#1716118a":"#171611d9";ctx.strokeStyle="#e4b66f";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.ellipse(x,y+3,width*.46,width*(small?.18:.29),0,0,Math.PI*2);ctx.fill();if(!small)ctx.stroke();
   if(!drawGroundLoot(art,x,y+4,width)&&!drawGroundLoot(cacheSprite("wood-crate","ground"),x,y+4,width)){
    ctx.fillStyle="#ffdf8d";ctx.beginPath();ctx.moveTo(x,y-9);ctx.lineTo(x+6,y-3);ctx.lineTo(x,y+3);ctx.lineTo(x-6,y-3);ctx.closePath();ctx.fill();
   }
@@ -2994,7 +3029,40 @@ function setupWildlife(g,scope){
   g.wolves=wolf.create({spawns,fixedHomes:!!layout,cooldowns:save.wolfCooldowns});
  }
 }
-function enterWorld(scope="campaign"){
+let campaignLaunch=null;
+function startCampaign(afterEnter){
+ if(campaignLaunch||game)return campaignLaunch;
+ const assets=window.LastShelterAssetLoader;
+ if(!assets?.prepareOpening){
+  if(!playerMayEnter())return;
+  unlockSound();if(enterWorld()!==false)afterEnter?.();return;
+ }
+ if(!playerMayEnter())return;
+ unlockSound();
+ const originalSave=save,home=$("home");
+ campaignLaunch=(async()=>{
+  try{
+   await assets.start("campaign");
+   if(game||save!==originalSave||!home.classList.contains("active"))return;
+   const opened=await enterWorld("campaign",{waitForOpening:true});
+   if(!opened&&!game&&home.classList.contains("active"))toast(defenseText("تعذّر تجهيز صور المباني. اضغط دخول الملجأ للمحاولة مجددًا.","Some buildings could not be prepared. Press Enter Shelter to retry."));
+   if(opened)afterEnter?.();
+  }finally{campaignLaunch=null;}
+ })();
+ return campaignLaunch;
+}
+function openingBuildingPaths(g){
+ const paths=facilities().flatMap(f=>level(f.id)>0?[buildingAsset(f,level(f.id))]:[]);
+ for(const key of ["wood","metal","gate"])paths.push("assets/buildings/wall-"+key+".webp");
+ for(const key of ["facility-plot","facility-worksite","wall-foundation","side-timber","side-metal","recycler","water-tower","freight-depot","shipping-rust","shipping-olive","quarry","relay","marsh-bridge"]){
+  paths.push("assets/world-art/"+key+".webp"+(key==="side-timber"||key==="side-metal"?"?v=34":""));
+ }
+ // The arena is still hidden. Its landscape dimensions can't exceed the larger
+ // viewport edge on either axis, including rotation while entering on a phone.
+ const span=Math.max(window.innerWidth||0,window.innerHeight||0,600)/CAMERA_ZOOMS[zoomIndex]+180;
+ return [...paths,...(LAND?.openingAssets?.({x:g.player.x-span/2,y:g.player.y-span/2},span,span)||[])];
+}
+function enterWorld(scope="campaign",{waitForOpening=false}={}){
  if(!playerMayEnter(scope))return false;
  if(LOGISTICS)sanitizeTimedJobs();
  if(scope==="campaign"&&!PI_MODE){window.LastShelterSurvivorV150?.preload?.();WORLD_LIFE?.preload();FIELD_ACTIONS?.preload();originalAxeArt()?.preload();}
@@ -3051,21 +3119,27 @@ function enterWorld(scope="campaign"){
   }),spawn:base.spawn??.7,paused:false,ended:false,
   damageFlash:0,autosave:0,trees:treeLocations.map(({id,x,y})=>{
    const regrow=base.trees?.[id]||(legacy?.trees?.includes(id)?Date.now()+TREE_RECOVERY:0);
-   return {id,kind:"tree",name:"شجرة",x,y,regrow,cut:regrow>Date.now()};
+   return {id,kind:"tree",name:"شجرة",x,y,regrow,cut:regrow>Date.now(),harvestLeft:savedNodeYield(base.nodeYield?.[id])};
   }),rocks:rockLocations.map(({id,x,y,art,w})=>{
    const regrow=Number.isFinite(base.rocks?.[id])?base.rocks[id]:0;
-   return {id,x,y,art,w,hw:15,hh:9,kind:"rock",name:"صخور",regrow,cut:regrow>Date.now()};
+   return {id,x,y,art,w,hw:15,hh:9,kind:"rock",name:"صخور",regrow,cut:regrow>Date.now(),harvestLeft:savedNodeYield(base.nodeYield?.[id])};
   }),wallSites,barricades:walls,built:new Set(base.ever||oldIDs)};
- game.supplies=restoreLooseSupplies(game,housesOnly()?base.supplies?.filter?.(s=>s.harvest):base.supplies);
+ if(sourceResourceMode(game)){
+  // Preserve existing earned overflow once without leaving loose markers.
+  for(const item of Array.isArray(base.supplies)?base.supplies:[]){
+   if(item?.harvest&&outsideSupply(item))save[item.type]+=item.remaining;
+  }
+  if(Array.isArray(base.supplies))base.supplies=[];
+ }else game.supplies=restoreLooseSupplies(game,housesOnly()?base.supplies?.filter?.(s=>s.harvest):base.supplies);
  game.spawnSerial=Math.max(game.spawnSerial,...game.zombies.map(z=>Number.isSafeInteger(z.raidSpawnId)?z.raidSpawnId+1:0));
  game.horde=restoreHorde(game);
  restoreHordeSerials(game);
  if(!game.horde&&game.phase==="night")game.zombies=game.zombies.filter(z=>!z.horde);
- if(campaignRoamingHorde(game)&&!game.horde)game.zombies=game.zombies.filter(z=>!z.pack||z.siege);
+ if(campaignRoamingHorde(game)&&!game.horde)game.zombies=game.zombies.filter(z=>!z.pack||z.siege||z.persistentPursuit===true);
  restoreTrenchIngress(game);
  if(!PI_MODE&&!game.buildTrial&&!game.horde&&save.hordeChallenge?.result==="active")delete save.hordeChallenge;
  if(game.phase==="night")for(const z of game.zombies)if(z.day&&z.pack){
-  z.day=false;z.dayAggro=false;delete z.heardStep;z.siege=!!(game.assault&&withinCamp(player));
+  z.day=false;z.dayAggro=false;delete z.heardStep;z.siege=!z.persistentPursuit&&!!(game.assault&&withinCamp(player));
  }
  if(vehicleEnabled(game)){
   setupVehicle(game);
@@ -3127,8 +3201,21 @@ function enterWorld(scope="campaign"){
  }
  for(const f of facilities())if(level(f.id))facilitySprite(f,level(f.id));
  for(const id of ["facility-plot","facility-worksite","wall-foundation","side-timber","side-metal","farm-strip","story-radio","recycler"])WORLD_ART?.asset(id);
- show("gameScreen");$("fieldUpgrade").hidden=true;resizeCanvas();setCombatMode(constructionSave?"rifle":save.armory.equipped,{remember:false});tickTimedBuildings(game);refreshHud();persist();
- last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+ const g=game;
+ const reveal=()=>{
+  show("gameScreen");$("fieldUpgrade").hidden=true;resizeCanvas();setCombatMode(constructionSave?"rifle":save.armory.equipped,{remember:false});tickTimedBuildings(game);refreshHud();persist();
+  last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+ };
+ if(waitForOpening){
+  const paths=openingBuildingPaths(g),record=save;
+  // The scene must not run input, autosave, or animation while still covered.
+  game=null;
+  return window.LastShelterAssetLoader.prepareOpening(paths).then(ready=>{
+   if(!ready||game||save!==record||!$("home").classList.contains("active"))return false;
+   game=g;reveal();render();return true;
+  });
+ }
+ reveal();
 }
 function withinCamp(p){const g=circleConfigs[activePerimeter()];return Math.abs(p.x-HOME_X)<=Math.max(510,g.bx+70)&&Math.abs(p.y-BASE_H/2)<=Math.max(415,g.by+65);}
 function startNight({auto=false,horde=false}={}){
@@ -3151,7 +3238,7 @@ function startNight({auto=false,horde=false}={}){
  // Roamers kept their daytime restriction at sunset. When a pack already
  // occupied the night slots, it could wait harmlessly outside all night.
  for(const z of g.zombies)if(z.day){
-  z.day=false;z.dayAggro=false;delete z.heardStep;z.siege=!!(g.assault&&withinCamp(g.player));
+  z.day=false;z.dayAggro=false;delete z.heardStep;z.siege=!z.persistentPursuit&&!!(g.assault&&withinCamp(g.player));
   // Routes have a phase-relative clock; a prior day route cannot expire at night.
   zombieNavigation.delete(z);zombieShoreRoutes.delete(z);
  }
@@ -3199,6 +3286,7 @@ function finishNight(won,hordeResult=null){
  }else{
   playSfx("survivorFall",{gain:.60});playSfx("eventDefeat",{gain:.75});
   if(g.driving)parkVehicle(g,true);
+  if(campaignRoamingHorde(g))REMOTE_ROAMERS.clearPursuit(g.nightPatrols);
   g.player.x=HOME_X;g.player.y=BASE_H/2+64;
   placeOnFreeGround(g.player);
  }
@@ -3216,7 +3304,7 @@ function refreshHud(){
  if(g.suppressRaidHud)return;
  if(g.batchingHud){g.batchingHud.pending=true;return;}
  const brief=!PI_MODE?window.LastShelterQuietCards:null,now=brief?performance.now():0;
- refreshFogCampaign(g);syncCameraZoom();refreshHomeAccess(g);refreshTimedHud(g);
+ refreshFogCampaign(g);syncCameraZoom();refreshHomeAccess(g);refreshTimedHud(g);refreshRunControl(g);
  const board=$("rebuildLive"),project=rebuildAllowed()?save.reconstruction:null;
  if(board){
   board.hidden=!(project&&project.phase!=="idle");
@@ -3395,6 +3483,31 @@ function towTruck(){return save.towTruck?.owned?save.towTruck:null;}
 function towWrecks(g){
  const s=towTruck();
  return (g.towSites||[]).filter(w=>!s?.delivered.includes(w.id)).map(w=>({...w,heading:-.5,...s?.moved[w.id]}));
+}
+const WRECK_SCRAP_PER_DAY=6;
+function wreckScrapRemaining(id){
+ const record=save.wreckScrap,amount=record?.day===marketDay()?record.used?.[id]:0;
+ return Math.max(0,WRECK_SCRAP_PER_DAY-(Number.isInteger(amount)&&amount>=0?amount:0));
+}
+function nearbyScrapWreck(g){
+ if(!sourceResourceMode(g)||!towEnabled(g)||g.phase!=="day"||g.driving||g.homeRoom||g.towerRide||g.fortHidden)return null;
+ const p=g.player,attached=towTruck()?.attached;
+ const nearby=towWrecks(g).filter(w=>w.id!==attached&&wreckScrapRemaining(w.id)>0&&CAR.near(p,w,56));
+ if(!nearby.length)return null;
+ const obstacles=solids(p);
+ return nearby.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))
+  .find(w=>!zombieTrace(p,w,3,obstacles.filter(o=>o.towId!==w.id&&TOW.landmarkObstacleId(o)!==w.id)))||null;
+}
+function collectWreckScrap(g,w){
+ if(g!==game||g.paused||nearbyScrapWreck(g)?.id!==w.id)return false;
+ const n=wreckScrapRemaining(w.id),prior={cargo:save.fieldCargo,scrap:save.scrap,wreck:save.wreckScrap};
+ const found=carryPickup({scrap:n}),taken=found?found.count:n;
+ if(!taken)return false;
+ if(!found)save.scrap+=taken;
+ const day=marketDay(),used=prior.wreck?.day===day?prior.wreck.used:{};
+ save.wreckScrap={day,used:{...used,[w.id]:WRECK_SCRAP_PER_DAY-n+taken}};
+ if(!persist()){save.fieldCargo=prior.cargo;save.scrap=prior.scrap;save.wreckScrap=prior.wreck;return false;}
+ playSfx("pickup",{gain:.66});refreshHud();toast(cargoName("scrap")+" +"+taken);return true;
 }
 // The collision index owns the original fixed landmark boxes. Replace only
 // cars that have moved, with the same boxes translated to the new position.
@@ -3706,6 +3819,7 @@ function vehicleAction(g=game){
  if(g.driving)return {kind:"park",label:g.towDriving?localizedUiText("انزل من شاحنة السحب","Exit tow truck"):"انزل من السيارة"};
  const p=g.player;
  if(towEnabled(g)&&towTruck()&&CAR.near(p,towTruck(),54))return {kind:"tow-board",label:localizedUiText("قد شاحنة السحب","Drive tow truck")};
+ const wreck=nearbyScrapWreck(g);if(wreck)return {kind:"wreck-scrap",wreck,label:localizedUiText("فكّك خردة السيارة","Salvage wreck")};
  if(!vehicleMissionAvailable())return null;
  const s=vehicleData(),marker=vehicleMarker(g);
  if(CAR.near(p,marker,60))return {kind:"car",label:s.owned?"السيارة والصندوق":s.inspected?"إصلاح السيارة":"افحص السيارة"};
@@ -3856,6 +3970,7 @@ function interactVehicle(){
  const s=vehicleData();
  if(q.kind==="park"){parkVehicle(g);return;}
  if(q.kind==="tow-board"){boardTow(g);return;}
+ if(q.kind==="wreck-scrap"){collectWreckScrap(g,q.wreck);return;}
  if(q.kind==="part"){
   if(CAR.find(s,q.spot.id)){if(save.waypoint===q.spot.id)save.waypoint=vehicleDestinations(g).find(p=>p.id.startsWith("vehicle-part-"))?.id||CAR.WRECK.id;
    playSfx("pickup",{gain:.65});persist();refreshHud();toast("حصلت على "+q.spot.name);}
@@ -3953,8 +4068,10 @@ function tickRemoteRoamers(g,dt){
   const p=g.nightPatrols??=REMOTE_ROAMERS.campaignCreate(WW,HH,save.night,{
    playable:(x,y,r)=>FRONT?.insidePlayable?.(x,y,r)!==false,checkpoint:g.roamingCheckpoint
   });
-  REMOTE_ROAMERS.campaignTick(p,dt,g.player,ROSTER,solids,open,hit,(z,p)=>
-   !g.homeRoom&&!g.towerRide&&!inShelterLootZone(p.x,p.y,2,380)&&!zombieTrace(z,p,4,solids(z)),save.night);
+  const exposed=!g.homeRoom&&!g.towerRide;
+  const target=g.homeRoom?.outside||g.towerRide?.entry||g.player;
+  REMOTE_ROAMERS.campaignTick(p,dt,target,ROSTER,solids,open,hit,(z,p)=>
+   exposed&&!inShelterLootZone(p.x,p.y,2,380)&&!zombieTrace(z,p,4,solids(z)),save.night,exposed,survivorWalkSpeed(g));
  }else if(g.phase==="night"&&REMOTE_ROAMERS.nightTick){
    if(!g.nightPatrols||g.nightPatrols.night!==save.night){
    const p=g.nightPatrols=REMOTE_ROAMERS.nightCreate(WW,HH,save.night);
@@ -4026,6 +4143,7 @@ function updateHunt(g,dt){
    g.health=Math.max(0,g.health-damage);g.damageFlash=.17;playSfx("eventDamage",{gain:.69});
    if(g.health<=0){
     if(g.driving)parkVehicle(g,true);
+    if(campaignRoamingHorde(g))REMOTE_ROAMERS.clearPursuit(g.nightPatrols);
     p.x=HOME_X;p.y=BASE_H/2+66;placeOnFreeGround(p);g.health=g.maxHealth;
     g.work=null;g.bullets=[];g.huntBear=null;g.zombies=[];g.falls=[];g.daySpawn=undefined;p.axeSwing=null;p.pendingArrow=null;
     playSfx("eventDefeat",{gain:.67});persist();toast("عدت إلى الملجأ بعد مواجهة الدب · تقدمك محفوظ");
@@ -4149,13 +4267,7 @@ function refreshWeaponHud(){
  const next=availableTools();
  const hint=next.length>1?"تبديل السلاح (X)":huntEnabled()?"اصنع قوسًا في ورشة العمل أو استعمل الفأس.":"الفأس هو السلاح المتاح.";
  const mode=$("weaponMode"),action=$("attackBtn"),icon=equipmentIcon(tool)||glyphPath(p.icon);
- const run=$("runBtn");
- if(run){
-  const usable=originalRunEnabled()&&!game?.lab&&!game?.driving&&!game?.homeRoom&&!game?.photoStudio;
-  run.hidden=!usable;run.disabled=!usable;
-  run.setAttribute("aria-pressed",String(!!(usable&&keys.sprint)));
-  run.textContent=localizedUiText("جري","Run");
- }
+ refreshRunControl(game);
  if(!PI_MODE&&action.dataset)action.dataset.paintedIcon=towerStone?"legacy":paintedTool(tool);
  mode.setAttribute("aria-pressed",String(tool==="axe"));
  mode.setAttribute("aria-label",p.name+details+" · "+hint);
@@ -4811,6 +4923,11 @@ function drawOriginalPlayer(p){
  const shot=elapsed>=0&&elapsed<(window.LastShelterSurvivorFire?.durationFor?.(id)??.26)?
   {id,dx:p.shotX??p.dirX,dy:p.shotY??p.dirY,elapsed}:null;
  const aim=(!p.visualGait||p.visualGait==="idle"||p.towerRaised)?art?.held(p,activeTool,now):null;
+ if(!work&&!axe&&!bow&&!shot&&p.visualGait==="run"){
+  const r=window.LastShelterPiRunArt;
+  const heading=(Math.round(Math.atan2(p.dirY||0,p.dirX||0)/(Math.PI/4))+8)%8;
+  if(r?.draw(ctx,p,{heading,gait:"run",phase:p.visualStride}))return true;
+ }
  return art?.drawOriginal(ctx,p,{now,work,axe,bow,shot,aim});
 }
 function drawPlayer(p){
@@ -4899,20 +5016,41 @@ function drawPlayer(p){
 }
 // Keep precise walking on a light thumb movement; full movement also has a real jog speed.
 function originalRunEnabled(){
- return typeof PI_MODE!=="undefined"&&!PI_MODE&&window.LastShelterSurvivorV150?.runningReady?.()===true;
+ // The registered atlas has eight real run cels per direction. Do not turn
+ // the walk images into a run by stretching or lifting them.
+ return typeof PI_MODE!=="undefined"&&!PI_MODE&&window.LastShelterPiRunArt?.ready?.()===true;
+}
+function canUseRun(g){
+ return !!g&&!g.lab&&!g.buildTrial&&!g.driving&&!g.homeRoom&&!g.homeCross&&!g.towerRide&&!g.photoStudio&&!g.vehicleLab&&!g.hordeCardTrial&&!g.doorTrial&&!g.fogRescue&&!g.fortHidden&&!g.ended;
+}
+function refreshRunControl(g){
+ const run=$("runBtn");
+ if(!run)return;
+ const usable=canUseRun(g)&&originalRunEnabled();
+ const label=localizedUiText("جري","Run");
+ if(!usable&&keys.sprint)keys.sprint=false;
+ if(run.hidden===usable)run.hidden=!usable;
+ const disabled=!usable||g?.paused===true;
+ if(run.disabled!==disabled)run.disabled=disabled;
+ const pressed=String(usable&&!!keys.sprint);
+ if(run.getAttribute?.("aria-pressed")!==pressed)run.setAttribute("aria-pressed",pressed);
+ if(run.getAttribute?.("aria-label")!==label)run.setAttribute("aria-label",label);
+ if(run.textContent!==label)run.textContent=label;
 }
 function controlledFootStep(p,pace,dt,boost=1){
  return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1);
 }
 // Shorter visual running strides never multiply movement, stamina, or audible/noise travel.
 function playerStrideLength(gait){return gait==="run"?(originalRunEnabled()?ORIGINAL_RUN_STRIDE:RUN_STRIDE):WALK_STRIDE;}
+const CAMPAIGN_WALK_PACE=.72;
+function survivorWalkSpeed(g){return controlledFootStep(g.player,CAMPAIGN_WALK_PACE,1);}
 function movementIntent(){
  const kx=(keys.right?1:0)-(keys.left?1:0),ky=(keys.down?1:0)-(keys.up?1:0);
  const keyboard=kx!==0||ky!==0;
  const x=keyboard?kx:movePadState.x,y=keyboard?ky:movePadState.y,n=Math.hypot(x,y);
  const ordinary=keyboard?(keys.walk?.59:1):Math.min(1,n);
  const onFoot=!(typeof game!=="undefined"&&(game?.driving||game?.vehicleLab?.stage==="driving"));
- const pace=typeof PI_MODE!=="undefined"&&!PI_MODE&&onFoot&&(!originalRunEnabled()||!keys.sprint)?Math.min(.72,ordinary):ordinary;
+ const pace=typeof PI_MODE!=="undefined"&&!PI_MODE&&onFoot&&(!keys.sprint||!canUseRun(typeof game==="undefined"?null:game)||!originalRunEnabled())?Math.min(CAMPAIGN_WALK_PACE,ordinary):ordinary;
  return n?{dx:x/n,dy:y/n,pace}:{dx:0,dy:0,pace:0};
 }
 function zombieSound(cue,z,gain=.75){
@@ -5224,8 +5362,9 @@ function packShelteredByGate(g,z,p){
  if(!ENCOUNTERS?.isProtected(p,camp)||ENCOUNTERS.isProtected(z,camp))return false;
  return g.barricades.some(b=>b.gate&&b.ring===ring&&b.hp>0&&!b.open);
 }
-function zombieTravelPace(g,z,d,base,chasing){
- const pace=z.pack&&chasing&&ENCOUNTERS?ENCOUNTERS.packPace(z,d,base):base;
+function zombieTravelPace(g,z,d,base,chasing,walkSpeed){
+ if(chasing&&Number.isFinite(walkSpeed)&&walkSpeed>0)return walkSpeed;
+ const pace=z.pack&&!z.persistentPursuit&&chasing&&ENCOUNTERS?ENCOUNTERS.packPace(z,d,base):base;
  // Scale travel only: retain relative archetype speeds, chase behavior and attack cadence.
  return Math.min(g.horde&&z.horde?70:64,pace*(g.horde&&z.horde?.79:.74));
 }
@@ -5233,7 +5372,12 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
  if(z.dead||tickHordeDefense(g,z,dt))return;
  const hidden=!g.lab&&!!g.homeRoom,p=hidden?(g.homeRoom.outside||g.player):g.player,ox=z.x,oy=z.y,d=Math.hypot(p.x-z.x,p.y-z.y);
  if(g.phase==="night"&&z.heardStep)delete z.heardStep;
+ const continuous=campaignRoamingHorde(g)&&!g.horde&&!g.hordeCardTrial&&!g.doorTrial&&!g.fogRescue;
  let intent=z.day&&!z.pack&&ENCOUNTERS?ENCOUNTERS.dayIntent(z,p,dayCamp,save.night,g.dayElapsed||0):null;
+ if(continuous&&!hidden&&((z.day&&intent?.chasing)||(!z.day&&!g.towerRide&&!z.siege&&!LEADERS?.get(z.type)&&d<=230))&&!z.persistentPursuit){
+  if(!zombieTrace(z,p,2,solids(z))){z.persistentPursuit=true;z.pack=true;z.dayAggro=true;delete z.heardStep;}
+  else if(z.day)intent=ENCOUNTERS.dayIntent(z,null,dayCamp,save.night,g.dayElapsed||0);
+ }
  z.investigating=!!intent?.investigating;
  if(!hidden&&!g.lab&&!g.buildTrial&&ENCOUNTERS&&intent?.chasing&&!z.pack&&!campaignRoamingHorde(g)){z.pack=true;z.dayAggro=true;}
  if(z.pack&&z.day&&ENCOUNTERS)intent=ENCOUNTERS.packIntent(z,p);
@@ -5257,7 +5401,7 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
  const slowed=z.towerSlowUntil>g.elapsed?(z.towerSlowPercent||0)/100:0;
  const t=(z.day?g.dayElapsed:g.elapsed)||0;
  const q=LEADERS?.get(z.type),baseSpeed=(q?LEADERS.movement(q,z,d,t):(ROSTER?.speed(z,d,t)??z.speed))*(intent?.speedScale??1);
- const speed=zombieTravelPace(g,z,d,baseSpeed,chasing)*(1-slowed);
+ const speed=zombieTravelPace(g,z,d,baseSpeed,chasing,continuous?survivorWalkSpeed(g):undefined)*(1-slowed);
  const margin=ZOMBIE_LOOKAHEAD+96;
  const obs=solids(z).filter(b=>(!b.wall||b.wall.hp>0)&&Math.abs(z.x-b.x)<=margin+b.hw&&Math.abs(z.y-b.y)<=margin+b.hh);
  if(z.day&&!z.pack&&dayCamp)obs.push(dayCamp);
@@ -5329,7 +5473,7 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
  if(melee){
   z.isStriking=true;z.attack-=dt;
   if(z.attack<=0){
-   z.attack=q?LEADERS.cadence(q,z):z.pack?.62:.7;
+   z.attack=q?LEADERS.cadence(q,z):z.pack&&!z.persistentPursuit?.62:.7;
    // Brief shared campaign contact recovery: overlapping zombies still attack,
    // but their hits do not all land on the same frame. Dedicated trials retain their rules.
    const campaign=!g.lab&&!g.buildTrial&&!g.hordeCardTrial&&!g.doorTrial&&!g.fogRescue;
@@ -6264,13 +6408,14 @@ function drawLandmark(row,cam,vw,vh){
  ctx.drawImage(landmarkArt,...r,x-w/2,y-h,w,h);
 }
 function drawRockStanding(r,cam,vw,vh){
- if(ROCK_LOOT_ART?.ready&&["rock0","rock1","rock3"].includes(r.id))drawGroundLoot(ROCK_LOOT_ART,r.x,r.y+8,r.w);
+ if(!sourceResourceMode(game)&&ROCK_LOOT_ART?.ready&&["rock0","rock1","rock3"].includes(r.id))drawGroundLoot(ROCK_LOOT_ART,r.x,r.y+8,r.w);
  else drawLandmark([r.art,r.x,r.y+8,r.w],cam,vw,vh);
 }
 function drawRock(r,cam,vw,vh){
  const j=game.work,art=originalRockImpact();
  const strike=!r.cut&&j?.target.id===r.id&&!j.walk?j.pickHit:null;
- const fx=r.breakFx||(strike?.final?strike:null);
+ const lastPortion=!sourceResourceMode(game)||!fieldBagHere()||fieldFree()>=(r.harvestLeft??STONE_PER_ROCK+(perks("scavenger").mineStone||0));
+ const fx=r.breakFx||(strike?.final&&lastPortion?strike:null);
  if(fx&&art){
   if(r.x<cam.x-85||r.x>cam.x+vw+85||r.y<cam.y-85||r.y>cam.y+vh+85)return;
   const t=fx.elapsed??Math.max(0,j.time-fx.at),fade=Math.min(1,t/.23);
@@ -6345,7 +6490,7 @@ function drawFacility(f){
   if(fraction<1){ctx.beginPath();ctx.rect(x,baseY-b.h*fraction,b.w,b.h*fraction);ctx.clip()}
   if(PLACE_ART&&!game.fogRescue&&!COMBAT_TOWERS.includes(f.id))PLACE_ART.shade(ctx,a.img,x,b.y,b.w,b.h);
   else ctx.drawImage(a.img,x,b.y,b.w,b.h);
-  if(f.id==="workshop"&&fraction===1){
+  if(f.id==="workshop"&&fraction===1&&!sourceResourceMode(game)){
    // Distinguish the recycler's stockpile from the workbench, which uses the tool-house artwork.
    if(DROP_ART.scrap.ready)drawGroundLoot(DROP_ART.scrap,f.x+f.hw*.72,baseY,23);
    if(DROP_ART.wood.ready)drawGroundLoot(DROP_ART.wood,f.x-f.hw*.64,baseY+2,20);
@@ -7157,10 +7302,10 @@ if($("towerAccess"))$("towerAccess").onclick=toggleTowerAccess;
 
 if($("cancelDefenseBriefing"))$("cancelDefenseBriefing").onclick=()=>endDefenseBriefing(game,defenseText("أُلغي التجمع. يمكنك استئنافه من الورشة.","Assembly canceled. Restart from the workshop."));
 const runButton=$("runBtn");
- if(runButton)runButton.onclick=()=>{
-  if(!originalRunEnabled()||!game||game.paused||game.ended||runButton.disabled)return;
-  keys.sprint=!keys.sprint;refreshWeaponHud();
- };
+if(runButton)runButton.onclick=()=>{
+ if(!canUseRun(game)||!originalRunEnabled()||game.paused||runButton.disabled)return;
+ keys.sprint=!keys.sprint;refreshRunControl(game);
+};
 const attack=$("attackBtn");
 function clearAttack(){
  const id=attackAim.id;attackAim.id=null;attackAim.vector=null;keys.attack=false;
@@ -8902,7 +9047,7 @@ $("pauseBtn").onclick=()=>{
  if(freezeForPanel())showPausePanel();
 };
 $("sideStory").onclick=openStory;
- $("homeStory").onclick=()=>{if(!STORY||!WORLD||game||!playerMayEnter())return;unlockSound();enterWorld();openStory();};
+ $("homeStory").onclick=()=>{if(STORY&&WORLD&&!game)startCampaign(openStory);};
 $("homeStory").hidden=!STORY||!WORLD;
 $("sideWall").onclick=()=>{if(!game?.lab)showWallExpansion()};
 $("sideFarm").onclick=()=>{if(!game?.lab)openFarm()};
@@ -10061,7 +10206,7 @@ function drawVehicleLab(s,cam,w,h){
 
 $("homeZombieLab").hidden=!ROSTER;
 $("homeZombieLab").onclick=showLabMenu;$("labRestart").onclick=()=>{if(game?.lab)startZombieLab(game.lab.mode)};$("labExit").onclick=exitZombieLab;
-$("continueBtn").onclick=()=>{unlockSound();enterWorld()};
+$("continueBtn").onclick=()=>startCampaign();
 $("closeModal").onclick=()=>{
  if(cinematic){cinematic.skip();return;}
  if(game?.doorTrial&&game.ended){exitDoorTrial();return;}

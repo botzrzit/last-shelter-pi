@@ -23,9 +23,9 @@ function boot(seed=initial,clear=false,original=false){
  for(const id of files)vm.runInNewContext(file("js/"+id+".js"),c);
  if(clear)vm.runInNewContext(file("js/clear-gate.js"),c);
  const src=file("js/game.js");
- const tail='globalThis.qa={update,enterWorld,homeAccess,toggleHomeAccess,refreshHomeAccess,facilities,persist,solids,drawOpenHouse,remainingHouseSupply,nearbyHouseSupply,towTruck,towDestinations,towAction,towLandmarkSolids,towLandmarksVisible,vehicleMarker,startDriving,showTowShop,showGemShop,buyGemOffer,showFortMarket,useTow,boardTow,parkTow,driveTow,get save(){return save},get game(){return game}};})();';
+ const tail='globalThis.qa={update,enterWorld,homeAccess,toggleHomeAccess,refreshHomeAccess,facilities,persist,solids,drawOpenHouse,remainingHouseSupply,nearbyHouseSupply,towTruck,towDestinations,towAction,towLandmarkSolids,towLandmarksVisible,vehicleMarker,startDriving,showTowShop,showGemShop,buyGemOffer,showFortMarket,useTow,boardTow,parkTow,driveTow,gatherFromNode,nearbyScrapWreck,collectWreckScrap,wreckScrapRemaining,towWrecks,openingBuildingPaths,get save(){return save},get game(){return game}};})();';
  vm.runInNewContext(src.trimEnd().slice(0,-5)+tail,c);
- return {q:c.qa,storage,el,failWrites:()=>{blockWrites=true},land:c.window.LastShelterLandmarks,F:c.window.LastShelterHouseFloor,T:c.window.LastShelterTowTruck};
+ return {q:c.qa,storage,el,env:c,failWrites:()=>{blockWrites=true},land:c.window.LastShelterLandmarks,F:c.window.LastShelterHouseFloor,T:c.window.LastShelterTowTruck};
 }
 function boardFor(f, target){
  const {q,T}=f,g=q.game,p=g.player;
@@ -105,4 +105,49 @@ test("repairable mission pickup remains available after being towed and reloaded
  assert(q.useTow());assert.equal(s.attached,null);assert.equal(q.save.vehicle.owned,false);
  const again=boot(JSON.parse(storage.get(key)),true,true).q;again.enterWorld();
  assert.deepEqual([again.vehicleMarker(again.game).x,again.vehicleMarker(again.game).y],[at.x,at.y]);
+});
+
+test("Pi campaign keeps overflow at wood and rock sources and reloads the exact remaining yield",()=>{
+ const f=boot({...initial,fieldCargo:{wood:9}},true,true),{q,storage}=f;
+ q.enterWorld();const g=q.game,t=g.trees.find(t=>!t.cut);
+ Object.assign(g.player,{x:8200,y:2000});
+ const first=q.gatherFromNode(g,t,"wood",14);
+ assert.deepEqual({...first},{taken:1,exhausted:false});
+ assert.equal(t.harvestLeft,13);assert.equal(g.supplies.length,0);
+ assert(q.persist());
+ const again=boot(JSON.parse(storage.get(key)),true,true).q;again.enterWorld();
+ const found=again.game.trees.find(j=>j.id===t.id);
+ assert.equal(found.harvestLeft,13);
+ again.save.fieldCargo={};Object.assign(again.game.player,{x:8200,y:2000});
+ const second=again.gatherFromNode(again.game,found,"wood",14);
+ assert.deepEqual({...second},{taken:10,exhausted:false});
+});
+test("Pi old cars offer salvage when approached and respect bag room and prior collection",()=>{
+ const {q}=boot({...initial,fieldCargo:{wood:9}},true,true);
+ q.enterWorld();
+ const g=q.game, wreck=q.towWrecks(g)[0];
+ for(const [dx,dy] of [[0,32],[32,0],[0,-32],[-32,0],[0,46],[46,0]]){
+  Object.assign(g.player,{x:wreck.x+dx,y:wreck.y+dy});
+  if(q.nearbyScrapWreck(g)?.id===wreck.id)break;
+ }
+ assert.equal(q.nearbyScrapWreck(g)?.id,wreck.id);
+ assert(q.collectWreckScrap(g,wreck));
+ const left=q.wreckScrapRemaining(wreck.id);
+ assert.ok(left>=0&&left<6);
+ if(left&&q.save.fieldCargo.scrap===1)assert.equal(q.collectWreckScrap(g,wreck),false);
+ g.phase="night";assert.equal(q.nearbyScrapWreck(g),null);
+});
+test("Pi does not reveal the campaign before its actual building paints are prepared",async()=>{
+ const {q,el,env}=boot({...initial,upgrades:{hq:1,wall:1}},true,true);
+ let release,paths;
+ const frame=new Promise(r=>{release=r});
+ env.window.LastShelterAssetLoader={ready:true,image:()=>undefined,prepareOpening:p=>{paths=p;return frame;}};
+ el("home").classList.contains=label=>label==="active";
+ const opening=q.enterWorld("campaign",{waitForOpening:true});
+ assert.equal(q.game,null);
+ assert.ok(paths.some(p=>typeof p==="string"&&p.includes("hq-1")));
+ for(const group of paths)assert.ok((Array.isArray(group)?group:[group]).some(p=>fs.existsSync(new URL("../web/client/"+p.split("?")[0],import.meta.url))),String(group));
+ release(true);
+ assert.equal(await opening,true);
+ assert.ok(q.game?.player);
 });

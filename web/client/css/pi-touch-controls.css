@@ -1,0 +1,34 @@
+/* The Pi webview may under-report the Android system navigation bar.
+   In the rotated portrait arena the phone's bottom becomes the game's right. */
+@media (orientation:portrait){
+ body.game-active #gameScreen.original-edge-layout{
+  --original-hud-end:max(58px,calc(env(safe-area-inset-bottom,0px) + 10px));
+ }
+}
+@media (orientation:landscape) and (pointer:coarse){
+ body.game-active #gameScreen.original-edge-layout{
+  --original-hud-start:max(50px,calc(env(safe-area-inset-left,0px) + 8px));
+  --original-hud-end:max(58px,calc(env(safe-area-inset-right,0px) + 10px));
+  --original-hud-lift:max(50px,calc(env(safe-area-inset-bottom,0px) + 8px));
+ }
+}
+/* All right-side controls, including the collapse arrow, use the same edge. */
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts{
+ right:var(--edge-right);
+}
+body.game-active #gameScreen.original-edge-layout .action-pad #runBtn{
+ position:static;order:2;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;
+ display:grid;place-items:center;touch-action:manipulation;font-size:12px;
+}
+body.game-active #gameScreen.original-edge-layout .action-pad #runBtn[hidden]{
+ display:none!important;
+}
+body.game-active #gameScreen.original-edge-layout .action-pad #runBtn[aria-pressed="true"]{
+ color:#fff4cf;border-color:#ffd782;background:#59422b;box-shadow:inset 0 0 0 1px #ffe4a97a,0 0 8px #efb95b85;
+}
+body.game-active #gameScreen.original-edge-layout .action-pad #runBtn:focus-visible{
+ outline:2px solid #ffe5a6;outline-offset:2px;
+}
+body.game-active #gameScreen.original-edge-layout.play-hud-hidden .action-pad #runBtn:not([hidden]){
+ display:grid!important;
+}

@@ -27,6 +27,28 @@ sw:["Lugha","Ingia kwa kutumia Pi kwenye Pi Browser ili kucheza na kuhifadhi mae
 nl:["Taal","Meld je aan met Pi in Pi Browser om te spelen en je voortgang automatisch op te slaan.","Doorgaan met Pi","Spelbestanden voorbereiden…","Sommige bestanden konden niet worden geladen. We proberen het opnieuw…","Alle spelbestanden zijn klaar.","Bestanden laden na het aanmelden.","Opnieuw proberen","Verbinding maken met Pi…","Aangemeld. Wachten op spelbestanden…","Opgeslagen voortgang controleren…","Tik op Doorgaan met Pi om je aan te melden."],
 pl:["Język","Zaloguj się przez Pi w Pi Browser, aby grać i automatycznie zapisywać postępy.","Kontynuuj z Pi","Przygotowywanie plików gry…","Nie udało się wczytać niektórych plików. Ponawianie próby…","Wszystkie pliki gry są gotowe.","Pliki zostaną wczytane po zalogowaniu.","Spróbuj ponownie","Łączenie z Pi…","Zalogowano. Oczekiwanie na pliki gry…","Sprawdzanie zapisanych postępów…","Dotknij Kontynuuj z Pi, aby się zalogować."]
 };
+const savedFilesNote={
+en:"Game files are saved on this device after download.",
+ar:"تُحفَظ ملفات اللعبة على هذا الجهاز بعد التنزيل.",
+fr:"Les fichiers du jeu sont enregistrés sur cet appareil après le téléchargement.",
+es:"Los archivos del juego se guardan en este dispositivo después de descargarlos.",
+pt:"Os arquivos do jogo são salvos neste dispositivo após o download.",
+de:"Spieldateien werden nach dem Download auf diesem Gerät gespeichert.",
+it:"I file di gioco vengono salvati su questo dispositivo dopo il download.",
+ru:"После загрузки файлы игры сохраняются на этом устройстве.",
+tr:"Oyun dosyaları indirildikten sonra bu cihaza kaydedilir.",
+id:"File game disimpan di perangkat ini setelah diunduh.",
+vi:"Tệp trò chơi được lưu trên thiết bị này sau khi tải xuống.",
+th:"ไฟล์เกมจะถูกบันทึกบนอุปกรณ์นี้หลังดาวน์โหลด",
+hi:"डाउनलोड के बाद गेम फ़ाइलें इस डिवाइस पर सहेजी जाती हैं।",
+bn:"ডাউনলোডের পর গেমের ফাইল এই ডিভাইসে সংরক্ষিত হয়।",
+ja:"ダウンロード後、ゲームファイルはこの端末に保存されます。",
+ko:"다운로드 후 게임 파일은 이 기기에 저장됩니다.",
+zh:"下载完成后，游戏文件将保存在此设备上。",
+sw:"Faili za mchezo huhifadhiwa kwenye kifaa hiki baada ya kupakuliwa.",
+nl:"Spelbestanden worden na het downloaden op dit apparaat opgeslagen.",
+pl:"Po pobraniu pliki gry są zapisywane na tym urządzeniu."
+};
 const states={ready:"signIn",loading:"connecting",loadingAssets:"loadingAssets",loadingWorld:"loadingWorld"};
 let lang=i18n.getLanguage();
 function text(key,fallback){
@@ -39,6 +61,7 @@ function render(){
  select.value=lang;
  $("piGateLanguageLabel").textContent=text("language");
  $("piGateIntro").textContent=text("intro");
+ const note=$("piAssetStorageNote");if(note)note.textContent=savedFilesNote[lang]||savedFilesNote.en;
  $("piLoginContinue").textContent=text("continue");
  const status=$("piLoginStatus");
  const state=status.dataset.state||"loading";

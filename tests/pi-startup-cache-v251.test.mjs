@@ -7,7 +7,7 @@ const src=p=>readFileSync(new URL("../web/client/"+p,import.meta.url));
 const hash=b=>createHash("sha256").update(b).digest("hex");
 const origin="https://test.example";
 const revision=p=>[hash(p),p.length];
-const manifest="assets/pi-entry-files-v251.json",revisions="assets/pi-asset-revisions-v251.json";
+const manifest="assets/pi-entry-files-v252.json",revisions="assets/pi-asset-revisions-v252.json";
 const cacheName="last-shelter-pi-content-v1";
 function cacheEnv(){
  const all=new Map();
@@ -37,7 +37,7 @@ test("the production asset table has exact current bytes and every boot frame",(
  const paths=JSON.parse(src(manifest)),map=JSON.parse(src(revisions));
  assert.equal(paths.length,Object.keys(map).length);
  for(const p of paths)assert.deepEqual(map[p],revision(src(p.split("?")[0])),p);
- for(const p of JSON.parse(src("assets/pi-boot-files-v251.json")))assert.ok(map[p]);
+ for(const p of JSON.parse(src("assets/pi-boot-files-v252.json")))assert.ok(map[p]);
  const dat=src("assets/ls-audio-runtime-v171.dat");
  assert.deepEqual(map["assets/ls-audio-runtime-v171.dat"],revision(dat));
 });

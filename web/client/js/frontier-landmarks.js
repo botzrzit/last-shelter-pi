@@ -1758,7 +1758,16 @@ function visible(cam,w,h,pad=0){
  return landNear(indexedLandmarks,l,t,r,b).filter(s=>s.x+s.w*.58>=l&&s.x-s.w*.58<=r&&s.y+s.w*.12>=t&&s.y-s.w*s.ratio<=b)
   .sort((a,b)=>stableOrder.get(a)-stableOrder.get(b));
 }
+function artPaths(file){
+ const root="assets/frontier/"+file;
+ return paintedIronworks.has(file)?[root+"-painted.webp",root+".webp"]:[root+".webp"];
+}
+function openingAssets(cam,w,h){
+ return visible(cam,w,h,90).filter(s=>s.file!=="school-iron-rail").map(s=>artPaths(s.file));
+}
 function getImage(file){
+ const cached=window.LastShelterAssetLoader?.peek;
+ for(const path of artPaths(file)){const loaded=cached?.(path);if(loaded){renderImages.set(file,loaded);return loaded;}}
  const nearby=RAIL?.art[file],old=renderImages.get(file);
  if(nearby&&old?.complete&&!old.naturalWidth&&Date.now()>=(railRetryAt.get(file)??Infinity))renderImages.delete(file);
  if(!renderImages.has(file)){
@@ -1894,5 +1903,5 @@ function onIndustrialPaving(x,y,pad=10){
  return industrialLots.some(([l,t,w,h])=>x>l+pad&&x<l+w-pad&&y>t+pad&&y<t+h-pad)||
   industrialFrontages.some(([,cx,t,end,width])=>Math.abs(x-cx)<width*.5-pad&&y>t&&y<end-27);
 }
-window.LastShelterLandmarks=Object.freeze({audioZones:Object.freeze({industry:industrialBounds,town:townBounds,city:cityBounds,pine:pineBounds,water:lakeBounds,farm:Object.freeze({left:3240,right:6180,top:4450,bottom:5320})}),items:Object.freeze(items),destinations,flowerPatches,leafLitter,grassBanks,fungiPatches,pineSet,pineObstacles,deadwoodObstacles,caves,caveObstacles,ironPoles,powerObstacles,ruinedSignals,streetLamps,streetFurnitureObstacles,drawLampPools,schoolIronRails,willowBusShelter,schoolFurnitureObstacles,yardBarriers,yardBarrierObstacles,emergencyWing,emergencyObstacles,passengerStation,stationObstacles,forestCamp,campObstacles,ruralScenery,roads,eastRoads,stoneEntries,fishingRoads,farmsteadRoads,ashRoads,keepRoads,townRoads,townPlants,townTreeSolids,townFrontages,cityRoads,cityPlants,cityPlantSolids,industrialRoads,ironRail,railDistance,railSceneryClear,railOnMap,industrialPlants,industrialPlantSolids,industrialFrontages,industrialParking,onIndustrialPaving,ironDrains,drawIndustryDrains,keepWalls,keepGuards,keepWallSprites,drawKeepWall,nearKeep,wheatFields,fieldMargin,propMargin,ashDecor,deck,lake:waterOutline,lakeFog,lakeInside,beachAt,sandy,lakeObstacles,lakeDetour,lakeSceneryClear,drawLakeFog,lakeOnMap,visible,prefetch,landmarkAssets,broadleafFile,drawBroadleaf,berryFile,drawBerry,mossFile,drawMossRock,draw,roofClip,crowRoof,drawGround,solids});
+window.LastShelterLandmarks=Object.freeze({audioZones:Object.freeze({industry:industrialBounds,town:townBounds,city:cityBounds,pine:pineBounds,water:lakeBounds,farm:Object.freeze({left:3240,right:6180,top:4450,bottom:5320})}),items:Object.freeze(items),destinations,flowerPatches,leafLitter,grassBanks,fungiPatches,pineSet,pineObstacles,deadwoodObstacles,caves,caveObstacles,ironPoles,powerObstacles,ruinedSignals,streetLamps,streetFurnitureObstacles,drawLampPools,schoolIronRails,willowBusShelter,schoolFurnitureObstacles,yardBarriers,yardBarrierObstacles,emergencyWing,emergencyObstacles,passengerStation,stationObstacles,forestCamp,campObstacles,ruralScenery,roads,eastRoads,stoneEntries,fishingRoads,farmsteadRoads,ashRoads,keepRoads,townRoads,townPlants,townTreeSolids,townFrontages,cityRoads,cityPlants,cityPlantSolids,industrialRoads,ironRail,railDistance,railSceneryClear,railOnMap,industrialPlants,industrialPlantSolids,industrialFrontages,industrialParking,onIndustrialPaving,ironDrains,drawIndustryDrains,keepWalls,keepGuards,keepWallSprites,drawKeepWall,nearKeep,wheatFields,fieldMargin,propMargin,ashDecor,deck,lake:waterOutline,lakeFog,lakeInside,beachAt,sandy,lakeObstacles,lakeDetour,lakeSceneryClear,drawLakeFog,lakeOnMap,visible,prefetch,openingAssets,landmarkAssets,broadleafFile,drawBroadleaf,berryFile,drawBerry,mossFile,drawMossRock,draw,roofClip,crowRoof,drawGround,solids});
 })();

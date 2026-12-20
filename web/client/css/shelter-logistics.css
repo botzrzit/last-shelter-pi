@@ -26,5 +26,9 @@ body:has(#modal:not(.hidden)) #timedBuildDock,.vehicle-lab-active #timedBuildDoc
 .depot-list li{display:grid;gap:.3rem;padding:.55rem .7rem;background:#26271f;border:1px solid #807758;border-radius:8px}
 .depot-list small{font-size:.875rem}
 .depot-actions{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
-.depot-actions input{width:4.3rem;min-height:44px;font:inherit;color:#f7e5c5;background:#22231c;border:1px solid #9b784c;border-radius:7px;padding:.3rem}
 .depot-actions button{min-height:44px;font-size:.875rem}
+.depot-stepper{display:inline-grid;grid-template-columns:44px minmax(2.4rem,auto) 44px;align-items:center;border:1px solid #9b784c;border-radius:8px;background:#22231c;overflow:hidden;flex:none}
+.depot-stepper > button{width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;line-height:1;font-size:1.25rem;touch-action:manipulation}
+.depot-stepper > button:disabled{opacity:.40}
+.depot-stepper > button:focus-visible{outline:2px solid #ffe0a2;outline-offset:-3px}
+.depot-stepper output{padding-inline:.3rem;text-align:center;color:#f7e5c5;font-weight:700;font-variant-numeric:tabular-nums}

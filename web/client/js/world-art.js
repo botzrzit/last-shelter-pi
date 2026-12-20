@@ -11,8 +11,9 @@ const catalog=Object.freeze([
 const files=new Set(catalog),cache=new Map();
 function asset(id){
  if(!files.has(id))return null;
- let a=cache.get(id);
- if(!a){a=new Image();a.decoding="async";a.src=root+id+".webp"+(id==="side-timber"||id==="side-metal"?"?v=34":"");cache.set(id,a);}
+ const path=root+id+".webp"+(id==="side-timber"||id==="side-metal"?"?v=34":"");
+ let a=window.LastShelterAssetLoader?.peek?.(path)??cache.get(id);
+ if(!a){a=new Image();a.decoding="async";a.src=path;cache.set(id,a);}
  return a.complete&&a.naturalWidth&&a.naturalHeight?a:null;
 }
 function rect(ctx,id,x,y,w,h,rotation=0){
