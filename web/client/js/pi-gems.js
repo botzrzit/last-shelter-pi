@@ -4,7 +4,7 @@ const base="/api/pi/gems";
 const catalog=Object.freeze([
  {sku:"rifle",price:100,ar:"البندقية",en:"Rifle",detail:"20 rounds",desc:"٢٠ طلقة",art:"rifle"},
  {sku:"pistol",price:80,ar:"المسدس",en:"Pistol",detail:"20 rounds",desc:"٢٠ طلقة",art:"pistol"},
- {sku:"ammo30",price:35,ar:"صندوق الذخيرة",en:"Ammo crate",detail:"30 rounds",desc:"٣٠ طلقة",art:"ammo"},
+ {sku:"ammo",price:35,ar:"صندوق الذخيرة",en:"Ammo crate",detail:"60 rounds",desc:"٦٠ طلقة",art:"ammo"},
  {sku:"med",price:25,ar:"عدة الإسعاف",en:"First aid",detail:"5 medkits",desc:"٥ حقائب إسعاف",art:"medical"},
  {sku:"builder",price:45,ar:"عدة البناء",en:"Builder's cache",detail:"120 wood · 50 scrap · 30 stone",desc:"١٢٠ خشب · ٥٠ خردة · ٣٠ حجر",art:"materials"},
 ]);
@@ -62,10 +62,9 @@ function show({showModal,modalRoot,bindScroll,onBack,onReceipt,getOwned}){
   watch.textContent=pendingAd?tr("تحقق من مكافأة الإعلان","Check ad reward"):tr("شاهد الإعلان · +20 💎","Watch ad · +20 💎");
   back.disabled=working;
   for(const card of cards){
-   const p=catalog.find(p=>p.sku===card.dataset.gemSku),owned=state?.receipts.some(r=>(r.sku===p.sku||(p.sku==="ammo30"&&r.sku==="ammo")))||getOwned()?.[p.sku]===true;
-   const unavailable=p.sku==="ammo30"&&state?.ammoPackRounds!==30;
-   card.disabled=working||!state||owned||unavailable||state.gems<p.price;
-   card.querySelector("[data-gem-note]").textContent=owned?tr("تم الحصول عليه","Already obtained"):unavailable?tr("غير متاح الآن","Not available yet"):ar?p.desc:p.detail;
+   const p=catalog.find(p=>p.sku===card.dataset.gemSku),owned=state?.receipts.some(r=>r.sku===p.sku)||getOwned()?.[p.sku]===true;
+   card.disabled=working||!state||owned||state.gems<p.price;
+   card.querySelector("[data-gem-note]").textContent=owned?tr("تم الحصول عليه","Already obtained"):ar?p.desc:p.detail;
   }
  };
  const accept=data=>{if(account()!==owner)return;state=data;apply(data,owner,onReceipt);paint();};

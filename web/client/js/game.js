@@ -4087,7 +4087,7 @@ function deliverPiPack(receipt){
 }
 function deliverGemPack(receipt){
  if(!PI_NETWORK||!window.LastShelterPiLogin?.isVerified()||window.LastShelterCloudSave?.restoring||arenaSave||constructionSave||
-    !["pistol","rifle","ammo","ammo30","med","builder"].includes(receipt?.sku))return false;
+    !["pistol","rifle","ammo","med","builder"].includes(receipt?.sku))return false;
  return deliverShelterShopGrant("gems:"+receipt.sku,receipt.grants);
 }
 function deliverShelterShopGrant(id,g){
