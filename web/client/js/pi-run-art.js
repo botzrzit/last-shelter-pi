@@ -1,8 +1,8 @@
 /* Dedicated four-heading full-body sprint sheets; no reuse of walk or legacy run cells. */
 (()=>{
 "use strict";
-const W=144,H=140;
-const files=["east","south","west","north"].map(dir=>"assets/sprites/survivor-sprint-"+dir+"-v253.webp");
+const W=240,H=218;
+const files=["east","south","west","north"].map(dir=>"assets/sprites/survivor-sprint-"+dir+"-v254.webp");
 const images=new Map();
 function sprite(i){
  const path=files[i];
@@ -23,7 +23,7 @@ function draw(ctx,p,{heading,gait,phase}){
  const frame=Math.floor(8*normalized);
  ctx.save();ctx.translate(p.x,p.y+5);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
- ctx.drawImage(im,(frame%4)*W,Math.floor(frame/4)*H,W,H,-36,-57,72,70);
+ ctx.drawImage(im,(frame%4)*W,Math.floor(frame/4)*H,W,H,-60,-84.5,120,109);
  ctx.restore();return true;
 }
 window.LastShelterPiRunArt=Object.freeze({ready,draw});

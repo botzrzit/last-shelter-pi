@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="253", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="254", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -1546,7 +1546,7 @@ function startTimedBuilding(f,worker="survivor"){
  const next=LOGISTICS.job(l+1,worker);if(!next)return false;
  if(worker==="builder"&&!crewState().members.builder&&!CREW.recruit(crewState(),"builder",account()))return false;
  save.wood-=c.w;save.scrap-=c.s;save.energy-=c.e;save.stone-=c.stone||0;
- timedJobs()[f.id]=next;persist();refreshTimedHud(g);
+ timedJobs()[f.id]=next;persist();
  toast(defenseText("بدأت ترقية "+f.name+" · "+logisticsText(LOGISTICS.duration(next.level)),"Construction started · "+logisticsText(LOGISTICS.duration(next.level))));
  return true;
 }
@@ -1565,7 +1565,8 @@ function finishTimedBuilding(id,{rush=false,now=Date.now()}={}){
  playCue("build");gain(8,10+2*q.level);
  missionEvent({type:"construction",facility:id,amount:1});
  if(!initial)missionEvent({type:"upgrade",facility:id,amount:1});
- persist();refreshTimedHud(g);
+ persist();
+ emitFacilityCompletionDust(g,f,q.level);
  toast(defenseText("اكتملت ترقية "+f.name+" · المستوى "+q.level,"Finished: "+worldText(f.name)+" · Level "+q.level));
  return true;
 }
@@ -1573,16 +1574,6 @@ function tickTimedBuildings(g,now=Date.now()){
  if(!timedBuildAllowed(g)||now<(g.checkBuildAt??0))return;
  g.checkBuildAt=now+240;
  for(const [id,j] of Object.entries(timedJobs()))if(!LOGISTICS.remaining(j,now))finishTimedBuilding(id,{now});
- refreshTimedHud(g,now);
-}
-function refreshTimedHud(g,now=Date.now()){
- const dock=$("timedBuildDock");if(!dock)return;
- const jobs=timedBuildAllowed(g)?Object.values(timedJobs()):[];
- dock.hidden=!jobs.length||!!g?.homeRoom;
- if(dock.hidden)return;
- const first=Math.min(...jobs.map(j=>LOGISTICS.remaining(j,now)));
- const text=defenseText("البناء","Building")+" · "+logisticsText(first)+(jobs.length>1?" ("+jobs.length+")":"");
- const label=$("timedBuildDockLabel");if(label&&label.textContent!==text)label.textContent=text;
 }
 function timedBuildCard(id){
  const q=activeTimedBuild(game,id);if(!q)return "";
@@ -1619,7 +1610,20 @@ function showBuildQueue(){
  $("timedBuildClose").onclick=resumeGame;
  bindTimedCards(showBuildQueue);
 }
-if($("timedBuildDock"))$("timedBuildDock").onclick=()=>{if(freezeForPanel())showBuildQueue();};
+function buildQueuePauseButton(){
+ return timedBuildAllowed()&&Object.keys(timedJobs()).length?
+  '<button type="button" class="secondary" id="pauseBuildQueue" data-no-i18n>'+glyph("timer")+defenseText("الترقيات الجارية","Construction queue")+'</button>':"";
+}
+function bindBuildQueuePauseButton(){
+ const button=$("pauseBuildQueue");if(button)button.onclick=showBuildQueue;
+}
+// Completion effects are runtime-only; a settled job never emits again when reopening the save.
+function emitFacilityCompletionDust(g,f,l){
+ if(!g||!FACILITY_VIZ||!f||!l)return;
+ const plot=effectivePlot(f),b=facilityBounds(plot,l);
+ const particles=FACILITY_VIZ.burst(plot.x,plot.y+plot.hh+2,b.w*.33,false,Math.random,matchMedia("(prefers-reduced-motion: reduce)").matches);
+ g.buildDust=[...(g.buildDust||[]),...particles].slice(-72);
+}
 function workDuration(u){
  const gather=SKILLS?.gatherMult(skillRank("gather"))??1;
  if(u.kind==="rock")return 2.5*gather;
@@ -2179,12 +2183,12 @@ function fieldUpdate(dt){
      missionEvent({type:"construction",facility:f.id,amount:1});
      if(upgrading)missionEvent({type:"upgrade",facility:f.id,amount:1});
     }
-    if(FACILITY_VIZ&&!["tree","rock"].includes(f.kind)){
-     const spread=f.kind?rect(f).hw:facilityBounds(f,level(f.id)).w*.37;
-     const dust=FACILITY_VIZ.burst(f.x,f.y+f.hh+3,spread,!!j.acceleration,Math.random,matchMedia("(prefers-reduced-motion: reduce)").matches);
-     g.buildDust=[...(g.buildDust||[]),...dust].slice(-108);
-     if(j.acceleration)playSfx("build",{gain:.69});
+    if(!f.kind)emitFacilityCompletionDust(g,f,level(f.id));
+    else if(FACILITY_VIZ&&!["tree","rock"].includes(f.kind)){
+     const dust=FACILITY_VIZ.burst(f.x,f.y+f.hh+3,rect(f).hw,!!j.acceleration,Math.random,matchMedia("(prefers-reduced-motion: reduce)").matches);
+     g.buildDust=[...(g.buildDust||[]),...dust].slice(-72);
     }
+    if(FACILITY_VIZ&&j.acceleration&&!["tree","rock"].includes(f.kind))playSfx("build",{gain:.69});
     persist();
     rush.hidden=true;
     if(j.acceleration)toast("اكتمل العمل فورًا · خُصمت "+j.acceleration+" عملة");
@@ -2201,12 +2205,15 @@ function fieldUpdate(dt){
   const remaining=Math.max(1,Math.ceil(g.work.duration-g.work.time));
   const planning=!u.kind&&g.work.time/g.work.duration<PLAN_PHASE;
   if(u.kind==="horde-prep"){$("fieldInfo").textContent=u.name+" · "+remaining+defenseText(" ث"," s");return;}
-  $("fieldInfo").textContent=g.work.walk?(u.kind?"جارٍ الاقتراب…":"جارٍ التوجّه إلى واجهة المبنى…"):`${planning?"مراجعة مخطط "+u.name:u.kind==="tree"?"قطع الشجرة":u.kind==="rock"?"استخراج الحجر":u.kind==="reinforce"?"تدعيم السور":u.kind==="repair"?u.name:u.kind?"بناء "+u.name:(level(u.id)?"ترقية ":"بناء ")+u.name} · ${remaining} ث`;
+  if(!u.kind){
+   const stage=g.work.walk?defenseText("جارٍ التوجّه إلى المبنى…","Approaching the building…"):planning?defenseText("مراجعة المخطط","Reviewing the plan"):level(u.id)?defenseText("جارٍ الترقية","Upgrading"):defenseText("جارٍ البناء","Building");
+   $("fieldInfo").textContent=worldText(u.name)+" · "+stage;
+  }else $("fieldInfo").textContent=g.work.walk?"جارٍ الاقتراب…":`${u.kind==="tree"?"قطع الشجرة":u.kind==="rock"?"استخراج الحجر":u.kind==="reinforce"?"تدعيم السور":u.kind==="repair"?u.name:"بناء "+u.name} · ${remaining} ث`;
   return;
  }
  const damaged=findRepairTarget(u);
  if(damaged){repair.hidden=false;repair.disabled=!canPay(cost(damaged));$("repairLabel").textContent=`إصلاح · ${REPAIR_WOOD} خشب + 1 طاقة`}
- if(!u.kind){const j=activeTimedBuild(g,u.id);$("fieldInfo").textContent=j?`${u.name} · ${logisticsText(LOGISTICS.remaining(j))}`:`${u.name} · مستوى ${level(u.id)}`;fieldAction(u.icon,"الوظائف والترقية");btn.disabled=false;return}
+ if(!u.kind){const j=activeTimedBuild(g,u.id);$("fieldInfo").textContent=j?worldText(u.name)+" · "+(level(u.id)?defenseText("جارٍ الترقية","Upgrading"):defenseText("جارٍ البناء","Building")):`${u.name} · مستوى ${level(u.id)}`;fieldAction(u.icon,"الوظائف والترقية");btn.disabled=false;return}
  if(u.kind==="gate"){$("fieldInfo").textContent=u.name;fieldAction(u.open?"lock":"unlock",u.open?"إغلاق":"فتح");btn.disabled=false;return}
  const c=cost(u), info=$("fieldInfo");
  if(u.kind==="horde-prep"){
@@ -3359,7 +3366,7 @@ function refreshHud(){
  if(g.suppressRaidHud)return;
  if(g.batchingHud){g.batchingHud.pending=true;return;}
  const brief=!PI_MODE?window.LastShelterQuietCards:null,now=brief?performance.now():0;
- refreshFogCampaign(g);syncCameraZoom();refreshHomeAccess(g);refreshTimedHud(g);refreshRunControl(g);
+ refreshFogCampaign(g);syncCameraZoom();refreshHomeAccess(g);refreshRunControl(g);
  const board=$("rebuildLive"),project=rebuildAllowed()?save.reconstruction:null;
  if(board){
   board.hidden=!(project&&project.phase!=="idle");
@@ -9114,11 +9121,12 @@ function showPausePanel(){
  if(game?.photoStudio){showPhotoPanel();return;}
  if(game?.fogRescue){showFogPause();return;}
  if(game?.buildTrial){showConstructionPause();return;}
- showModal(`<h2>إيقاف مؤقت</h2><p>تقدّم الملجأ محفوظ، والحشد يتوقف أثناء التوقف.</p><small>نسخة الاختبار ${BUILD_REV}</small><button class="primary" id="resume"><img class="ui-glyph" src="assets/ui/icons/play.webp" alt="" draggable="false"> متابعة</button><button class="secondary" id="exitGame">${glyph("save")}حفظ والعودة</button><button class="secondary" id="pauseSound">${glyph(sound?"sound-on":"sound-off")}${sound?"كتم الصوت":"تفعيل الصوت"}</button><button type="button" class="secondary" id="pauseMix">إعدادات الصوت</button><button class="secondary" id="pauseShop">${glyph("warehouse")}متجر الملجأ</button><button class="secondary" id="pausePiAccount">${glyph("account")} حساب Pi Network</button>`);
+ showModal(`<h2>إيقاف مؤقت</h2><p>تقدّم الملجأ محفوظ، والحشد يتوقف أثناء التوقف.</p><small>نسخة الاختبار ${BUILD_REV}</small><button class="primary" id="resume"><img class="ui-glyph" src="assets/ui/icons/play.webp" alt="" draggable="false"> متابعة</button><button class="secondary" id="exitGame">${glyph("save")}حفظ والعودة</button><button class="secondary" id="pauseSound">${glyph(sound?"sound-on":"sound-off")}${sound?"كتم الصوت":"تفعيل الصوت"}</button><button type="button" class="secondary" id="pauseMix">إعدادات الصوت</button>${buildQueuePauseButton()}<button class="secondary" id="pauseShop">${glyph("warehouse")}متجر الملجأ</button><button class="secondary" id="pausePiAccount">${glyph("account")} حساب Pi Network</button>`);
  $("resume").onclick=resumeGame;
  window.LastShelterGameAudio?.menu?.(true);
  $("pauseSound").onclick=toggleSound;
  if($("pauseMix"))$("pauseMix").onclick=()=>showAudioMix(showPausePanel);
+ bindBuildQueuePauseButton();
  $("pauseShop").onclick=()=>openPiShop(true);
  $("pausePiAccount").onclick=()=>openPiAccount(true);if(PI_MODE)$("pausePiAccount").hidden=true;
  $("exitGame").onclick=()=>{persist();game?.carFX?.sfx?.destroy();document.body.classList.remove("vehicle-driving");closeModal();cancelAnimationFrame(raf);game=null;show("home");refreshHome()};
@@ -9829,7 +9837,8 @@ function showConstructionPause(){
  showModal(`<h2>${game?.crewTrial?"تجربة فريق الملجأ":"اختبار البناء"}</h2><p>التجربة لا تغيّر حفظ الملجأ الأساسي.</p>
  <button type="button" class="primary" id="trialResume">متابعة</button><button type="button" class="secondary" id="trialRefill">تعبئة الموارد</button>
  ${game?.crewTrial?'<button type="button" class="secondary" id="trialCrewPanel">فريق الملجأ</button><button type="button" class="secondary" id="trialCrewShop">متجر التجربة</button>':""}
- <button type="button" class="secondary" id="trialExit">خروج من الاختبار</button>`);
+ ${buildQueuePauseButton()}<button type="button" class="secondary" id="trialExit">خروج من الاختبار</button>`);
+ bindBuildQueuePauseButton();
  if(game?.crewTrial){$("trialCrewPanel").onclick=openCrew;$("trialCrewShop").onclick=()=>openPiShop(true,"crewboost");}
  $("trialResume").onclick=resumeGame;$("trialRefill").onclick=refillConstruction;$("trialExit").onclick=exitConstructionTrial;
 }

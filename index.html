@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="css/resource-art-hud.css?v=179">
 <link rel="stylesheet" href="css/interior-trial.css?v=207">
 <link rel="stylesheet" href="css/house-floor.css?v=207">
-<link rel="stylesheet" href="css/shelter-logistics.css?v=252">
+<link rel="stylesheet" href="css/shelter-logistics.css?v=254">
 <link rel="stylesheet" href="css/pi-touch-controls.css?v=252">
 </head>
 <body data-original-audit="2">
@@ -56,8 +56,8 @@
  </div>
 </section>
 <script src="js/pi-gate-locale.js?v=252"></script>
-<script src="js/pi-asset-store.js?v=253"></script>
-<script src="js/pi-assets-loader.js?v=253"></script>
+<script src="js/pi-asset-store.js?v=254"></script>
+<script src="js/pi-assets-loader.js?v=254"></script>
 <main id="app" hidden inert>
  <header class="topbar">
   <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>الملاذ الأخير · بروتوكول البقاء</small></div></div>
@@ -66,13 +66,13 @@
     <a data-game-legal="terms" target="_blank" rel="noopener" href="legal/terms.html">الشروط</a>
     <a data-game-legal="privacy" target="_blank" rel="noopener" href="legal/privacy.html">الخصوصية</a>
   </nav>
-  <div class="top-actions"><button type="button" class="mini cloud-save-open" id="cloudSaveOpen" aria-label="الحفظ السحابي" title="الحفظ السحابي"><img class="ui-glyph" src="assets/ui/icons/save.svg" alt="" draggable="false"><span id="saveStatus">محفوظ محليًا</span></button><button id="soundBtn" class="mini" aria-label="كتم الصوت" aria-pressed="true"><img class="ui-glyph" id="soundGlyph" src="assets/ui/icons/sound-on.svg" alt="" draggable="false"></button><button type="button" id="soundMixBtn" class="mini" aria-label="إعدادات الصوت" title="إعدادات الصوت"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h3m4 0h9"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><button id="menuBtn" class="mini" aria-label="ملء الشاشة"><img class="ui-glyph" id="menuGlyph" src="assets/ui/icons/fullscreen.svg" alt="" draggable="false"></button></div>
+  <div class="top-actions"><button type="button" class="mini cloud-save-open" id="cloudSaveOpen" hidden aria-label="الحفظ السحابي" title="الحفظ السحابي"><img class="ui-glyph" src="assets/ui/icons/save.svg" alt="" draggable="false"><span id="saveStatus">محفوظ محليًا</span></button><button id="soundBtn" class="mini" aria-label="كتم الصوت" aria-pressed="true"><img class="ui-glyph" id="soundGlyph" src="assets/ui/icons/sound-on.svg" alt="" draggable="false"></button><button type="button" id="soundMixBtn" class="mini" aria-label="إعدادات الصوت" title="إعدادات الصوت"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h6m4 0h6M4 12h11m4 0h1M4 18h3m4 0h9"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><button id="menuBtn" class="mini" aria-label="ملء الشاشة"><img class="ui-glyph" id="menuGlyph" src="assets/ui/icons/fullscreen.svg" alt="" draggable="false"></button></div>
  </header>
  <section id="home" class="screen active">
   <div class="hero">
    <div class="eyebrow">عالم واحد · ملجأ واحد</div>
    <h1>الملاذ الأخير</h1>
-   <p class="eyebrow" data-no-i18n>Pi Mainnet · v253</p>
+   <p class="eyebrow" data-no-i18n>Pi Mainnet · v254</p>
    <p id="piOpeningStatus" class="pi-opening-status" role="status" data-no-i18n hidden></p>
    <button class="primary" id="continueBtn"><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span>دخول الملجأ</span></button>
    <button type="button" class="secondary" id="homeQuickGuide"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>جولة الأيقونات</span></button>
@@ -125,7 +125,6 @@
    </aside>
    <aside id="hordeCinematic" role="status" aria-live="polite" aria-atomic="true" dir="auto" data-no-i18n hidden><small></small><strong></strong><span></span></aside>
    <div id="worldReadouts"><span id="tutorial" dir="auto"></span><span id="worldMission" dir="auto" hidden></span></div>
-   <button type="button" id="timedBuildDock" data-no-i18n hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><bdi id="timedBuildDockLabel"></bdi></button>
    <div id="houseRoomName" role="status" aria-live="polite" data-no-i18n hidden></div>
    <button type="button" id="houseDoorAction" data-no-i18n aria-keyshortcuts="E" hidden><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span id="houseDoorLabel">ادخل من الباب</span></button>
    <div id="campaignPickupControls" class="campaign-pickup-controls"><button type="button" id="vehicleInteract" hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span id="vehicleInteractLabel">السيارة</span></button><button type="button" id="towInteract" class="secondary" hidden aria-keyshortcuts="Q"></button><span id="vehicleFuel" hidden></span></div>
@@ -280,7 +279,7 @@
 <script src="js/fog-rescue.js?v=3"></script>
 <script src="js/clear-gate.js?v=1"></script>
 <script src="js/survivor-sheet-v150.js?v=206"></script>
-<script src="js/pi-run-art.js?v=253"></script>
+<script src="js/pi-run-art.js?v=254"></script>
 <script src="js/living-world.js?v=3"></script>
 <script src="js/farm-actions.js?v=171"></script>
 <script src="js/quiet-cards.js?v=165"></script>
@@ -302,5 +301,5 @@
 <script src="js/axe-impact.js?v=230"></script>
 <script src="js/rock-impact.js?v=230"></script>
 <script src="js/sound-test.js?v=236"></script>
-<script src="js/pi-login-gate.js?v=253"></script>
+<script src="js/pi-login-gate.js?v=254"></script>
 </body></html>

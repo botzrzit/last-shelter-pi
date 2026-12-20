@@ -1,6 +1,3 @@
-#timedBuildDock[hidden]{display:none!important}
-#timedBuildDock{position:absolute;z-index:7;top:calc(var(--edge-top,8px) + 52px);left:50%;transform:translateX(-50%);min-height:38px;pointer-events:auto;display:flex;align-items:center;gap:.4rem;padding:.4rem .65rem;background:#2a291eea;color:#fde8bc;border:1px solid #b38750;border-radius:9px;white-space:nowrap;font:700 .85rem system-ui,sans-serif}
-#timedBuildDock .ui-glyph{width:19px;height:19px}
 .timed-project{display:grid;gap:.45rem;padding:.55rem .7rem;margin:.45rem 0;border:1px solid #a5814a;background:#30271e;border-radius:8px;color:#f8e2bb}
 .timed-project header{display:flex;gap:.7rem;justify-content:space-between;align-items:center}
 .timed-project bdi{font-variant-numeric:tabular-nums}
@@ -19,7 +16,6 @@
 .field-carry{padding:.62rem .75rem;background:#272c23;color:#e6ddc3;border:1px solid #7b7a55;border-radius:9px;margin:.5rem 0}
 .field-carry h3{margin:.15rem 0 .3rem;font-size:1rem}
 .field-carry ul{margin:.4rem 0;padding-inline-start:1.2rem}
-body:has(#modal:not(.hidden)) #timedBuildDock,.vehicle-lab-active #timedBuildDock{display:none!important}
 
 .depot-cargo .bag-body{overflow:auto;overscroll-behavior:contain}
 .depot-list{display:grid;gap:.5rem;margin:.5rem 0;padding:0;list-style:none}
@@ -32,3 +28,6 @@ body:has(#modal:not(.hidden)) #timedBuildDock,.vehicle-lab-active #timedBuildDoc
 .depot-stepper > button:disabled{opacity:.40}
 .depot-stepper > button:focus-visible{outline:2px solid #ffe0a2;outline-offset:-3px}
 .depot-stepper output{padding-inline:.3rem;text-align:center;color:#f7e5c5;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Pi account handles saves; the home save shortcut stays off-screen. */
+#cloudSaveOpen[hidden]{display:none!important}
