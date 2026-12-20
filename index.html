@@ -1,33 +1,39 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" translate="no" class="notranslate">
 <head>
 <base href="./web/client/">
 <link rel="stylesheet" href="css/pi-login-gate.css?v=139">
+<meta name="google" content="notranslate">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#111827"><title>Last Shelter</title>
-<link rel="stylesheet" href="css/style.css?v=170">
-<link rel="stylesheet" href="css/pi-atlas-art.css?v=168">
+<meta name="theme-color" content="#111827"><title data-no-i18n>Last Shelter</title>
+<link rel="stylesheet" href="css/style.css?v=174">
 <link rel="stylesheet" href="css/story-cinematics.css?v=32">
 <link rel="stylesheet" href="css/legal.css?v=36">
 <link rel="stylesheet" href="css/crew.css?v=121">
 <link rel="stylesheet" href="css/language-menu.css?v=39">
 <script src="js/language-menu.js?v=39"></script>
 <script src="js/crew-names.js?v=41"></script>
-<script src="js/i18n.js?v=125"></script>
-<link rel="stylesheet" href="css/cloud-save.css?v=46">
+<script src="js/i18n.js?v=200"></script>
+<link rel="stylesheet" href="css/cloud-save.css?v=130">
 <link rel="stylesheet" href="css/photo-studio.css?v=113">
-<link rel="stylesheet" href="css/play-hud.css?v=143">
+<link rel="stylesheet" href="css/play-hud.css?v=135">
 <link rel="stylesheet" href="css/game-notifications.css?v=126">
-<link rel="stylesheet" href="css/gameplay-edge-lanes.css?v=156">
-<link rel="stylesheet" href="css/original-bronze-hud.css?v=168">
-<link rel="stylesheet" href="css/pi-modern-safety.css?v=156">
 <link rel="stylesheet" href="css/soundscape.css?v=124">
 <link rel="stylesheet" href="css/shelter-leaderboard.css?v=113">
-<link rel="stylesheet" href="css/painted-hud.css?v=157">
-<link rel="stylesheet" href="css/resource-art-hud.css?v=161">
-<link rel="stylesheet" href="css/vehicle-lab.css?v=172">
+<link rel="stylesheet" href="css/horde-cinema.css?v=1">
+<link rel="stylesheet" href="css/fog-rescue.css?v=4">
+<link rel="stylesheet" href="css/behind-door.css?v=177">
+<link rel="stylesheet" href="css/vehicle-lab.css?v=240">
+<link rel="stylesheet" href="css/original-loader.css?v=202">
+<link rel="stylesheet" href="css/gameplay-edge-lanes.css?v=1">
+<link rel="stylesheet" href="css/original-bronze-hud.css?v=241">
+<link rel="stylesheet" href="css/painted-hud.css?v=170">
+<link rel="stylesheet" href="css/resource-art-hud.css?v=179">
+<link rel="stylesheet" href="css/interior-trial.css?v=207">
+<link rel="stylesheet" href="css/house-floor.css?v=207">
+<link rel="stylesheet" href="css/shelter-logistics.css?v=224">
 </head>
-<body>
+<body data-original-audit="2">
 <section id="piLoginGate" class="pi-login-gate" lang="en" dir="ltr" translate="no" aria-labelledby="piLoginTitle">
  <div class="pi-login-card">
   <div class="pi-login-mark" aria-hidden="true">π</div>
@@ -43,10 +49,10 @@
   <noscript>JavaScript is required to sign in and play.</noscript>
  </div>
 </section>
-<script src="js/pi-assets-loader.js?v=172"></script>
+<script src="js/pi-assets-loader.js?v=242"></script>
 <main id="app" hidden inert>
  <header class="topbar">
-  <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>LAST SHELTER · SURVIVAL PROTOCOL</small></div></div>
+  <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>الملاذ الأخير · بروتوكول البقاء</small></div></div>
   <nav class="game-locale-bar" aria-label="اللغة">
     <label for="gameLanguage">اللغة</label><select id="gameLanguage" data-no-i18n></select>
     <a data-game-legal="terms" target="_blank" rel="noopener" href="legal/terms.html">الشروط</a>
@@ -58,13 +64,19 @@
   <div class="hero">
    <div class="eyebrow">عالم واحد · ملجأ واحد</div>
    <h1>الملاذ الأخير</h1>
+   <p class="eyebrow" data-no-i18n>Pi Mainnet · v242</p>
    <button class="primary" id="continueBtn"><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span>دخول الملجأ</span></button>
    <button type="button" class="secondary" id="homeQuickGuide"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>جولة الأيقونات</span></button>
    <button class="secondary" id="homeStory"><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"><span>قصة النداء الأخير</span></button>
-   <button type="button" class="secondary" id="homeVehicleTest"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span>اختبار قيادة السيارة</span></button>
-   <button type="button" class="secondary" id="homeLeaderboard"><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"><span>تصنيف اللاعبين</span></button>
+   <button class="secondary" id="homeZombieLab"><img class="ui-glyph" src="assets/ui/icons/skull.svg" alt="" draggable="false"><span>ساحة اختبار الزومبي</span></button>
+   <button class="secondary" id="homeBuildTrial"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>اختبار البناء والترقية</span></button>
+   <button type="button" class="secondary" id="homeChallenges" data-no-i18n hidden><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"><span id="challengeHomeLabel">التحديات</span></button>
+   <button type="button" class="secondary" id="homePhotoStudio" hidden><img class="ui-glyph" src="assets/ui/icons/photo.svg" alt="" draggable="false"><span>ساحة تصوير المتاجر</span></button>
+   <button type="button" class="secondary" id="homeLeaderboard" hidden><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"><span>تصنيف اللاعبين</span></button>
    <button class="secondary" id="homeProgress"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt="" draggable="false"><span>تقدّم الملجأ</span></button>
   <button class="secondary" id="homeShop"><img class="ui-glyph" src="assets/ui/icons/warehouse.svg" alt="" draggable="false"><span>متجر الملجأ</span></button>
+  <button type="button" class="secondary" id="homePiAccount" hidden><img class="ui-glyph" src="assets/ui/icons/account.svg" alt="" draggable="false"><span>تسجيل الدخول بحساب Pi Network</span></button>
+  <a hidden class="secondary" id="homeFirePreview" href="crew-fire-preview.html" target="_blank" rel="noopener"><img class="ui-glyph" src="assets/ui/icons/attack.svg" alt=""><span>معاينة حركات إطلاق النار</span></a>
   </div>
   <div class="home-side"><div class="survivor-card">
    <div class="card-kicker">قاعدة الناجين</div>
@@ -74,21 +86,46 @@
   </div></div>
  </section>
  <section id="gameScreen" class="screen game-screen">
-  <div class="game-head"><div class="world-status"><button id="worldProgress" aria-label="تقدّم الملجأ"><img class="ui-glyph" src="assets/ui/icons/account.svg" alt="" draggable="false"><b id="accountTag">الحساب 1</b><img class="ui-glyph" src="assets/ui/icons/character.svg" alt="" draggable="false"><b id="characterTag">الشخصية 1</b></button></div><div class="game-metrics"><span class="status-glyph" title="الصحة"><img class="ui-glyph" src="assets/ui/icons/heart.svg" alt="" draggable="false"><b id="health">100 / 100</b></span><progress id="sprintSkillMeter" aria-label="دفعة الجري" hidden></progress><span class="status-glyph" title="الزومبي المهزومون"><img class="ui-glyph" src="assets/ui/icons/skull.svg" alt="" draggable="false"><b id="kills">0</b></span><span class="status-glyph" id="combatTimer" title="الوقت"><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt="" draggable="false"><b id="timer">00:00</b></span></div><div class="game-head-actions"><button type="button" class="mini" id="coinWallet" aria-label="عملات الملجأ"><img class="ui-glyph" src="assets/ui/icons/coin.svg" alt=""><b id="coinCount">120</b></button><button type="button" id="weaponMode" class="mini" aria-label="تبديل إلى الفأس" title="تبديل السلاح (X)" aria-keyshortcuts="X" aria-pressed="false"><img id="weaponGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"></button><button id="fullscreenBtn" data-painted-icon="fullscreen" class="mini" aria-label="ملء الشاشة"><img class="ui-glyph" id="fullscreenGlyph" src="assets/ui/icons/fullscreen.svg" alt="" draggable="false"></button><button id="playHudToggle" data-painted-icon="hide" type="button" class="mini" data-no-i18n aria-label="إخفاء أيقونات اللعب" aria-pressed="false" aria-keyshortcuts="H" title="إخفاء أيقونات اللعب"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12s3.7-6 9.8-6 9.8 6 9.8 6-3.7 6-9.8 6-9.8-6-9.8-6z"/><circle cx="12" cy="12" r="2.6"/><path class="play-hud-eye-off" d="m3.3 3.4 17.4 17.2"/><path class="play-hud-eye-open" d="M12 2.7v1.6m0 15.4v1.6"/></svg></button><button id="pauseBtn" data-painted-icon="pause" class="mini" aria-label="إيقاف مؤقت"><img class="ui-glyph" src="assets/ui/icons/pause.webp" alt="" draggable="false"></button></div></div>
-  <div class="arena-wrap">   <aside id="vehicleLabHUD" hidden data-no-i18n>
-    <div class="vehicle-lab-status"><strong id="vehicleLabTitle"></strong><span id="vehicleLabHint" role="status" aria-live="polite"></span><span id="vehicleLabStats"></span></div>
-    <div class="lab-options"><select id="vehicleLabRole"></select><button id="vehicleLabMute" type="button"></button><button id="vehicleLabReset" type="button"></button><button id="vehicleLabExit" type="button"></button></div>
-    <select id="vehicleLabSpeedLimit" hidden data-no-i18n aria-label="حد سرعة السيارة"></select>
-    <button id="vehicleLabAction" type="button" aria-keyshortcuts="E"></button>
-   </aside>
-<canvas id="arena"></canvas>
- <div id="topSupplyDock"></div><div id="survivorDock"><div id="ownedTools" aria-label="الأسلحة المتوفرة"></div></div>
- <button id="farmNearby" type="button" data-no-i18n hidden>زراعة</button>
-   <div id="worldReadouts"><span id="tutorial" dir="auto"></span><span id="worldMission" dir="auto" hidden></span></div>
-   <div id="worldGoal"><span id="waypointHint" data-no-i18n hidden></span><button type="button" id="worldClock" aria-label="ساعة الملجأ" hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><span id="worldClockTime"></span></button><button type="button" id="worldMissionOffer" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>المهمة التالية</span><strong id="worldMissionOfferName" dir="auto"></strong></button><button type="button" id="rebuildLive" hidden>مشروع الإعمار</button><button type="button" id="missionInteract" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="missionInteractLabel">افحص الموقع</span></button><button type="button" id="towerAccess" hidden><img class="ui-glyph" src="assets/ui/icons/tower.svg" alt="" draggable="false"><span id="towerAccessLabel">صعود البرج</span></button><button id="nightBtn" disabled><img class="ui-glyph" src="assets/ui/icons/camp.webp" alt="" draggable="false"><span id="nightLabel">ابدأ الليلة 1</span></button></div><div class="mobile-controls"><div id="movePad" role="group" aria-label="عصا الحركة، اسحب للتحريك"><i aria-hidden="true"></i></div><div class="action-pad"><button type="button" id="attackBtn"><img id="attackGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"><span id="attackLabel">إطلاق</span></button><button id="buildBtn" data-painted-icon="tools"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>بناء</span></button><button id="healBtn"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><span>علاج</span></button></div></div>
-  </div>
+  <div class="game-head"><div class="world-status"><button id="worldProgress" aria-label="تقدّم الملجأ"><img class="ui-glyph" src="assets/ui/icons/account.svg" alt="" draggable="false"><b id="accountTag">الحساب 1</b><img class="ui-glyph" src="assets/ui/icons/character.svg" alt="" draggable="false"><b id="characterTag">الشخصية 1</b></button></div><div class="game-metrics"><span class="status-glyph" title="الصحة"><img class="ui-glyph" src="assets/ui/icons/heart.svg" alt="" draggable="false"><b id="health">100 / 100</b></span><progress id="sprintSkillMeter" aria-label="دفعة الجري" hidden></progress><span class="status-glyph" title="الزومبي المهزومون"><img class="ui-glyph" src="assets/ui/icons/skull.svg" alt="" draggable="false"><b id="kills">0</b></span><span class="status-glyph" id="combatTimer" title="الوقت"><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt="" draggable="false"><b id="timer">00:00</b></span></div><div class="game-head-actions"><button type="button" class="mini" id="coinWallet" aria-label="عملات الملجأ"><img class="ui-glyph" src="assets/ui/icons/coin.svg" alt=""><b id="coinCount">120</b></button><button type="button" id="weaponMode" class="mini" aria-label="تبديل إلى الفأس" title="تبديل السلاح (X)" aria-keyshortcuts="X" aria-pressed="false"><img id="weaponGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"></button><button id="fullscreenBtn" data-painted-icon="fullscreen" class="mini" aria-label="ملء الشاشة"><img class="ui-glyph" id="fullscreenGlyph" src="assets/ui/icons/fullscreen.svg" alt="" draggable="false"></button><button id="playHudToggle" type="button" class="mini" data-no-i18n data-painted-icon="hide" aria-label="إخفاء أيقونات اللعب" aria-pressed="false" aria-keyshortcuts="H" title="إخفاء أيقونات اللعب"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 12s3.7-6 9.8-6 9.8 6 9.8 6-3.7 6-9.8 6-9.8-6-9.8-6z"/><circle cx="12" cy="12" r="2.6"/><path class="play-hud-eye-off" d="m3.3 3.4 17.4 17.2"/><path class="play-hud-eye-open" d="M12 2.7v1.6m0 15.4v1.6"/></svg></button><button id="pauseBtn" data-painted-icon="pause" class="mini" aria-label="إيقاف مؤقت"><img class="ui-glyph" src="assets/ui/icons/pause.webp" alt="" draggable="false"></button></div></div>
   <div id="worldZoom" role="group" aria-label="مقياس رؤية الخريطة" hidden><button type="button" id="zoomOut" aria-label="تصغير الخريطة" title="تصغير الخريطة" aria-keyshortcuts="-">−</button><button type="button" id="zoomReset" aria-label="إعادة الحجم الطبيعي" title="إعادة الحجم الطبيعي" aria-keyshortcuts="0">100%</button><button type="button" id="zoomIn" aria-label="تكبير الخريطة" title="تكبير الخريطة" aria-keyshortcuts="+ =">+</button></div>
-  <nav class="shelter-shortcuts" aria-label="اختصارات الملجأ">
+  <div class="arena-wrap"><canvas id="arena"></canvas><div id="vehicleSpeedLimit" class="vehicle-pace" hidden data-no-i18n role="group" aria-label="حد سرعة السيارة"><button type="button" data-pace-down>−</button><output data-pace-read>100%</output><button type="button" data-pace-up>+</button></div>
+   <aside id="vehicleLabHUD" hidden data-no-i18n>
+    <div class="vehicle-lab-status"><strong id="vehicleLabTitle"></strong><span id="vehicleLabHint" role="status" aria-live="polite"></span><span id="vehicleLabStats"></span></div>
+    <div class="lab-options"><select id="vehicleLabRole"></select><button id="vehicleLabMode" type="button"></button><button id="vehicleLabMute" type="button"></button><button id="vehicleLabReset" type="button"></button><button id="vehicleLabExit" type="button"></button></div>
+    <div id="vehicleLabSpeedLimit" class="vehicle-pace" hidden data-no-i18n role="group" aria-label="حد سرعة السيارة"><button type="button" data-pace-down>−</button><output data-pace-read>100%</output><button type="button" data-pace-up>+</button></div>
+    <button id="vehicleLabTow" type="button" hidden aria-keyshortcuts="Q"></button><button id="vehicleLabAction" type="button" aria-keyshortcuts="E"></button>
+   </aside>
+   <div id="topSupplyDock"><button type="button" id="survivorProfile" hidden data-no-i18n aria-label="Survivor profile and upgrades"><img src="assets/crew/survivor-portrait-v121.webp" alt="" draggable="false"><b id="portraitLevel"></b></button></div><div id="survivorDock"><div id="ownedTools" aria-label="الأسلحة المتوفرة"></div></div>
+   <button id="farmNearby" type="button" data-no-i18n hidden>زراعة</button>
+   <aside id="defenseBriefingHud" class="defense-briefing" hidden aria-label="استعدادات القطيع">
+    <header><b id="defenseBriefingTitle"></b><button type="button" id="cancelDefenseBriefing" aria-label="إلغاء التجمع">×</button></header>
+    <div class="defense-dialogue" role="status"><strong id="defenseBriefingSpeaker"></strong><p id="defenseBriefingLine"></p></div>
+   </aside>
+   <div id="labTools" hidden><button type="button" class="mini" id="labRestart" aria-label="إعادة التجربة" title="إعادة التجربة">↻</button><button type="button" class="mini" id="labExit" aria-label="الخروج من ساحة الاختبار" title="الخروج من الساحة">×</button></div>
+   <aside id="fogArrival" class="fog-arrival" dir="auto" data-no-i18n hidden role="status" aria-atomic="true">
+    <small id="fogArrivalKicker"></small><strong id="fogArrivalSpeaker"></strong><p id="fogArrivalLine"></p>
+   </aside>
+   <aside id="fogHud" data-no-i18n hidden>
+    <div class="fog-hud-info"><b id="fogTitle"></b><span id="fogClock"></span><small id="fogAmmo"></small></div>
+    <div class="fog-dialogue" role="status"><strong id="fogSpeaker"></strong><p id="fogLine"></p></div>
+    <div class="fog-controls"><button type="button" id="fogSkip" hidden></button><button type="button" id="fogAid" hidden></button><button type="button" id="fogFast" hidden></button><button type="button" id="fogSignal" hidden></button></div>
+   </aside>
+   <aside id="doorHud" data-no-i18n hidden>
+    <div class="door-copy" role="status" aria-atomic="true"><strong id="doorHudTitle"></strong><p id="doorHudLine"></p><small id="doorStageNote" hidden></small></div>
+    <div id="doorActions"><button type="button" id="door-radioCall" hidden></button><button type="button" id="door-nextBeat" hidden></button><button type="button" id="door-packKit" hidden></button><button type="button" id="door-departGate" hidden></button><button type="button" id="door-retryLoad" hidden></button><button type="button" id="door-inspect" hidden></button><button type="button" id="door-selectQuiet" hidden></button><button type="button" id="door-selectPower" hidden></button><button type="button" id="door-unlatch" hidden></button><button type="button" id="door-switch" hidden></button><button type="button" id="door-bandage" hidden></button><button type="button" id="door-load" hidden></button><button type="button" id="door-signalNeda" hidden></button><button type="button" id="door-sound"></button></div>
+   </aside>
+   <aside id="hordeCinematic" role="status" aria-live="polite" aria-atomic="true" dir="auto" data-no-i18n hidden><small></small><strong></strong><span></span></aside>
+   <div id="worldReadouts"><span id="tutorial" dir="auto"></span><span id="worldMission" dir="auto" hidden></span></div>
+   <button type="button" id="timedBuildDock" data-no-i18n hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><bdi id="timedBuildDockLabel"></bdi></button>
+   <div id="houseRoomName" role="status" aria-live="polite" data-no-i18n hidden></div>
+   <button type="button" id="houseDoorAction" data-no-i18n aria-keyshortcuts="E" hidden><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span id="houseDoorLabel">ادخل من الباب</span></button>
+   <div id="campaignPickupControls" class="campaign-pickup-controls"><button type="button" id="vehicleInteract" hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span id="vehicleInteractLabel">السيارة</span></button><button type="button" id="towInteract" class="secondary" hidden aria-keyshortcuts="Q"></button><span id="vehicleFuel" hidden></span></div>
+   <div id="worldGoal"><button type="button" id="fogCampaignOffer" data-no-i18n hidden></button><span id="waypointHint" data-no-i18n hidden></span><button type="button" id="worldClock" aria-label="ساعة الملجأ" hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><span id="worldClockTime"></span></button><button type="button" id="worldMissionOffer" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>المهمة التالية</span><strong id="worldMissionOfferName" dir="auto"></strong></button><button type="button" id="rebuildLive" hidden>مشروع الإعمار</button><button type="button" id="missionInteract" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="missionInteractLabel">افحص الموقع</span></button><button type="button" id="towerAccess" hidden><img class="ui-glyph" src="assets/ui/icons/tower.svg" alt="" draggable="false"><span id="towerAccessLabel">صعود البرج</span></button><button id="nightBtn" disabled><img class="ui-glyph" src="assets/ui/icons/camp.webp" alt="" draggable="false"><span id="nightLabel">ابدأ الليلة 1</span></button></div><div class="mobile-controls"><div id="movePad" role="group" aria-label="عصا الحركة، اسحب للتحريك"><i aria-hidden="true"></i></div><div class="action-pad"><button type="button" id="runBtn" aria-label="الجري" hidden disabled>جري</button><button type="button" id="attackBtn"><img id="attackGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"><span id="attackLabel">إطلاق</span></button><button type="button" id="driveExitRing" data-no-i18n hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span></span></button><button id="buildBtn" data-painted-icon="tools"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>بناء</span></button><button id="healBtn" data-painted-icon="aid"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><span>علاج</span></button></div></div>
+  </div>
+  <nav class="shelter-shortcuts" id="shelterShortcuts" aria-label="اختصارات الملجأ">
+   <button type="button" class="mini" id="sideFold" data-no-i18n aria-expanded="true" aria-controls="sideFarm sideBag sideMissions sideMap sideSound" aria-label="إخفاء أيقونات اليسار" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+   <button type="button" class="mini" id="sideFoldRight" data-no-i18n aria-expanded="true" aria-controls="sideWall sideCards sideShop sideCrew sideLeaderboard sideStory" aria-label="إخفاء أيقونات اليمين" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+   <button type="button" class="mini" id="sideRewardAd" data-no-i18n aria-label="متجر الجواهر" hidden><svg class="side-gem-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l5 6-11 12L1 10Z" fill="#66d4c1" stroke="#d4fff6" stroke-width="1.2"/><path d="M1 10h22M6 4l3 6 3 12 3-12 3-6" fill="none" stroke="#245b63" stroke-width="1.2"/><path d="m10 7 5 3-5 3z" fill="#fff5c5"/></svg></button>
    <button type="button" class="mini" id="sideCrew" data-painted-icon="crew" aria-label="الناجون" title="الناجون" hidden><img class="ui-glyph" src="assets/ui/hud-v141/crew.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideSound" data-painted-icon="sound" aria-label="كتم الصوت" title="كتم الصوت" aria-pressed="true"><img class="ui-glyph" id="sideSoundGlyph" src="assets/ui/hud-v141/sound.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideShop" data-painted-icon="shop" aria-label="متجر الملجأ" title="متجر الملجأ"><img class="ui-glyph" src="assets/ui/hud-v141/shop.svg" alt="" draggable="false"></button>
@@ -97,12 +134,11 @@
    <button type="button" class="mini" id="sideBag" data-painted-icon="bag" aria-label="حقيبة الناجي" title="حقيبة الناجي"><img class="ui-glyph" src="assets/loot-a/backpack-icon.webp" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideMissions" data-painted-icon="missions" aria-label="لوحة المهمات" title="لوحة المهمات" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""></button>
    <button type="button" class="mini" id="sideStory" data-painted-icon="story" aria-label="دفتر قصة النداء الأخير" title="دفتر النداء الأخير"><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"></button>
-   <button type="button" class="mini" id="sideLeaderboard" data-painted-icon="rank" aria-label="تصنيف اللاعبين" title="تصنيف اللاعبين"><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"></button>
+   <button type="button" class="mini" id="sideLeaderboard" hidden data-painted-icon="rank" aria-label="تصنيف اللاعبين" title="تصنيف اللاعبين"><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideCards" data-painted-icon="cards" aria-label="بطاقات اللعب" title="بطاقات اللعب"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""></button>
- <button type="button" class="mini" id="sideFarm" data-painted-icon="sprout" hidden aria-label="حقول الملجأ" title="حقول الملجأ"><span aria-hidden="true">🌱</span></button>
+   <button type="button" class="mini" id="sideFarm" data-painted-icon="sprout" hidden aria-label="حقول الملجأ" title="حقول الملجأ"><span aria-hidden="true">🌱</span></button>
   </nav>
-     <div id="campaignPickupControls" class="campaign-pickup-controls"><button type="button" id="vehicleInteract" hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span id="vehicleInteractLabel">السيارة</span></button><span id="vehicleFuel" hidden></span><select id="vehicleSpeedLimit" hidden data-no-i18n aria-label="حد سرعة السيارة"></select></div>
-<div class="game-footer"><div class="quick-resources"><span class="resource-glyph" title="الطاقة"><img class="ui-glyph" src="assets/ui/icons/energy.svg" alt="" draggable="false"><b id="energy">100</b></span><span class="resource-glyph" title="الخشب"><img class="ui-glyph" src="assets/loot-a/wood-icon.webp" alt="" draggable="false"><b id="wood">0</b></span><span class="resource-glyph" title="الحجر"><img class="ui-glyph" src="assets/loot-a/stone-icon.webp" alt="" draggable="false"><b id="stone">0</b></span><span class="resource-glyph" title="الخردة"><img class="ui-glyph" src="assets/loot-a/scrap-icon.webp" alt="" draggable="false"><b id="scrap">0</b></span><span class="resource-glyph" title="الإسعاف"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><b id="med">0</b></span></div><div class="wave-info" id="waveTimeline"><div class="progress"><i id="waveProgress"></i></div></div><div id="fieldUpgrade" hidden><div id="fieldInfo"></div><button id="fieldButton"><img class="ui-glyph" id="fieldGlyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span id="fieldLabel">ترقية</span></button><button id="repairBtn" class="field-repair" hidden><img class="ui-glyph" src="assets/ui/icons/tools.webp" alt="" draggable="false"><span id="repairLabel">إصلاح</span></button><progress id="workProgress" max="1" value="0" hidden></progress><button type="button" id="rushWork" class="field-rush" hidden><img class="ui-glyph" src="assets/ui/icons/coin.svg" alt=""><span id="rushWorkLabel"></span></button></div></div>
+  <div class="game-footer"><div class="quick-resources"><span class="resource-glyph" title="الطاقة"><img class="ui-glyph" src="assets/ui/icons/energy.svg" alt="" draggable="false"><b id="energy">100</b></span><span class="resource-glyph" title="الخشب"><img class="ui-glyph" src="assets/loot-a/wood-icon.webp" alt="" draggable="false"><b id="wood">0</b></span><span class="resource-glyph" title="الحجر"><img class="ui-glyph" src="assets/loot-a/stone-icon.webp" alt="" draggable="false"><b id="stone">0</b></span><span class="resource-glyph" title="الخردة"><img class="ui-glyph" src="assets/loot-a/scrap-icon.webp" alt="" draggable="false"><b id="scrap">0</b></span><span class="resource-glyph" title="الإسعاف"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><b id="med">0</b></span></div><div class="wave-info" id="waveTimeline"><div class="progress"><i id="waveProgress"></i></div></div><div id="fieldUpgrade" hidden><div id="fieldInfo"></div><button id="fieldButton"><img class="ui-glyph" id="fieldGlyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span id="fieldLabel">ترقية</span></button><button id="repairBtn" class="field-repair" hidden><img class="ui-glyph" src="assets/ui/icons/tools.webp" alt="" draggable="false"><span id="repairLabel">إصلاح</span></button><progress id="workProgress" max="1" value="0" hidden></progress><button type="button" id="rushWork" class="field-rush" hidden><img class="ui-glyph" src="assets/ui/icons/coin.svg" alt=""><span id="rushWorkLabel"></span></button></div></div>
  </section>
 
 </main>
@@ -110,32 +146,41 @@
 <div id="toast" class="notice-rail" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
 <script src="js/zombie-roster.js?v=42"></script>
 <script src="js/zombie-leaders.js?v=44"></script>
-<script src="js/zombie-art.js?v=172"></script>
-<script src="js/loot-catalog.js?v=167"></script>
+<script src="js/zombie-original-art.js?v=237"></script>
+<script src="js/loot-catalog.js?v=197-189"></script>
 <script src="js/pi-shop.js?v=170"></script>
 <script src="js/pi-gems.js?v=170"></script>
-<script src="js/shelter-audio.js?v=165"></script>
-<script src="js/soundscape-catalog.js?v=165"></script>
-<script src="js/soundscape-director.js?v=171"></script>
-<script src="js/reviewed-audio.js?v=171"></script>
-<script src="js/game-audio.js?v=171"></script>
+<script src="js/shelter-audio.js?v=233"></script>
+<script src="js/soundscape-catalog.js?v=185"></script>
+<script src="js/soundscape-director.js?v=235"></script>
+<script src="js/reviewed-audio.js?v=201"></script>
+<script src="js/wildlife-audio.js?v=242"></script>
+<script src="js/game-audio.js?v=236"></script>
 <script src="js/world-art.js?v=34"></script>
 <script src="js/world-encounters.js?v=125"></script>
 <script src="js/landscape-paint.js?v=32"></script>
-<script src="js/frontier.js?v=168"></script>
-<script src="js/world-expansion.js?v=168"></script>
-<script src="js/deer.js?v=19"></script>
+<script src="js/rail-expansion.js?v=223"></script>
+<script src="js/east-villages.js?v=224"></script>
+<script src="js/frontier.js?v=229"></script>
+<script src="js/world-expansion.js?v=174"></script>
+<script src="js/deer-rebuild-metadata.js?v=231"></script>
+<script src="js/wildlife-placement.js?v=233"></script>
+<script src="js/deer.js?v=233"></script>
+<script src="js/roof-crows.js?v=233"></script>
+<script src="js/pi-account.js?v=16"></script>
 <script src="js/cascade-river.js?v=69"></script>
 <script src="js/oakwood-ponds.js?v=72"></script>
 <script src="js/wind-basin-marsh.js?v=2"></script>
-<script src="js/frontier-landmarks.js?v=172"></script>
+<script src="js/frontier-landmarks.js?v=227"></script>
+<script src="js/frontier-bloom-art.js?v=229"></script>
+<script src="js/frontier-bloom.js?v=229"></script>
 <script src="js/frontier-fog.js?v=19"></script>
 <script src="js/farm-art.js?v=23"></script>
-<script src="js/farm.js?v=157"></script>
+<script src="js/farm.js?v=214"></script>
 <script src="js/restaurant.js?v=23"></script>
 <script src="js/restaurant-art.js?v=24"></script>
-<script src="js/survivor-fire.js?v=40"></script>
-<script src="js/survivor-build.js?v=29"></script>
+<script src="js/survivor-fire.js?v=148"></script>
+<script src="js/survivor-build.js?v=149"></script>
 <script src="js/shelter-coins.js?v=29"></script>
 <script src="js/story.js?v=33"></script>
 <script src="js/story-cinematics.js?v=32"></script>
@@ -143,20 +188,20 @@
 <script src="js/facility-perks.js?v=31"></script>
 <script src="js/shelter-cycle.js?v=42"></script>
 <script src="js/missions.js?v=116"></script>
-<script src="js/region-cards.js?v=73"></script>
-<script src="js/crew.js?v=143"></script>
-<script src="js/karima-art.js?v=137"></script>
-<script src="js/samer-art.js?v=137"></script>
-<script src="js/layan-art.js?v=137"></script>
-<script src="js/crew-specialist-art.js?v=137"></script>
+<script src="js/region-cards.js?v=197-189"></script>
+<script src="js/crew.js?v=37"></script>
+<script src="js/karima-art.js?v=134"></script>
+<script src="js/samer-art.js?v=134"></script>
+<script src="js/layan-art.js?v=134"></script>
+<script src="js/crew-specialist-art.js?v=134"></script>
 <script src="js/layan-combat-art.js?v=123"></script>
-<script src="js/crew-art.js?v=172"></script>
+<script src="js/crew-art.js?v=201"></script>
 <script src="js/crew-expeditions.js?v=37"></script>
-<script src="js/crew-panel.js?v=155"></script>
+<script src="js/crew-panel.js?v=241"></script>
 <script src="js/facility-variants.js?v=33"></script>
-<script src="js/legal-copy.js?v=20261212"></script>
+<script src="js/legal-copy.js?v=45"></script>
 <script src="js/legal.js?v=39"></script>
-<script>window.ShelterI18n?.mount();</script>
+<script>window.ShelterI18n?.mount();window.LastShelterLegal?.mount();</script>
 <dialog id="cloudSaveDialog" class="cloud-save-dialog" aria-labelledby="cloudSaveTitle">
  <h2 id="cloudSaveTitle">حفظ التقدّم السحابي</h2>
  <p id="cloudMessage" role="status" aria-live="polite">تقدّمك يُحفظ على هذا الجهاز، ويتزامن تلقائيًا عند ربطه بحسابك.</p>
@@ -199,35 +244,53 @@
  <footer><button class="secondary" type="button" id="guideSkip">تخطّي</button><button class="secondary" type="button" id="guidePrev" hidden>السابق</button><button class="primary" type="button" id="guideNext">التالي</button></footer>
 </dialog>
 <script src="js/bow-art-legacy.js?v=112"></script>
-<script src="js/samer-combat-classic.js?v=137"></script>
-<script src="js/layan-combat-classic.js?v=137"></script>
-<script src="js/neda-combat-classic.js?v=137"></script>
-<script src="js/younes-combat-classic.js?v=137"></script>
-<script src="js/karima-combat-classic.js?v=137"></script>
-<script src="js/bow-art.js?v=137"></script>
-<script src="js/bear-hunt.js?v=46"></script>
+<script src="js/bow-art.js?v=149"></script>
+<script src="js/bear-hunt.js?v=233"></script>
 <script src="js/reconstruction.js?v=1"></script>
 <script src="js/survivor-skills.js?v=1"></script>
-<script src="js/fort-market.js?v=168"></script>
-<script src="js/survivor-axe-art.js?v=127"></script>
-<script src="js/human-action.js?v=127"></script>
-<script src="js/survivor-team-art.js?v=137"></script>
+<script src="js/fort-market.js?v=197-189"></script>
+<script src="js/survivor-axe-art.js?v=148"></script>
+<script src="js/samer-combat-classic.js?v=134"></script>
+<script src="js/layan-combat-classic.js?v=134"></script>
+<script src="js/neda-combat-classic.js?v=134"></script>
+<script src="js/younes-combat-classic.js?v=134"></script>
+<script src="js/karima-combat-classic.js?v=134"></script>
+<script src="js/survivor-metrics.js?v=1"></script>
+<script src="js/survivor-classic-art.js?v=149"></script>
+<script src="js/human-action.js?v=148"></script>
+<script src="js/survivor-team-art.js?v=148"></script>
 <script src="js/play-hud.js?v=122"></script>
-<script src="js/game-notifications.js?v=156"></script>
-<script src="js/living-world.js?v=156"></script>
-<script src="js/place-art.js?v=168"></script>
-<script src="js/farm-actions.js?v=157"></script>
-<script src="js/quiet-cards.js?v=156"></script>
-<script src="js/pi-wayfinder.js?v=141"></script>
-<script src="js/pi-classic-survivor.js?v=136"></script>
-<script src="js/survivor-registered.js?v=168"></script>
-<script src="js/pi-survivor-frames.js?v=172"></script>
-<script src="js/remote-roamers.js?v=168"></script>
-<script src="js/vehicle-lab-audio.js?v=171"></script>
-<script src="js/vehicle-lab-frames.js?v=172"></script>
-<script src="js/ls-rust-door-render.js?v=172"></script>
-<script src="js/vehicle-trial-sprites.js?v=172"></script>
-<script src="js/vehicle.js?v=172"></script>
-<script src="js/vehicle-lab.js?v=172"></script>
-<script src="js/pi-login-gate.js?v=172"></script>
+<script src="js/side-shortcuts.js?v=226"></script>
+<script src="js/trench-hoe-art.js?v=149"></script>
+<script src="js/hud-wayfinder.js?v=135"></script>
+<script src="js/defense-prep.js?v=145"></script>
+<script src="js/trench-reveal.js?v=142"></script>
+<script src="js/defense-briefing.js?v=140"></script>
+<script src="js/horde-cinema.js?v=3"></script>
+<script src="js/salma-art.js?v=1"></script>
+<script src="js/fog-rescue.js?v=3"></script>
+<script src="js/clear-gate.js?v=1"></script>
+<script src="js/survivor-sheet-v150.js?v=206"></script>
+<script src="js/living-world.js?v=3"></script>
+<script src="js/farm-actions.js?v=171"></script>
+<script src="js/quiet-cards.js?v=165"></script>
+<script src="js/place-art.js?v=174"></script>
+<script src="js/behind-door.js?v=177"></script>
+<script src="js/game-notifications.js?v=165"></script>
+<script src="js/vehicle-lab-audio.js?v=201"></script>
+<script src="js/vehicle-lab-frames.js?v=203"></script>
+<script src="js/ls-rust-door-render.js?v=203"></script>
+<script src="js/vehicle-trial-sprites.js?v=217"></script>
+<script src="js/vehicle.js?v=218"></script>
+<script src="js/tow-truck.js?v=240"></script>
+<script src="js/vehicle-lab.js?v=240"></script>
+<script src="js/remote-roamers.js?v=236"></script>
+<script src="js/house-floor.js?v=242"></script>
+<script src="js/interior-trial.js?v=208"></script>
+<script src="js/shelter-logistics.js?v=211"></script>
+<script src="js/wolf.js?v=233"></script>
+<script src="js/axe-impact.js?v=230"></script>
+<script src="js/rock-impact.js?v=230"></script>
+<script src="js/sound-test.js?v=236"></script>
+<script src="js/pi-login-gate.js?v=242"></script>
 </body></html>

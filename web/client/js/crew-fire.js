@@ -3,6 +3,8 @@
 "use strict";
 const IDS=Object.freeze(["builder","gardener","medic","scout","guard"]);
 const known=new Set(IDS),sheets=new Map();
+const classic=id=>({builder:window.LastShelterSamerCombat,gardener:window.LastShelterLayanClassicCombat,
+ medic:window.LastShelterNedaClassicCombat,scout:window.LastShelterYounesClassicCombat,guard:window.LastShelterKarimaClassicCombat})[id];
 const W=160,H=128,AX=80,AY=112,COUNT=5,SCALE=.54,DURATION=.29;
 const path=id=>known.has(id)?`assets/crew/${id}-fire.webp`:null;
 const WEAPONS=Object.freeze(["pistol","rifle"]);
@@ -13,6 +15,7 @@ const facing=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx<0?1:0):(dy<0?2:3);
 function isLoaded(img){return !!img?.complete&&img.naturalWidth===W*COUNT&&img.naturalHeight===H*8;}
 function preload(id){
  if(!known.has(id))return null;
+ const art=classic(id);if(art)for(const tool of WEAPONS)art.preload(tool);
  if(id==="guard")window.LastShelterKarimaArt?.preload();
  let img=sheets.get(id);
  if(!img){img=new Image();img.decoding="async";img.src=path(id);sheets.set(id,img);}
@@ -37,6 +40,8 @@ function muzzle(id,input){
 function draw(ctx,id,p,input={}){
  const o=options(input),t=input.elapsed??0;
  if(!o||!Number.isFinite(t)||t<0||t>=durationFor(o.key)||!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||!ctx?.drawImage)return false;
+ const art=classic(id);
+ if(art?.draw(ctx,o.key,p,{dx:input.dx??0,dy:input.dy??1,elapsed:t,duration:durationFor(o.key),scale:o.scale*art.scale/SCALE}))return true;
  if(id==="guard"&&window.LastShelterKarimaArt?.draw(ctx,p,{action:o.key,dx:input.dx,dy:input.dy,elapsed:t,scale:o.scale}))return true;
  const img=preload(id);if(!isLoaded(img))return false;
  const f=FRAME_MS.findLastIndex(v=>v<=t*DURATION/durationFor(o.key));

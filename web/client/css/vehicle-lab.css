@@ -7,7 +7,10 @@
 #vehicleLabHUD button,#vehicleLabHUD select{pointer-events:auto;background:#27291fee;border:1px solid #d9bc7990;color:#fff1ce;border-radius:10px;min-height:44px;padding:4px 11px;font:700 12px system-ui;touch-action:manipulation}
 #vehicleLabHUD select{max-width:122px}
 #vehicleLabHUD button:focus-visible,#vehicleLabHUD select:focus-visible{outline:2px solid #ffe09c;outline-offset:2px}
-#vehicleLabHUD #vehicleLabAction{position:absolute;right:var(--edge-right,24px);bottom:var(--edge-bottom,24px);width:clamp(92px,28%,160px);margin:0;min-height:52px;color:#fff4d4;background:#725025;box-shadow:0 3px 1px #322811,0 8px 20px #18170866}
+/* Keep the action above the hosting toolbar and away from the stick, even
+   when the narrow phone game surface is rotated. */
+#vehicleLabHUD{--vehicle-action-bottom:max(calc(var(--edge-bottom,24px) + 72px),18%);--vehicle-action-right:max(var(--edge-right,24px),7%)}
+#vehicleLabHUD #vehicleLabAction{position:absolute;right:var(--vehicle-action-right);bottom:var(--vehicle-action-bottom);width:clamp(92px,28%,160px);margin:0;min-height:52px;color:#fff4d4;background:#725025;box-shadow:0 3px 1px #322811,0 8px 20px #18170866}
 #vehicleLabHUD #vehicleLabAction:disabled{opacity:.66}
 body.vehicle-lab-active #gameScreen :is(.game-head,.shelter-shortcuts,.game-footer,.action-pad,#worldGoal,#worldReadouts,#topSupplyDock,#survivorDock,#worldZoom,#labTools){display:none!important}
 body.vehicle-lab-active #gameScreen .mobile-controls{display:flex!important;pointer-events:none}
@@ -22,10 +25,41 @@ body.vehicle-lab-active #gameScreen .arena-wrap{flex:1;min-height:0}
 .campaign-pickup-controls #vehicleFuel{white-space:nowrap}
 .campaign-pickup-controls [hidden],.vehicle-lab-active .campaign-pickup-controls{display:none!important}
 
-#vehicleLabSpeedLimit{position:absolute;right:var(--edge-right,24px);bottom:calc(var(--edge-bottom,24px) + 61px);margin:0}
-#vehicleSpeedLimit{pointer-events:auto;flex:none;min-height:44px;max-width:120px;padding:4px 7px;
- background:#27291fee;border:1px solid #d9bc7990;color:#fff1ce;border-radius:9px;font:700 12px system-ui}
+#vehicleSpeedLimit[hidden],#vehicleLabSpeedLimit[hidden],#vehicleLabTow[hidden],#vehicleLabMode[hidden]{display:none!important}
+.vehicle-pace{position:absolute;z-index:7;left:50%;bottom:max(56px,calc(var(--edge-bottom,12px) + 32px));transform:translateX(-50%);display:flex;align-items:center;direction:ltr;pointer-events:auto;color:#ffe9b3;background:#2d2419ee;border:1px solid #a08557;border-radius:8px;padding:0 1px}
+.vehicle-pace button,#vehicleLabHUD .vehicle-pace button{border:0;border-radius:5px;margin:0;padding:0;background:none;width:40px;min-height:42px;font:700 20px system-ui;color:inherit;touch-action:manipulation}
+.vehicle-pace button:disabled{opacity:.34}.vehicle-pace button:not(:disabled):active{background:#5b4832}.vehicle-pace output{min-width:44px;text-align:center;font:700 12px system-ui;font-variant-numeric:tabular-nums}
+.vehicle-drive-top{margin:0 0 .75rem}.vehicle-drive-top #carDrive{min-height:44px;font-weight:800}
 .campaign-pickup-controls{flex-wrap:wrap;justify-content:flex-end;max-width:min(248px,calc(100% - 105px))}
 
 /* The joystick is physically left in both languages, including the rotated phone layout. */
 body.vehicle-lab-active #gameScreen .mobile-controls{direction:ltr;justify-content:flex-start}
+
+#towInteract{pointer-events:auto;min-height:44px;margin:0;padding:4px 9px;font-size:12px;background:#41331e;color:#ffe7ad;border:1px solid #d4a954;border-radius:7px}
+
+.fort-catalog .fort-tow-sku{grid-template-columns:minmax(56px,92px) 1fr auto;gap:.55rem}.tow-shop-art{display:block;width:92px;height:auto;max-width:100%;filter:drop-shadow(0 2px 3px #14120dcc)}
+#vehicleLabHUD #vehicleLabTow{position:absolute;right:var(--vehicle-action-right);bottom:calc(var(--vehicle-action-bottom) + 60px);margin:0;color:#ffedbd;background:#594122}
+
+#vehicleLabHUD #vehicleLabAction.beside-car{left:var(--parked-x,55%);top:var(--parked-y,48%);right:auto;bottom:auto;width:auto;min-width:92px;min-height:44px}
+
+/* Driving actions follow the right thumb, not the playable area. */
+body[data-original-audit="2"] :is(#vehicleSpeedLimit,#vehicleLabSpeedLimit){
+ left:auto;right:calc(var(--edge-right,8px) + clamp(55px,15vmin,78px) + 8px);
+ bottom:var(--edge-bottom,8px);transform:none;
+}
+body[data-original-audit="2"] #vehicleSpeedLimit{
+ bottom:calc(var(--edge-bottom,8px) + 46px);
+}
+body[data-original-audit="2"] #vehicleLabHUD #vehicleLabAction.drive-exit-ring{
+ right:var(--edge-right,8px);bottom:var(--edge-bottom,8px);
+ width:clamp(53px,15vmin,76px);height:clamp(53px,15vmin,76px);padding:0;
+ border:2.5px solid #d2b991;border-radius:50%;background:#41331e url(../assets/ui/icons/vehicle.svg) center/58% no-repeat;
+ font-size:0;color:transparent;
+}
+body[data-original-audit="2"] #vehicleLabHUD:has(.drive-exit-ring) #vehicleLabTow{
+ right:calc(var(--edge-right,8px) + clamp(55px,15vmin,78px) + 8px);
+ bottom:calc(var(--edge-bottom,8px) + 48px);
+}
+body[data-original-audit="2"].vehicle-driving .campaign-pickup-controls{
+ top:auto;bottom:calc(var(--edge-bottom,8px) + 94px);right:var(--edge-right,8px);
+}

@@ -117,10 +117,10 @@ body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > #sideCa
 .original-edge-layout #sideMap{grid-row:4}
 /* The journal joins the right rail without a floating icon alongside the left keys. */
 body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts > #sideStory{
- grid-column:2;grid-row:6;transform:none;
+ grid-column:2;grid-row:6;
 }
 #survivorDock .survivor-kills{min-width:39px;text-align:center}
-body.game-active #gameScreen.original-edge-layout :is(#worldGoal,#worldReadouts,#fieldUpgrade:not([data-work-kind="gather"]),#weaponMode){
+body.game-active #gameScreen.original-edge-layout :is(#worldGoal,#worldReadouts,#weaponMode){
  visibility:hidden!important;pointer-events:none!important;
 }
 body.game-active #gameScreen.original-edge-layout #topSupplyDock{
@@ -216,18 +216,9 @@ body.game-active #gameScreen.original-edge-layout.play-hud-hidden #topSupplyDock
  body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{width:18px;height:18px;min-width:18px;font-size:14px}
 }
 
-/* Keep only the contextual gathering action visible at the edge. */
-body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade[data-work-kind="gather"]:not([hidden]){
- position:fixed;z-index:7;left:calc(var(--edge-left) + 4px);bottom:calc(var(--edge-bottom) + 102px);
- width:max-content;max-width:min(48%,250px);grid-template-columns:minmax(0,1fr) auto;
-}
-body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade[data-work-kind="gather"] #fieldButton:not([hidden]){
- min-height:44px;touch-action:manipulation;pointer-events:auto;
-}
-
-/* Keep work accessible while the surrounding HUD is hidden. Do not move zoom. */
-body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade:not([hidden]){
- z-index:3;
+/* Direct work is contextual: the card is present only during a current action or beside a usable target. */
+body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade{
+ transform:none;z-index:3;
 }
 body.game-active #gameScreen.original-edge-layout .game-footer #fieldUpgrade button{
  pointer-events:auto;touch-action:manipulation;
@@ -237,9 +228,83 @@ body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{
 }
 @media(pointer:coarse){
  body.game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus::after{
-  content:"";position:absolute;inset:-4px;pointer-events:auto;
+  content:"";position:absolute;inset:-7px -3px;pointer-events:auto;
  }
 }
+
+/* Offset from the center only when the zoom strip and weapon rack share a row. */
 body.game-active #gameScreen.original-edge-layout #survivorDock{
  transform:translateX(calc(-50% + var(--tool-zoom-clearance,0px)));
 }
+
+/* Reserved space for the intentional run control once matching artwork is ready. */
+body.game-active #gameScreen.original-edge-layout .action-pad{position:relative}
+body.game-active #gameScreen.original-edge-layout #runBtn{position:absolute;right:4px;bottom:calc(clamp(53px,15vmin,76px) + 7px);min-width:44px;min-height:44px}
+body.game-active #gameScreen.original-edge-layout #runBtn[hidden]{display:none!important}
+
+/* Each physical rail slides independently; both chevrons remain reachable. */
+body.game-active #gameScreen.original-edge-layout > .shelter-shortcuts.side-fold-ready{
+ top:calc(var(--edge-top) + 74px);
+ --hud-key:clamp(24px,calc((var(--hud-h) - 186px)/6),46px);
+}
+body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready .mini[hidden]{display:none!important}
+body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready>:is(#sideFold,#sideFoldRight){
+ position:absolute;top:-34px;min-height:28px;height:29px;color:#f6dba7;
+}
+#sideFold{left:0}
+#sideFoldRight{right:0}
+:is(#sideFold,#sideFoldRight) .ui-glyph{transition:transform 180ms ease}
+:is(#sideFold,#sideFoldRight)[aria-expanded="false"] .ui-glyph{transform:rotate(180deg)}
+body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready>.side-fold-item{
+ transition:transform 220ms cubic-bezier(.3,.65,.3,1),opacity 180ms ease,visibility 0s;
+}
+body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready> :is(.is-folded-left > .side-fold-left,.is-folded-right > .side-fold-right){
+ transform:translateY(calc(-1 * (var(--fold-row,1) * (var(--hud-key) + 3px) + 20px)));
+ pointer-events:none;opacity:0;visibility:hidden;
+ transition-delay:0s,0s,220ms;
+}
+#sideFarm,#sideWall{--fold-row:1}
+#sideBag,#sideCards{--fold-row:2}
+#sideMissions,#sideShop{--fold-row:3}
+#sideMap,#sideCrew{--fold-row:4}
+#sideSound,#sideLeaderboard{--fold-row:5}
+#sideStory{--fold-row:6}
+body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready>#sideRewardAd{
+ grid-column:1;grid-row:6;position:relative;padding:2px 3px 9px;
+}
+body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready.is-folded-left>#sideRewardAd{grid-row:1}
+#sideRewardAd .side-gem-glyph{width:62%;height:80%;max-height:24px;filter:drop-shadow(0 1px 1px #080605)}
+#sideRewardAd .side-ad-number{
+ position:absolute;bottom:1px;left:1px;right:1px;line-height:1;color:#fff0bf;font:700 clamp(8px,2.4vmin,11px)/1 system-ui;
+}
+@media(prefers-reduced-motion:reduce){
+ body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready>.side-fold-item,
+ body.game-active #gameScreen.original-edge-layout>.shelter-shortcuts.side-fold-ready> :is(.is-folded-left > .side-fold-left,.is-folded-right > .side-fold-right),:is(#sideFold,#sideFoldRight) .ui-glyph{transition:none}
+}
+
+/* Original 2: a real character portrait replaces the long HUD status label. */
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout .game-head > .world-status{display:none!important}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout #topSupplyDock{
+ left:var(--edge-left);right:var(--edge-right);width:auto;transform:none;justify-content:flex-start;gap:clamp(6px,1.7vw,14px);direction:ltr;
+}
+#survivorProfile[hidden]{display:none!important}
+#survivorProfile{
+ overflow:hidden;position:relative;flex:0 0 43px;width:43px;height:43px;min-height:43px;padding:0;margin:0;pointer-events:auto;
+ border:2px solid #e0ba7c;border-radius:10px;background:#30261c;box-shadow:0 2px 4px #15110c;touch-action:manipulation;
+}
+#survivorProfile img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 29%;border-radius:8px;transform:scale(1.38);transform-origin:50% 23%}
+#survivorProfile b{position:absolute;right:0;bottom:0;padding:1px 4px;border-radius:5px;background:#302015;color:#ffe7ad;border:1px solid #dfb477;font:800 10px system-ui}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout #topSupplyDock .quick-resources{width:min(100%,490px);min-width:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph{height:24px;padding-inline-start:clamp(12px,3vmin,21px)}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout #topSupplyDock .resource-glyph img{width:clamp(16px,6vmin,24px);height:clamp(16px,6vmin,24px)}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout #topSupplyDock .resource-plus{height:17px;width:17px;min-width:17px;font-size:13px}
+.profile-identity{display:flex;align-items:center;gap:14px;margin-bottom:12px;text-align:start}
+.profile-identity img{width:68px;height:68px;border-radius:12px;border:2px solid #d6a963;object-fit:cover;object-position:50% 20%;background:#33271c}
+.profile-identity small{letter-spacing:.07em;color:#d6ad70;font-weight:800}
+.profile-identity :is(h2,p){margin:2px 0}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout .action-pad #driveExitRing{
+ order:3;width:clamp(53px,15vmin,76px);height:clamp(53px,15vmin,76px);border-width:2.5px;border-color:#d2b991;pointer-events:auto;touch-action:manipulation;
+}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout .action-pad #driveExitRing[hidden],
+body[data-original-audit="2"].vehicle-driving #gameScreen.original-edge-layout .action-pad #attackBtn{display:none!important}
+body[data-original-audit="2"].game-active #gameScreen.original-edge-layout.play-hud-hidden .action-pad #driveExitRing:not([hidden]){display:grid!important}

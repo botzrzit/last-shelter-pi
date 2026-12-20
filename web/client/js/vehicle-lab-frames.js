@@ -50,20 +50,20 @@ function pose(table,t){
 // 5–7: two steps with smaller lead-foot travel as the body passes the sill,
 // 8: last whole-body cell is visible only through the cabin aperture.
 const actorBeats=[0,.105,.195,.315,.48,.605,.74,.86];
-const actorFrame=t=>Math.max(0,actorBeats.findLastIndex(mark=>t>=mark));
+const actorFrame=t=>{let i=actorBeats.length-1;while(i>0&&t<actorBeats[i])i--;return i;};
 function actor(ctx,{role="survivor",x,y,facing=1,t=0,handleX,handleY}={}){
  if(![x,y].every(Number.isFinite))return false;
  const s=lookup(role),dir=facing<0?1:0,a=art(s.files[dir]);
  if(!isReady(a))return false;
  const p=cap(t), stage=actorFrame(p);
- if(p>=.96)return true;
+ if(p>=.95)return true;
  const c=s.sequence[stage],anchor=s.pivot[dir][c],scale=s.s;
  ctx.save();
  // Keep the feet planted at the authored pivot. The small rise is the rigid
  // whole character lifting onto the running board, not a body deformation.
  const rise=3.6*smooth((p-.46)/.24)*(1-smooth((p-.75)/.21)),
   lean=(facing<0?-1:1)*.105*smooth((p-.53)/.23);
- if(p>.84){ctx.restore();return true;}
+ ctx.globalAlpha*=1-smooth((p-.83)/.12);
  if(p<.64)oval(ctx,x,y+4,7.1,2.65,"rgba(31,29,20,.23)");
  ctx.translate(x,y+5-rise);if(lean)ctx.rotate(lean);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";

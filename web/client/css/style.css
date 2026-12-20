@@ -386,7 +386,6 @@ body.game-active .shelter-shortcuts{
 .loot-list li img{width:32px;height:32px;object-fit:contain;grid-row:span 2}
 .loot-list li b{font-size:11px}.loot-list li small{font-size:9px;color:#dac4a1}
 
-#waypointHint:not([hidden]){position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .expedition-body{display:grid;grid-template-columns:minmax(114px,1fr) minmax(155px,1.3fr);gap:.65rem;align-items:start}
 .expedition-map{width:100%;height:auto;max-height:300px;position:sticky;top:0;display:block}
 .map-field{fill:#4c5340;stroke:#ad9061;stroke-width:1}
@@ -428,6 +427,7 @@ button#map-world,button#map-local{margin:0;padding:.28rem .14rem;font-size:.81re
 .farm-body{display:grid;gap:8px;touch-action:pan-y}
 .farm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .farm-tabs button,.farm-choice{min-height:44px;border-radius:6px;padding:4px 5px}
+.farm-tab-clock{display:block;color:#edf4cb;font-size:11px;font-variant-numeric:tabular-nums;direction:ltr}
 .farm-tabs button[aria-pressed=true]{border-color:#e4bf7e;background:#4c452c;color:#fff4d7}
 .farm-tabs b,.farm-choice b{display:block;font-size:13px}
 .farm-tabs small,.farm-choice small{display:block;color:#ede0c1;font-size:11px}
@@ -440,6 +440,18 @@ button#map-world,button#map-local{margin:0;padding:.28rem .14rem;font-size:.81re
 .farm-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .farm-choice{display:flex;align-items:center;justify-content:center;gap:6px;text-align:start}
 .farm-choice img{width:27px;height:30px;object-fit:contain}
+.farm-packet-sheet .farm-choice{justify-content:flex-start;gap:9px;padding:4px 8px;min-width:0;min-height:49px}
+.farm-packet-sheet .farm-choice>span:last-child{min-width:0;overflow-wrap:anywhere}
+.farm-packet-sheet .farm-choice.progress-locked{opacity:.9}
+.farm-packet-sheet .farm-choice:disabled{cursor:default}
+.farm-seed-packet{width:49px;height:42px;flex:0 0 49px;display:grid;place-items:center;filter:drop-shadow(0 2px 2px #100b05a0)}
+.farm-choice .farm-seed-painted img{width:100%;height:100%;object-fit:contain;border-radius:7px}
+.farm-seed-tin{position:relative;border-radius:9px/6px;border:1px solid #5e472d;
+ background:linear-gradient(90deg,#513c25a0,transparent 27% 71%,#46321d85),linear-gradient(180deg,#ab9871 0 10%,var(--seed-ink) 10% 23%,#e7c78f 23% 82%,var(--seed-ink) 82% 92%,#9e865e 92%)}
+.farm-seed-tin:before,.farm-seed-tin:after{content:"";position:absolute;inset:1px 2px auto;height:4px;
+ border-radius:50%;border-top:1px solid #f9e0ad99;border-bottom:1px solid #4e3b2b88;pointer-events:none}
+.farm-seed-tin:after{inset:auto 2px 1px;height:3px}
+.farm-choice .farm-seed-tin img{width:31px;height:27px;object-fit:contain;position:relative}
 @media (max-width:440px){.farm-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Crop unlocks and restaurant recipe list */
 .farm-choices .progress-locked,.kitchen-list .progress-locked{opacity:.68}
@@ -736,39 +748,54 @@ body.vehicle-driving #towerAccess,body.vehicle-driving #attackBtn,body.vehicle-d
 .mission-contract.mission-recommended{border-color:#c78a55;background:#392b20}
 .mission-recommended header small{color:#ffc483;font-weight:700}
 
-/* Last Shelter Pi: distinct zoom dock and reachable Android safe zones. */
-body.game-active #gameScreen .game-footer #worldZoom{align-self:center;pointer-events:auto;flex:none}
-body.game-active #gameScreen .game-footer #worldZoom:not([hidden]){display:flex}
+/* Match the compact Pi layout without changing the original game systems. */
 @media (orientation:portrait),(pointer:coarse){
- body.game-active #gameScreen{--pi-hud-start:max(16px,calc(env(safe-area-inset-left,0px) + 8px));--pi-hud-end:max(22px,calc(env(safe-area-inset-right,0px) + 10px));--pi-hud-lift:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px));--pi-hud-top:max(8px,env(safe-area-inset-top,0px));--pi-shortcut-top:calc(var(--pi-hud-top) + 48px)}
- body.game-active #gameScreen .game-head{left:var(--pi-hud-start);right:var(--pi-hud-end);top:var(--pi-hud-top)}
- body.game-active #gameScreen .mobile-controls{left:var(--pi-hud-start);right:var(--pi-hud-end);bottom:var(--pi-hud-lift)}
+ body.game-active #gameScreen{--original-hud-start:max(16px,calc(env(safe-area-inset-left,0px) + 8px));--original-hud-end:max(22px,calc(env(safe-area-inset-right,0px) + 10px));--original-hud-lift:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px));--original-hud-top:max(8px,env(safe-area-inset-top,0px));--original-shortcut-top:calc(var(--original-hud-top) + 48px)}
+ body.game-active #gameScreen .game-head{left:var(--original-hud-start);right:var(--original-hud-end);top:var(--original-hud-top)}
+ body.game-active #gameScreen .mobile-controls{left:var(--original-hud-start);right:var(--original-hud-end);bottom:var(--original-hud-lift)}
  body.game-active #gameScreen .action-pad{flex-direction:row;gap:4px}
  body.game-active #gameScreen .action-pad button{width:clamp(48px,10vmin,61px);height:44px;margin:0}
- body.game-active #gameScreen .game-footer{bottom:calc(var(--pi-hud-lift) + 53px)}
- body.game-active #gameScreen .game-footer #worldZoom{min-height:44px}
- body.game-active #gameScreen .game-footer #worldZoom button{min-width:44px}
- body.game-active #gameScreen .shelter-shortcuts{top:var(--pi-shortcut-top);right:var(--pi-hud-end);grid-auto-flow:row;grid-template-columns:repeat(3,44px);gap:4px;max-height:calc(100% - var(--pi-shortcut-top) - var(--pi-hud-lift) - 53px);overflow:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y}
- body.game-active #gameScreen .shelter-shortcuts .mini{width:44px;height:44px;margin:0}
+ body.game-active #gameScreen .game-footer{bottom:calc(var(--original-hud-lift) + 53px)}
 }
 @media (orientation:portrait){
- body.game-active #gameScreen{--pi-hud-start:max(16px,calc(env(safe-area-inset-top,0px) + 8px));--pi-hud-end:max(60px,calc(env(safe-area-inset-bottom,0px) + 10px));--pi-hud-lift:max(24px,calc(env(safe-area-inset-left,0px) + 12px));--pi-hud-top:max(8px,env(safe-area-inset-right,0px))}
+ body.game-active #gameScreen{--original-hud-start:max(16px,calc(env(safe-area-inset-top,0px) + 8px));--original-hud-end:max(60px,calc(env(safe-area-inset-bottom,0px) + 10px));--original-hud-lift:max(24px,calc(env(safe-area-inset-left,0px) + 12px));--original-hud-top:max(8px,env(safe-area-inset-right,0px))}
 }
 
-/* Compact Pi HUD: unframed shortcut art, separate zoom, and a low resource bar. */
+/* In the Original touch build, use the OS safe area without the extra Pi Browser gutter.
+   An upright device rotates the whole arena, so remap the four physical safe-area edges. */
+@media (orientation:portrait),(pointer:coarse),(orientation:landscape) and (max-height:520px){
+ body.game-active #gameScreen.original-edge-layout{
+  --original-hud-start:max(6px,env(safe-area-inset-left,0px));
+  --original-hud-end:max(6px,env(safe-area-inset-right,0px));
+  --original-hud-lift:max(7px,env(safe-area-inset-bottom,0px));
+  --original-hud-top:max(6px,env(safe-area-inset-top,0px));
+  --original-shortcut-top:calc(var(--original-hud-top) + 48px);
+ }
+ body.game-active #gameScreen.original-edge-layout .game-head{left:var(--original-hud-start);right:var(--original-hud-end);top:var(--original-hud-top)}
+ body.game-active #gameScreen.original-edge-layout .mobile-controls{left:var(--original-hud-start);right:var(--original-hud-end);bottom:var(--original-hud-lift)}
+}
+@media (orientation:portrait){
+ body.game-active #gameScreen.original-edge-layout{
+  --original-hud-start:max(6px,env(safe-area-inset-top,0px));
+  --original-hud-end:max(6px,env(safe-area-inset-bottom,0px));
+  --original-hud-lift:max(7px,env(safe-area-inset-left,0px));
+  --original-hud-top:max(6px,env(safe-area-inset-right,0px));
+ }
+}
+/* Compact original HUD: unframed shortcut art, separate zoom, and a low resource bar. */
 body.game-active #gameScreen > .shelter-shortcuts{
  /* Read down the first column, then down the second. */
- --pi-shortcut-size:clamp(27px,10vmin,42px);
+ --original-shortcut-size:clamp(27px,10vmin,42px);
  display:grid;grid-auto-flow:column;
- grid-template-columns:repeat(2,var(--pi-shortcut-size));
- grid-template-rows:repeat(5,var(--pi-shortcut-size));
+ grid-template-columns:repeat(2,var(--original-shortcut-size));
+ grid-template-rows:repeat(5,var(--original-shortcut-size));
  align-items:center;justify-items:center;gap:2px;
- top:calc(var(--pi-shortcut-top,54px) + 4px);right:var(--pi-hud-end,16px);
+ top:calc(var(--original-shortcut-top,54px) + 4px);right:var(--original-hud-end,16px);
  max-height:none;padding:1px;overflow:visible;
  touch-action:manipulation;pointer-events:none;
 }
 body.game-active #gameScreen > .shelter-shortcuts .mini{
- box-sizing:border-box;width:var(--pi-shortcut-size);height:var(--pi-shortcut-size);min-height:0;margin:0;pointer-events:auto;
+ box-sizing:border-box;width:var(--original-shortcut-size);height:var(--original-shortcut-size);min-height:0;margin:0;pointer-events:auto;
  border:0;border-radius:0;background:none;box-shadow:none;filter:none;
 }
 body.game-active #gameScreen > .shelter-shortcuts .mini .ui-glyph{
@@ -778,14 +805,14 @@ body.game-active #gameScreen > .shelter-shortcuts .mini .ui-glyph{
 body.game-active #gameScreen > .shelter-shortcuts .mini:active{transform:scale(.9)}
 body.game-active #gameScreen > .shelter-shortcuts .mini:focus-visible{outline:2px solid #ffe5a6;outline-offset:-4px;border-radius:6px}
 body.game-active #gameScreen > #worldZoom{
- position:absolute;z-index:4;left:var(--pi-hud-start,16px);
+ position:absolute;z-index:4;left:var(--original-hud-start,16px);
  top:clamp(88px,29%,126px);pointer-events:auto;min-height:36px;
 }
 body.game-active #gameScreen > #worldZoom button{min-width:38px}
 body.game-active #gameScreen > #worldZoom[hidden],
 body.game-active #gameScreen.play-hud-hidden > #worldZoom{display:none!important}
 body.game-active #gameScreen > .game-footer{
- bottom:max(12px,calc(var(--pi-hud-lift,20px) - 9px));gap:5px;width:min(45%,300px);
+ bottom:max(12px,calc(var(--original-hud-lift,20px) - 9px));gap:5px;width:min(45%,300px);
 }
 body.game-active #gameScreen .game-footer #fieldUpgrade{
  width:min(100%,230px);align-self:center;gap:4px;padding:4px 7px;
@@ -797,7 +824,58 @@ body.game-active #gameScreen .game-footer #fieldUpgrade button:not([hidden]){min
 body.game-active #gameScreen .game-footer #fieldUpgrade progress,
 body.game-active #gameScreen .game-footer #rushWork{grid-column:1/-1}
 
-.gem-wallet,.gem-shop-entry{border-color:#66d3c5!important;color:#b8fff0!important}
-.gem-ad{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #426e67;border-radius:8px;background:#19302d;color:#d7fff1}
-.gem-ad small{display:block;font-size:.76em;color:#a7dacf;margin-top:3px}
-.gem-shop button:disabled{opacity:.62;cursor:default}
+#waypointHint:not([hidden]){position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media (pointer:coarse){
+ body.game-active #gameScreen.play-hud-hidden .game-footer #fieldUpgrade button:not([hidden]){min-height:44px}
+}
+
+.defense-checklist{padding:10px 13px;margin:0 0 9px;border:1px solid #9e784d88;border-radius:8px;background:#30281e;color:#ffdfaa}
+.defense-checklist h3{margin:0 0 6px;font-size:1rem}.defense-checklist ol{padding-inline-start:20px;margin:0 0 6px;line-height:1.65}
+.defense-checklist .ui-glyph{width:1.35em;height:1.35em;margin-inline-end:.3em;vertical-align:middle}
+
+/* A quiet radio-style caption, separate from normal mission notifications. */
+.defense-briefing{position:absolute;z-index:8;pointer-events:auto;inset-inline-start:50%;transform:translateX(-50%);bottom:clamp(25px,8%,76px);inline-size:min(540px,60%);padding:7px 11px 9px;background:#282217ee;border:1px solid #b18a567a;border-radius:8px;color:#fff0ce;box-shadow:0 4px 18px #100d09a0}
+.defense-briefing:dir(rtl){transform:translateX(50%)}
+.defense-briefing header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b18a564d;gap:5px;color:#e3b477;font-size:12px}
+.defense-briefing button{background:transparent;border:0;color:#fff0ce;min-width:38px;min-height:33px;font-size:20px;touch-action:manipulation}
+.defense-dialogue{display:flex;gap:9px;align-items:baseline;padding-top:4px;min-width:0}
+.defense-dialogue strong:empty{display:none}.defense-dialogue strong{color:#ffcd88;white-space:nowrap;font-size:13px}
+.defense-dialogue p{margin:0;color:#fff0ce;font-size:clamp(12px,2.6vmin,16px);line-height:1.4}
+.defense-briefing-active .game-footer #fieldUpgrade,.defense-briefing-active :is(#worldGoal,.mobile-controls){visibility:hidden}
+
+#farmNearby{position:absolute;z-index:6;transform:translate(-50%,-50%);min-width:62px;min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid #d8ce92;background:#2b3d23f2;color:#fff3ca;box-shadow:0 3px 12px #1012089e;font-size:13px;touch-action:manipulation;white-space:nowrap}
+#farmNearby:focus-visible{outline:2px solid #fff3ca;outline-offset:2px}
+
+.farm-expand{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 10px;border:1px dashed #ae9c6b;border-radius:8px;background:#373b25}
+.farm-expand small{display:block;color:#efe2be;margin-top:3px}.farm-expand .secondary{min-height:40px;margin:0;padding:6px 10px}.farm-expand button:disabled{opacity:.5}
+.fort-category{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.fort-category button{margin:0;min-height:36px;border-radius:8px;padding:4px 8px;font-size:11px}.fort-category button[aria-pressed="true"]{border-color:#e3c081;background:#54452e;color:#fff2c9}
+
+/* Original exploration atlas: colored ink over a restrained paper texture. */
+.expedition-map-pane {padding:7px;gap:7px;border:1px solid #8c80524d;border-radius:9px;background:linear-gradient(148deg,#364136,#1c2925);}
+.expedition-map {background:#24352c;border:1px solid #8e987358;border-radius:5px}
+.expedition-map .map-field{fill:#44594a;stroke:#a89b6c}
+.expedition-map .map-core{fill:#817554;opacity:.66;stroke:#ddc58b55;stroke-width:.65}
+.expedition-map .map-water{fill:#497d84;stroke:#9bbab1}
+.expedition-map .map-path{stroke:#cfb984;stroke-width:1.27}
+.expedition-map .map-highway{stroke:#dec99a;stroke-width:1.45}
+.expedition-map .map-drybed{stroke:#79a6aa;opacity:.68}
+.expedition-map .map-grid{stroke:#f3df9b27}
+.expedition-map .map-target{stroke:#ffd380;stroke-width:1.75}
+.expedition-map .map-player{fill:#faffee;stroke:#233c30;paint-order:stroke;stroke-width:3}
+.expedition-map .map-hidden{fill:#c6b993;opacity:.75}
+.expedition-map .map-seen{fill:#d9e49c}
+.expedition-map .atlas-paper{fill:url(#atlas-paper);pointer-events:none}
+.expedition-map .atlas-scale{fill:none;stroke:#fae4ad;stroke-width:1;stroke-linecap:round;pointer-events:none}
+.expedition-map .atlas-north{font:700 8px system-ui,sans-serif;fill:#fae4ad;text-anchor:middle;pointer-events:none}
+.expedition-body .map-list>button.map-place{
+ display:grid;grid-template-columns:clamp(44px,7vw,70px) minmax(0,1fr);align-items:center;gap:8px;
+ padding:7px;text-align:start;background:linear-gradient(125deg,#4c4938,#343b30);font-weight:500;border-color:#8b805f90;
+}
+.expedition-body .map-list>button.map-place[aria-pressed="true"]{background:#665636;border-color:#e1ba73}
+.expedition-body .map-place>img{width:100%;height:auto;aspect-ratio:1.34;object-fit:cover;border-radius:4px;border:1px solid #ddd2a04f}
+.expedition-body .map-place>span{min-width:0;display:grid;gap:3px;align-content:center;line-height:1.24}
+.expedition-body .map-place:not(:has(>img))>span{grid-column:1/-1}
+.expedition-body .map-place b{color:#fff1cf;font-size:.92rem}
+.expedition-body .map-place small{margin:0;color:#decfb2;font-size:.72rem;font-weight:500;overflow-wrap:anywhere}
+.expedition-body .map-place small[id^="pin-status-"]{color:#c5d599;font-size:.66rem;letter-spacing:.015em}
+@media(max-width:480px){.expedition-map-pane{padding:4px;gap:4px}.expedition-body .map-list>button.map-place{grid-template-columns:37px minmax(0,1fr);gap:5px;padding:5px}}

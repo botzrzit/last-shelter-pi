@@ -4,9 +4,9 @@ const select=id=>document.getElementById(id);
 const bar=select("piAssetProgress"),pct=select("piAssetPercent"),message=select("piAssetStatus");
 if(!bar||!pct||!message)return;
 const completed=new Set(),retained=new Map(),loads=new Map(),retryAfter=new Map();
-const pathPattern=/^(?:assets\/[\w./-]+\.(?:webp|png|jpe?g|svg|wav|mp3|dat)|(?:js|css|i18n)\/[\w./-]+\.(?:js|css|json))(?:\?v=\d+)?$/i;
+const pathPattern=/^(?:assets\/[\w./-]+\.(?:webp|png|jpe?g|svg|wav|mp3|dat)|(?:js|css|i18n)\/[\w./-]+\.(?:js|css|json))(?:\?v=[\d.\-]+)?$/i;
 const imagePath=/\.(?:webp|png|jpe?g|svg)(?:\?|$)/i;
-const cacheName="last-shelter-pi-static-v145";
+const cacheName="last-shelter-pi-static-v242";
 function mediaType(path){
  if(imagePath.test(path))return /^image\//i;
  if(/\.(wav|mp3)(?:\?|$)/i.test(path))return /^audio\//i;
@@ -17,7 +17,7 @@ function mediaType(path){
 }
 const canFetch=(response,path)=>response.ok&&!response.redirected&&mediaType(path).test(response.headers.get("content-type")||"");
 let files,critical,pending,done=false,cacheSetup;
-const cacheRelease=172,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
+const cacheRelease=242,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
 let serviceWorkers;
 try{serviceWorkers=navigator.serviceWorker;}catch{}
 // A previous worker waiting to be replaced must not serve the new page
@@ -132,7 +132,7 @@ async function load(){
  for(;;){
   try{
    if(!files){
-    const [all,first]=await Promise.all([list("pi-entry-files-v172.json"),list("pi-boot-files-v172.json")]);
+    const [all,first]=await Promise.all([list("pi-entry-files-v242.json"),list("pi-boot-files-v242.json")]);
     const available=new Set(all);
     if(first.some(p=>!available.has(p)||!imagePath.test(p)))throw Error("manifest");
     critical=new Set(first);
@@ -164,7 +164,7 @@ function start(){
  pending=load().finally(()=>{pending=null;});
  return pending;
 }
-window.LastShelterAssetLoader=Object.freeze({start,get ready(){return done;},image});
+window.LastShelterAssetLoader=Object.freeze({start,get ready(){return done;},readyFor:()=>done,hide(){},image});
 let holdFiles=false;
 try{holdFiles=sessionStorage.getItem("last-shelter-pi-login-first")==="1";}catch{}
 if(holdFiles){report("loading");message.textContent="Files will load after Pi sign-in.";}

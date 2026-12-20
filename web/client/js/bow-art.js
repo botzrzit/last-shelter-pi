@@ -49,7 +49,7 @@
   const n=Math.hypot(dx,dy*.44);
   return n>1e-5?{x:dx/n,y:dy*.44/n}:null;
  }
- function tip(dx,dy,scale=baseScale,id="survivor",heading){
+ function tip(dx,dy,scale=baseScale,id="survivor",heading,normalized=false){
   if(id==="scout"){
    const art=window.LastShelterYounesClassicCombat,at=art?.point(dx,dy,scale*art.scale/.58);
    if(at)return at;
@@ -77,7 +77,14 @@
   const d=facing(dx,dy,heading),v=forward(dx,dy);
   if(!d||!v||!Number.isFinite(scale)||scale<=0)return null;
   const [x,y]=(personAlign[id]??align)[d.row];
-  return {x:x*d.mirror*scale+v.x*4*scale/baseScale,y:5*scale/baseScale+(y-AY)*scale+v.y*4*scale/baseScale};
+  const offset={x:x*d.mirror*scale+v.x*4*scale/baseScale,y:5*scale/baseScale+(y-AY)*scale+v.y*4*scale/baseScale};
+  const ms=window.LastShelterSurvivorMetrics;
+  if(!normalized||id!=="survivor"||!ms)return offset;
+  // The enclosing tower camera may contribute a separate scene projection.
+  const fallback=ms.size("bow",baseScale),foot=5*scale/baseScale;
+  const fit=window.LastShelterSurvivorRegistered?.fit("bow",d.row,3,AX,AY,fallback);
+  const ratio=(fit?.s??fallback)/baseScale;
+  return {x:offset.x*ratio,y:foot+(offset.y-foot+(AY-(fit?.y??AY))*scale)*ratio};
  }
  // Keep the painted point anchored through rotation; the second row hides
  // the blade in the object instead of leaving it visibly floating over it.
@@ -125,7 +132,7 @@
   const col=(gait==="run"?9:1)+strideIndex(stride);
   ctx.drawImage(travelSheet,col*96,row*112,96,112,-48*baseScale,5-102*baseScale,96*baseScale,112*baseScale);return true;
  }
- function draw(ctx,id,p,{dx=0,dy=1,elapsed=0,scale=baseScale,carry=false,gait="idle",stride=0,heading}={}){
+ function draw(ctx,id,p,{dx=0,dy=1,elapsed=0,scale=baseScale,carry=false,gait="idle",stride=0,heading,normalized=false}={}){
   if(id==="scout"){
    const art=window.LastShelterYounesClassicCombat;
    if(art?.cardinal(dx,dy)&&art.draw(ctx,"bow",p,{dx,dy,elapsed,carry,scale:scale*art.scale/.58}))return true;
@@ -158,9 +165,15 @@
   const dir=facing(dx,dy,heading),pose=carry?{cell:0,name:"carry"}:frame(elapsed),art=id&&sprite(id);
   if(!dir||!pose||!ready(art)||!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||!Number.isFinite(scale)||scale<=0||!ctx?.drawImage)return false;
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(scale/baseScale,scale/baseScale);
+  if(normalized&&id==="survivor"&&window.LastShelterSurvivorMetrics){
+   const fallback=window.LastShelterSurvivorMetrics.size("bow",baseScale);
+   const fit=window.LastShelterSurvivorRegistered?.fit("bow",dir.row,pose.cell,AX,AY,fallback);
+   const s=fit?.s??fallback;
+   ctx.translate(0,5+(AY-(fit?.y??AY))*s);ctx.scale(s/baseScale,s/baseScale);ctx.translate(0,-5);
+  }
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
   let legs=false;
-  const hasLegMotion=id==="survivor"&&(gait==="walk"||gait==="run");
+  const hasLegMotion=!normalized&&id==="survivor"&&(gait==="walk"||gait==="run");
   if(hasLegMotion&&ctx.rect&&ctx.clip){
    ctx.save();ctx.beginPath();ctx.rect(-55,-12,110,32);ctx.clip();
    legs=walkingFeet(ctx,id,p,gait,stride);ctx.restore();

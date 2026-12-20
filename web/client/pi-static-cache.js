@@ -3,9 +3,9 @@
 // Bump this generation (and the loader's registration URL) whenever a
 // release changes the media manifest or replaces any file at the same URL.
 // Additive release: preserve existing media cache; all changed art has a new path.
-const generation=172,mediaEpoch=145,prefix="last-shelter-pi-static-v",cacheName=prefix+mediaEpoch;
-const manifestPath="/assets/pi-entry-files-v172.json";
-const pathPattern=/^(?:assets\/[\w./-]+\.(?:webp|png|jpe?g|svg|wav|mp3|dat)|(?:js|css|i18n)\/[\w./-]+\.(?:js|css|json))(?:\?v=\d+)?$/i;
+const generation=242,mediaEpoch=242,prefix="last-shelter-pi-static-v",cacheName=prefix+mediaEpoch;
+const manifestPath="/assets/pi-entry-files-v242.json";
+const pathPattern=/^(?:assets\/[\w./-]+\.(?:webp|png|jpe?g|svg|wav|mp3|dat)|(?:js|css|i18n)\/[\w./-]+\.(?:js|css|json))(?:\?v=[\d.\-]+)?$/i;
 const imagePath=/\.(?:webp|png|jpe?g|svg)(?:\?|$)/i;
 function mediaType(path){
  if(imagePath.test(path))return /^image\//i;

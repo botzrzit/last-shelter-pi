@@ -15,11 +15,13 @@ const byId=id=>crops.find(c=>c.id===id);
 const AUTO_GROWTH=1.65, HOE_ART="assets/defense-prep/hoe.webp";
 const path=(crop,kind)=>"assets/farm/"+crop+(kind?("-"+kind):"")+".webp";
 const count=(n,d=0)=>Number.isInteger(n)?Math.min(999,Math.max(0,n)):d;
-// Inside the first ring, south of the workshop route, with a clear space before the older field rows.
+// Planting stays inside the completed perimeter. The starter bed occupies the
+// north clearing of the first ring; expanding moves the same plot IDs to a
+// dedicated garden in the open land beyond the buildings, south of the north wall.
 const fieldWidth=70,fieldHeight=38;
-const starterPlot=Object.freeze({...plots[0],x:626,y:715,w:fieldWidth,h:fieldHeight});
+const starterPlot=Object.freeze({...plots[0],x:900,y:397,w:fieldWidth,h:fieldHeight});
 const organizedPlots=Object.freeze(plots.map((p,i)=>Object.freeze({
- ...p,x:542+(i%4)*83,y:828+Math.floor(i/4)*56,w:fieldWidth,h:fieldHeight
+ ...p,x:710+(i%4)*83,y:268+Math.floor(i/4)*56,w:fieldWidth,h:fieldHeight
 })));
 const fieldLevels=[1,5,7,9,11,13,15,17];
 function activePlots(data,progressive=false){
@@ -148,24 +150,73 @@ function quickOffer(data,player,now,progressive=false){
  return action?{plot,action}:null;
 }
 const followUp=(id,step,state)=>id==="plant"&&step==="dry"&&state===true?"water":null;
-// Sample one real bed from the painted strip so every plot has the same perspective.
-function drawOrganizedBed(ctx,p,tile,worked){
- const x=p.x-p.w/2,y=p.y-p.h/2;
- ctx.save();
- ctx.fillStyle="#3c2d20";ctx.fillRect(x-1,y+1,p.w+2,p.h+2);
- if(tile.complete&&tile.naturalWidth===730)ctx.drawImage(tile,203,5,158,85,x,y,p.w,p.h);
- else {ctx.fillStyle="#886245";ctx.fillRect(x,y,p.w,p.h);ctx.fillStyle="#4d3223";ctx.fillRect(x+3,y+3,p.w-6,p.h-6);}
- // Dark, fresh furrows appear a section at a time, only after the hoe strikes.
- for(const c of worked||[]){
-  const l=Math.max(x+4,c.x-p.w/6),r=Math.min(x+p.w-4,c.x+p.w/6);
-  ctx.fillStyle="rgba(43,24,14,.29)";ctx.fillRect(l,y+4,r-l,p.h-8);
-  ctx.lineWidth=.75;
-  for(let k=0;k<4;k++){
-   const yy=y+7+k*7;ctx.strokeStyle=k%2?"#b48157a0":"#352115bf";
-   ctx.beginPath();ctx.moveTo(l,yy+1);ctx.quadraticCurveTo((l+r)/2,yy-1,r,yy+.5);ctx.stroke();
+// Ground-only decals: no raised wooden rim, face, shadow, or collision.
+const GROUND="assets/farm/shelter-ground-v213.webp",TEX_W=252,TEX_H=128;
+function soilDecal(ctx,tiles,index,x,y,w,h){
+ if(!tiles.complete||tiles.naturalWidth!==TEX_W*2||tiles.naturalHeight!==TEX_H*2)return false;
+ ctx.drawImage(tiles,index%2*TEX_W,Math.floor(index/2)*TEX_H,TEX_W,TEX_H,x-w/2,y-h/2,w,h);
+ return true;
+}
+function drawGroundPaths(ctx,active,tile,cam,vw,vh){
+ if(!tile.complete||!tile.naturalWidth)return;
+ const draw=(x,y,w,h,axis=0)=>{
+  const boxW=axis?h:w,boxH=axis?w:h;
+  if(x+boxW/2<cam.x||x-boxW/2>cam.x+vw||y+boxH/2<cam.y||y-boxH/2>cam.y+vh)return;
+  ctx.save();ctx.globalAlpha*=.67;ctx.translate(x,y);
+  if(axis)ctx.rotate(Math.PI/2);
+  soilDecal(ctx,tile,3,0,0,w,h);ctx.restore();
+ };
+ for(let i=0;i<active.length;i++){
+  const p=active[i];
+  // Separate narrow walking aisles and a larger cross-path linking the two rows.
+  if(!active.some(q=>q.x===p.x&&q.y===p.y+56))draw(p.x,p.y+p.h/2+9,p.w+9,17);
+  for(let j=i+1;j<active.length;j++){
+   const q=active[j],dx=q.x-p.x,dy=q.y-p.y;
+   if(dy===0&&dx===83)draw((p.x+q.x)/2,p.y,p.h+22,16,1);
+   if(dy===56&&dx===0)draw(p.x,(p.y+q.y)/2,p.w+10,20);
   }
  }
- ctx.restore();
+}
+function drawFlatBed(ctx,p,tile,phase,worked){
+ const w=p.w-3,h=p.h-1,x=p.x-w/2,y=p.y-h/2;
+ const wet=phase.state==="grow"||phase.state==="ready",compacted=phase.state==="prep";
+ if(!soilDecal(ctx,tile,wet?2:compacted?0:1,p.x,p.y,w,h)){
+  // Temporary loading silhouette is also a flat footprint, not the old box.
+  ctx.save();ctx.fillStyle=wet?"#453327":compacted?"#69533a":"#765535";
+  ctx.beginPath();ctx.roundRect(x+2,y+2,w-4,h-4,4);ctx.fill();ctx.restore();
+ }
+ for(const c of worked||[]){
+  const l=Math.max(x+4,c.x-p.w/6),r=Math.min(x+w-4,c.x+p.w/6);
+  ctx.save();ctx.beginPath();ctx.rect(l,y,r-l,h);ctx.clip();
+  if(!soilDecal(ctx,tile,1,p.x,p.y,w,h)){
+   ctx.fillStyle="#795637";ctx.fillRect(l,y+2,r-l,h-4);
+  }
+  ctx.restore();
+ }
+}
+// Closer spacing, with small fixed offsets to keep vegetable rows organic.
+const ROW_PLANTS=[[-22,-3,21],[0,-4,21],[22,-2,21],[-21,13,23],[1,12,23],[22,14,22]];
+const TALL_PLANTS=[[-20,-2,24],[10,-3,24],[-7,12,26],[19,13,25]];
+const TALL_CROPS=new Set(["banana","date","corn","olive","grape","sunflower","sugarcane"]);
+function drawBedCrop(ctx,p,phase,flat){
+ const f=path(phase.crop.id,phase.sprite);
+ if(!flat){
+  for(const [x,y] of [[-18,-4],[6,-7],[17,9],[-7,12]])sprite(ctx,f,p.x+x,p.y+y,29);
+  return;
+ }
+ const points=TALL_CROPS.has(phase.crop.id)?TALL_PLANTS:ROW_PLANTS;
+ for(const [x,y,w] of points){
+  const px=p.x+x,py=p.y+y,offset=(p.n+y+22)%3-1;
+  if(phase.crop.id==="carrot"&&phase.sprite===phase.crop.stages.at(-1)){
+   // Hide the ripe carrot roots in the dirt; harvested item art is unchanged.
+   const i=img(f);
+   if(i.complete&&i.naturalWidth){
+    const foliage=Math.round(i.naturalHeight*.63);
+    const h=w*foliage/i.naturalWidth;
+    ctx.drawImage(i,0,0,i.naturalWidth,foliage,px-w/2,py-h,w,h);
+   }
+  }else sprite(ctx,f,px+offset,py,w);
+ }
 }
 function drawTillingDust(ctx,gesture){
  if(!gesture?.tilling||!gesture.dust)return;
@@ -180,19 +231,20 @@ function drawTillingDust(ctx,gesture){
 }
 function draw(ctx,data,cam,vw,vh,now,progressive=false,gesture=null){
  if(!data)return;
- const soil=path("plot"),tile=img(soil),rowTile=progressive?img("assets/world-art/farm-strip.webp"):null;
+ const tile=img(progressive?GROUND:path("plot"));
  const rendered=new Set(),active=activePlots(data,progressive);
+ if(progressive)drawGroundPaths(ctx,active,tile,cam,vw,vh);
  for(const {x,y,w,h} of strips)if(!progressive&&active.filter(p=>p.y===y).length===4)if(x+w/2>=cam.x&&x-w/2<=cam.x+vw&&y+h/2>=cam.y&&y-h/2<=cam.y+vh
    &&window.LastShelterWorldArt?.rect(ctx,"farm-strip",x,y,w,h))rendered.add(y);
  for(const p of active){
   if(p.x+p.w/2<cam.x||p.x-p.w/2>cam.x+vw||p.y+p.h/2<cam.y||p.y-p.h/2-36>cam.y+vh)continue;
   const hasStrip=rendered.has(p.y);
   const worked=gesture?.tilling&&gesture.plot.id===p.id?gesture.worked:null;
-  if(progressive)drawOrganizedBed(ctx,p,rowTile,worked);
+  const phase=view(data,p.id,now);
+  if(progressive)drawFlatBed(ctx,p,tile,phase,worked);
   else if(!hasStrip&&tile.complete&&tile.naturalWidth)ctx.drawImage(tile,p.x-p.w/2,p.y-p.h/2,p.w,p.h);
   else if(!hasStrip){ctx.save();ctx.fillStyle="#54422e";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.43,p.h*.42,0,0,Math.PI*2);ctx.fill();ctx.restore();}
-  if(data.trampled?.[p.id])window.LastShelterWorldArt?.rect(ctx,"trampled-bed",p.x,p.y,76,40);
-  const phase=view(data,p.id,now);
+  if(data.trampled?.[p.id])window.LastShelterWorldArt?.rect(ctx,"trampled-bed",p.x,p.y,progressive?62:76,progressive?34:40);
   if(phase.state==="prep"){
    if(!data.trampled?.[p.id]&&window.LastShelterFarmActions)drawStubble(ctx,p,worked);
    if(worked)continue;
@@ -201,10 +253,7 @@ function draw(ctx,data,cam,vw,vh,now,progressive=false,gesture=null){
    else {ctx.save();ctx.strokeStyle="#dcb889";ctx.lineWidth=2;ctx.beginPath();
     ctx.moveTo(p.x+11,p.y+7);ctx.lineTo(p.x+23,p.y-9);ctx.lineTo(p.x+27,p.y-6);ctx.stroke();ctx.restore();}
   }
-  if(phase.sprite){
-   const f=path(phase.crop.id,phase.sprite);
-   for(const [x,y] of [[-18,-4],[6,-7],[17,9],[-7,12]])sprite(ctx,f,p.x+x,p.y+y,29);
-  }
+  if(phase.sprite)drawBedCrop(ctx,p,phase,!!progressive);
   if(phase.state==="dry"||phase.state==="ready"){
    ctx.save();ctx.fillStyle=phase.state==="ready"?"#f7d27a":"#9dd2db";
    ctx.strokeStyle="#2e2b20";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y-27,3.8,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();

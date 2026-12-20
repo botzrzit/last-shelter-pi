@@ -10,7 +10,7 @@ const obstacles=Object.freeze([{x:2645,y:2470,hw:42,hh:18},{x:2890,y:2900,hw:30,
 const slots=[[2790,2710],[2840,2654],[2890,2770],[3050,2640],[3145,2735],[3220,2800],[3190,2590],[2950,2820]];
 const dirt={top:2535,bottom:2850};
 const phases={walk:"walk",settle:"settle",entry:"entry",ignition:"ignition",driving:"driving",exit:"exit"};
-const speedLimit=302,bodyRadius=23;
+const speedLimit=215,bodyRadius=23;
 const limit=p=>p==="slow"?.35:p==="normal"?.65:1;
 const cap=p=>["slow","normal","full"].includes(p)?p:"full";
 const localBoard=(car,p)=>{
@@ -77,11 +77,17 @@ function followBoarding(actor,path,step){
  return !path.length;
 }
 function station(car,sign=1){const a=window.LastShelterVehicleTurnArt;if(a)return a.station(car);const face=Math.cos(car.heading)>=0?1:-1;return{x:car.x-27*face,y:car.y+28*sign,face,handleX:car.x-18*face,handleY:car.y-21};}
-function make(roster,role){
- const car={x:2585,y:2710,heading:.50,skin:"rust"},at=station(car);
+function make(roster,role,mode="pickup"){
+ const T=window.LastShelterTowTruck,towing=mode==="tow"&&T;
+ const car=towing?{...T.purchase(null,T.PRICE,{x:2585,y:2710}).truck,heading:0,skin:"tow"}:{x:2585,y:2710,heading:0,skin:"rust"};
  const zombies=slots.map(([x,y],i)=>roster.make(types[i],x,y,1,i*.31)||roster.make("lurker",x,y,1,i*.31));
  for(let i=0;i<zombies.length;i++)zombies[i].home={x:zombies[i].x,y:zombies[i].y};
- return {car,player:{x:at.x-12,y:at.y+29,r:12,speed:176,dirX:0,dirY:-1},zombies,
+  // Start in the outer walking ring, on the same side as the actual door.
+ const q=station(car);
+ const near=Math.cos(car.heading)>=0?1:-1;
+ const start=worldBoard(car,-18,near*64);
+ const tow=towing?{yard:{x:2580,y:2500},wreck:{...T.SITES[0],x:2760,y:2680,heading:.1}}:null;
+ return {car,tow,player:{...start,r:12,speed:176,dirX:0,dirY:1},zombies:tow?[]:zombies,
   stage:phases.walk,phaseTime:0,time:0,speedCap:"full",role:roles.includes(role)?role:roles[0],speed:0,kills:0,
   dustTrail:[],dustDistance:0,dustSerial:0,bursts:[],muted:false,sfx:null};
 }
@@ -118,6 +124,20 @@ function bodyFootprint(car){
  return [-32,0,32].map(d=>({x:car.x+c*d,y:car.y+s*d*.61,hw:17,hh:11}));
 }
 function interact(s,collision){
+ if(s.tow){
+  const p=s.player,c=s.car,w=towWreck(s);
+  if(s.stage===phases.walk&&Math.hypot(p.x-c.x,p.y-c.y)<120){
+   p.x=c.x;p.y=c.y;p.r=bodyRadius;s.stage=phases.ignition;s.phaseTime=0;if(!s.muted)s.sfx?.event("ignition");return true;
+  }
+  if(s.stage===phases.driving&&s.speed<=35){
+   for(const a of [Math.PI/2,-Math.PI/2,0,Math.PI]){
+    const x=c.x+Math.cos(a)*57,y=c.y+Math.sin(a)*57;
+    if(collision(x,y,12)||w&&Math.hypot(x-w.x,y-w.y)<36)continue;
+    Object.assign(p,{x,y,r:12,visualGait:"idle"});s.stage=phases.walk;s.speed=0;driveAudio(s,false);return true;
+   }
+  }
+  return false;
+ }
  if(s.stage===phases.walk){
   const q=station(s.car);
   if(Math.hypot(q.x-s.player.x,q.y-s.player.y)>120)return false;
@@ -137,6 +157,26 @@ function interact(s,collision){
  }
  return false;
 }
+function towWreck(s){
+ const w=s.tow?.wreck,c=s.car;
+ return w&&!c.delivered.includes(w.id)?{...w,...c.moved[w.id]}:null;
+}
+function towAction(s,collision,apply=false){
+ const T=window.LastShelterTowTruck,w=towWreck(s),c=s.car,y=s.tow?.yard;
+ if(!T||!w||s.stage!==phases.driving)return null;
+ if(c.attached){
+  const atYard=Math.hypot(c.x-y.x,c.y-y.y)<=68&&Math.hypot(w.x-y.x,w.y-y.y)<=125;
+  if(apply){if(atYard)T.deliver(c,true);else T.release(c);}
+  return atYard?"deliver":"detach";
+ }
+ const range=Math.hypot(c.x-w.x,c.y-w.y);
+ if(range<T.MIN_GAP||range>T.MAX_GAP)return null;
+ if(apply){
+  for(let f=.15;f<.99;f+=.15)if(collision(c.x+(w.x-c.x)*f,c.y+(w.y-c.y)*f,5))return null;
+  if(!T.hook(c,w))return null;
+ }
+ return "hook";
+}
 function moveToward(p,q,max,move,extra){
  const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
  if(d<.1)return true;
@@ -151,7 +191,7 @@ function update(s,intent,dt,move,staticCollision){
  const p=s.player,car=s.car,t=s.phaseTime,{dx,dy,pace}=intent;
  if(s.stage===phases.walk){
   const x=p.x,y=p.y;
-  if(pace){move(p,dx*pace*176*dt,dy*pace*176*dt,[...obstacles,...bodyFootprint(car)]);p.dirX=dx;p.dirY=dy;}
+  if(pace){const w=towWreck(s);move(p,dx*pace*176*dt,dy*pace*176*dt,[...obstacles,...bodyFootprint(car),...(w?[{x:w.x,y:w.y,hw:24,hh:20}]:[])]);p.dirX=dx;p.dirY=dy;}
   let d=Math.hypot(p.x-x,p.y-y);
   p.visualGait=d>.04?(pace>.75?"run":"walk"):"idle";p.visualStride=((p.visualStride||0)+d/76)%1;
  }else if(s.stage===phases.settle){
@@ -168,19 +208,26 @@ function update(s,intent,dt,move,staticCollision){
   if(t>=.86&&t-dt<.86)doorSlam(s);
   if(t>=1.05){s.stage=phases.walk;s.phaseTime=0;Object.assign(p,{x:s.doorSpot.x,y:s.doorSpot.y,r:12,dirX:0,dirY:1,visualGait:"idle"});}
  }else if(s.stage===phases.driving){
-  const goal=speedLimit*pace*limit(s.speedCap), want=pace?Math.atan2(dy,dx):car.heading;
+  const T=window.LastShelterTowTruck;
+  const goal=(s.tow?T.SPEED*(car.attached?T.LOADED_SPEED:1):speedLimit)*pace*limit(s.speedCap), want=pace?Math.atan2(dy,dx):car.heading;
   const turn=Math.abs(Math.atan2(Math.sin(want-car.heading),Math.cos(want-car.heading)));
   car.heading=heading(car.heading,want,clamp(dt*(s.speed<50?16:9),0,1));
   const limited=goal*(1-.61*clamp(turn/Math.PI,0,1)), acc=limited>=s.speed?380:640;
   s.speed+=clamp(limited-s.speed,-acc*dt,acc*dt);
   const ax=Math.cos(car.heading),ay=Math.sin(car.heading),x=car.x,y=car.y;
   const tx=x+ax*s.speed*dt,ty=y+ay*s.speed*dt;
-  if(!staticCollision(tx,ty,bodyRadius,car.heading)){
+  const wreck=towWreck(s),clearOfWreck=!wreck||!!car.attached||Math.hypot(tx-wreck.x,ty-wreck.y)>=Math.min(T.MIN_GAP,Math.hypot(x-wreck.x,y-wreck.y))-.01;
+  if(clearOfWreck&&!staticCollision(tx,ty,bodyRadius,car.heading)&&(!s.tow||T.follow(car,{x:tx,y:ty},(a,b)=>{
+   const distance=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(distance/6));
+   for(let k=1;k<=n;k++)if(staticCollision(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,T.WRECK_R))return false;
+   return true;
+  }))){
    car.x=tx;car.y=ty;
   }else{
    s.speed=0;s.dustDistance=0;
   }
   p.x=car.x;p.y=car.y;car.wheelSP=s.speed/speedLimit;
+  car.wheelDistance=((car.wheelDistance||0)+Math.hypot(car.x-x,car.y-y))%4096;
   const travel=Math.hypot(car.x-x,car.y-y);
   if(travel>.07&&s.speed>28)kickDust(s,x,y,travel,ax,ay);
   else s.dustDistance=0;
@@ -191,7 +238,7 @@ function update(s,intent,dt,move,staticCollision){
    const previous=(z.x-x)*ax+(z.y-y)*ay;
    if(!z.vehicleImpact&&s.speed>=49&&Math.abs(cross)<20+z.r*.65&&along<=45+z.r*.55&&along>=-14-z.r*.4){
     const side=(cross>=0?1:-1),fall=Math.abs(cross)>13;
-    z.vehicleImpact={since:s.time,dx:ax,dy:ay,rolled:false,side,fall,reach:s.speed/302};
+    z.vehicleImpact={since:s.time,dx:ax,dy:ay,rolled:false,side,fall,reach:s.speed/speedLimit};
     s.kills++;
     burst(s,z.x,z.y,ax,ay,"impact");s.speed*=.87;
    }else if(z.vehicleImpact&&!z.vehicleImpact.rolled&&Math.abs(cross)<=22&&along<=-19&&previous>-24){
@@ -209,7 +256,7 @@ function update(s,intent,dt,move,staticCollision){
    const alert=d<275||s.kills>0&&d<340;
    z.lookX=dx;z.lookY=dy;
    const beforeX=z.x,beforeY=z.y;
-   if(alert&&d>26)moveToward(z,{x:p.x,y:p.y},dt*(z.type==="sprinter"?72:z.type==="crawler"?34:49),move);
+   if(alert&&d>26)moveToward(z,{x:p.x,y:p.y},dt*(z.type==="sprinter"?62:z.type==="crawler"?28:42),move);
    z.isWalking=Math.hypot(z.x-beforeX,z.y-beforeY)>.06;
   }
  }else for(const z of s.zombies){z.lookX=car.x-z.x;z.lookY=car.y-z.y;z.isWalking=false;}
@@ -229,9 +276,9 @@ function actorPose(s){
  if(!entering&&!exiting)return null;
  const q=s.doorSpot, t=entering?clamp((s.phaseTime-.01)/.94,0,1):1-clamp((s.phaseTime-.10)/.64,0,1);
  const handle=window.LastShelterVehicleTurnArt?.hand(s.car,doorAmount(s))||{x:q.handleX,y:q.handleY};
- const reach=smooth((t-.01)/.29),step=smooth((t-.44)/.56);
- const handleLand=q.handleX-q.face*8,feetLand=q.handleY+23;
- const frontX=lerp(q.x,handleLand,reach),frontY=lerp(q.y,feetLand,reach);
+ const reach=smooth((t-.02)/.21),step=smooth((t-.44)/.49);
+ const handleLand=q.handleX-q.face*12,feetLand=q.handleY+24;
+ const frontX=lerp(q.x,handleLand,reach*.28),frontY=lerp(q.y,feetLand,reach*.30);
  return {role:s.role,x:lerp(frontX,q.seatX??s.car.x-13*q.face,step),y:lerp(frontY,q.seatY??s.car.y-4,step),
   facing:q.face,handleX:handle.x,handleY:handle.y,t};
 }
@@ -293,5 +340,5 @@ function particles(ctx,s){
   ctx.restore();
  }
 }
-window.LastShelterVehicleLab=Object.freeze({roles,types,bounds,obstacles,make,update,interact,doorAmount,actorPose,ground,dust,kickDust,boardingPlan,followBoarding,crossesBody,limit,cap,particles,stopAudio,driveAudio,speedLimit});
+window.LastShelterVehicleLab=Object.freeze({towWreck,towAction,roles,types,bounds,obstacles,make,update,interact,doorAmount,actorPose,ground,dust,kickDust,boardingPlan,followBoarding,crossesBody,limit,cap,particles,stopAudio,driveAudio,speedLimit});
 })();

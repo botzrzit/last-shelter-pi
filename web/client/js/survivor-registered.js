@@ -1,10 +1,10 @@
-/* Whole-body diagonal registration for the Pi player. Whole-body registration shared by game and visual QA. */
+/* Original player only. Whole-body registration shared by game and visual QA. */
 (()=>{
 "use strict";
 const width=144,height=140,ground=120,scale=.5,foot=5;
 const path="assets/sprites/survivor-motion-registered.webp";
 let motion;
-function preload(){const cached=window.LastShelterAssetLoader?.image?.(path);if(cached?.complete&&cached.naturalWidth)return cached;if(!motion){motion=new Image();motion.decoding="async";motion.src=path;}return motion;}
+function preload(){if(!motion){motion=new Image();motion.decoding="async";motion.src=path;}return motion;}
 function ready(){const a=preload();return a.complete&&a.naturalWidth===17*width&&a.naturalHeight===8*height;}
 function draw(ctx,p,{row=3,gait="idle",phase=0,heading}={}){
  if(!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||!ready())return false;

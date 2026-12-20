@@ -256,5 +256,11 @@
   "الصوت مفعّل": "Sound on",
   "الصوت مكتوم": "Sound muted",
   "إنهاء ملء الشاشة": "Exit Full Screen",
-  "ملء الشاشة": "Full Screen"
+  "ملء الشاشة": "Full Screen",
+  "ليان، عند تعيينها، تجهّز التربة وتعيد زراعة آخر محصول وتسقيه وتحصده نهارًا. نمو المحاصيل المسقية تلقائيًا أبطأ.": "When assigned, Layan prepares the soil and replants, waters, and harvests the last crop in daylight. Automatically watered crops grow more slowly.",
+  "داس الزومبي المحصول. جهّز التربة بالمعول قبل الزراعة مجددًا.": "Zombies trampled the crop. Prepare the soil with the hoe before sowing again.",
+  "بعد الحصاد، جهّز التربة بالمعول قبل الزراعة مجددًا.": "After harvesting, prepare the soil with the hoe before sowing again.",
+  "تجهيز التربة بالمعول": "Prepare soil with hoe",
+  "يحتاج تجهيز التربة": "Needs soil preparation",
+  "جُهّزت التربة بالمعول · الحقل جاهز للزراعة": "Soil prepared with the hoe · Ready to sow"
 }

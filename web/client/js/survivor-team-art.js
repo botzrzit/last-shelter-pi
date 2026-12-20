@@ -24,11 +24,12 @@ function frame(row,gait,fi){
  if(!a)return [0,heading];
  return [a+heading,Math.max(0,Math.min(3,Math.floor((Number.isFinite(fi)?fi:0)/2)))];
 }
-function draw(ctx,p,{row,gait="idle",frameIndex=0}={}){
+function draw(ctx,p,{row,gait="idle",frameIndex=0,normalized=false}={}){
  if(!ctx?.drawImage||![p?.x,p?.y].every(Number.isFinite)||!ready())return false;
  const [r,c]=frame(row,gait,frameIndex);
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
- ctx.drawImage(hero,c*SW,r*SH,SW,SH,p.x-AX*SCALE,p.y+5-AY*SCALE,SW*SCALE,SH*SCALE);
+ const s=window.LastShelterSurvivorMetrics?.size("teamFallback",SCALE,normalized)??SCALE;
+ ctx.drawImage(hero,c*SW,r*SH,SW,SH,p.x-AX*s,p.y+5-AY*s,SW*s,SH*s);
  ctx.restore();return true;
 }
 function fits(medic,player){
@@ -36,7 +37,7 @@ function fits(medic,player){
  return Math.abs(Math.abs(player.x-medic.x)-pairDistance)<=2.25&&Math.abs(player.y-medic.y)<=2.25;
 }
 function pairFrame(elapsed){return elapsed<.24?0:elapsed<.57?1:elapsed<1.01?2:3;}
-function drawPair(ctx,medic,player,elapsed){
+function drawPair(ctx,medic,player,elapsed,normalized=false){
  if(!ctx?.drawImage||!Number.isFinite(elapsed)||elapsed<0||elapsed>=pairLength||!fits(medic,player)||!pairReady())return false;
  const c=pairFrame(elapsed),sign=player.x>medic.x?1:-1;
  const middle=(MEDIC_X+PATIENT_X)/2;
@@ -44,10 +45,12 @@ function drawPair(ctx,medic,player,elapsed){
  ctx.translate((medic.x+player.x)/2,(medic.y+player.y)/2);
  if(sign<0)ctx.scale(-1,1);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+ const classicS=window.LastShelterSurvivorMetrics?.size("pair",CLASSIC_PAIR_SCALE,normalized)??CLASSIC_PAIR_SCALE;
+ const backupS=window.LastShelterSurvivorMetrics?.size("pairFallback",SCALE,normalized)??SCALE;
  if(classicPairReady())ctx.drawImage(classicPair,c*CLASSIC_PAIR_W,0,CLASSIC_PAIR_W,CLASSIC_PAIR_H,
-  -CLASSIC_PAIR_W/2*CLASSIC_PAIR_SCALE,5-CLASSIC_PAIR_Y*CLASSIC_PAIR_SCALE,
-  CLASSIC_PAIR_W*CLASSIC_PAIR_SCALE,CLASSIC_PAIR_H*CLASSIC_PAIR_SCALE);
- else ctx.drawImage(pair,c*PAIR_W,0,PAIR_W,PAIR_H,-middle*SCALE,5-AY*SCALE,PAIR_W*SCALE,PAIR_H*SCALE);
+  -CLASSIC_PAIR_W/2*classicS,5-CLASSIC_PAIR_Y*classicS,
+  CLASSIC_PAIR_W*classicS,CLASSIC_PAIR_H*classicS);
+ else ctx.drawImage(pair,c*PAIR_W,0,PAIR_W,PAIR_H,-middle*backupS,5-AY*backupS,PAIR_W*backupS,PAIR_H*backupS);
  ctx.restore();return true;
 }
 window.LastShelterSurvivorTeamArt=Object.freeze({preload,ready,draw,frame,portrait,source,preloadPair,pairReady,drawPair,fits,pairFrame,pairDistance,pairLength});

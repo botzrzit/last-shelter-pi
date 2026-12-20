@@ -21,18 +21,20 @@
   image.src=`assets/sprites/survivor-${type}-v40.webp`;
  }
  const profile=weapon=>Object.hasOwn(profiles,weapon??'rifle')?profiles[weapon??'rifle']:null;
+ const fitted=(weapon,normalized)=>window.LastShelterSurvivorMetrics?.size(weapon,SCALE,normalized)??SCALE;
  const direction=(dx,dy)=>(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
  const goodDirection=(dx,dy)=>Number.isFinite(dx)&&Number.isFinite(dy)&&Math.hypot(dx,dy)>=1e-5;
  // Offset from the survivor's logical center. Height inherited from the
  // displayed sprite's foot (y+5), never the projectile collision origin.
- function muzzle(dx,dy,weapon='rifle'){
+ function muzzle(dx,dy,weapon='rifle',normalized=false){
   const p=profile(weapon);
   if(!p||!goodDirection(dx,dy))return null;
   const [x,y]=p.tips[direction(dx,dy)];
-  return {x:x*SCALE,y:5+y*SCALE};
+  const s=fitted(weapon,normalized);
+  return {x:x*s,y:5+y*s};
  }
  function durationFor(weapon){return profile(weapon)?.duration??0;}
- function draw(ctx,p,{dx,dy,elapsed,weapon='rifle'}={}){
+ function draw(ctx,p,{dx,dy,elapsed,weapon='rifle',normalized=false}={}){
   const art=profile(weapon);
   if(!art?.ready||!Number.isFinite(elapsed)||elapsed<0||elapsed>=art.duration||
      !goodDirection(dx,dy)||!Number.isFinite(p?.x)||!Number.isFinite(p?.y))return false;
@@ -40,8 +42,9 @@
   while(col<art.beats.length&&elapsed>=art.beats[col])col++;
   ctx.imageSmoothingEnabled=true;
   ctx.imageSmoothingQuality='high';
+  const s=fitted(weapon,normalized);
   ctx.drawImage(art.image,col*CELL_W,direction(dx,dy)*CELL_H,CELL_W,CELL_H,
-    p.x-ANCHOR_X*SCALE,p.y+5-ANCHOR_Y*SCALE,CELL_W*SCALE,CELL_H*SCALE);
+    p.x-ANCHOR_X*s,p.y+5-ANCHOR_Y*s,CELL_W*s,CELL_H*s);
   return true;
  }
  window.LastShelterSurvivorFire=Object.freeze({draw,muzzle,durationFor,duration:profiles.rifle.duration});

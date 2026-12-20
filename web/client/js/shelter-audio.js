@@ -9,6 +9,7 @@ const ZOMBIE_STATE_BANK="assets/audio/shelter-zombie-states-v29.wav";
 const COMBAT_BANK="assets/audio/shelter-zombie-combat-v144.mp3";
 const combatCues=new Map(Object.entries({"zombieAttack":[[0.0,0.67717],[0.83717,0.7095],[1.70667,0.78163],[2.64829,0.59],[3.39829,0.65367]],"zombiePlayerImpact":[[4.21196,0.27],[4.64196,0.27],[5.07196,0.27],[5.50196,0.27]],"zombieWallImpact":[[5.93196,0.351],[6.44296,0.351],[6.95396,0.351]],"zombieClawSwish":[[7.46496,0.23],[7.85496,0.23],[8.24496,0.23]]}));
 const EVENTS_BANK="assets/audio/shelter-world-events-v145.mp3";
+combatCues.delete("zombieAttack"); // Preserve the existing Original voice variants.
 const eventCues=new Map(Object.entries({"eventFinishGun":[[0.0,0.34],[0.46,0.34]],"eventFinishAxe":[[0.92,0.242],[1.282,0.242]],"eventFinishBow":[[1.644,0.24],[2.004,0.24]],"eventBowDraw":[[2.364,0.314958],[2.798958,0.314958]],"eventArrowLand":[[3.233917,0.247],[3.600917,0.247]],"eventEquip":[[3.967917,0.205],[4.292917,0.205]],"eventEmpty":[[4.617917,0.182]],"eventAxeSwish":[[4.919917,0.26]],"eventProjectileBlock":[[5.299917,0.2]],"eventRank":[[5.619917,0.78]],"eventLeader":[[6.519917,1.1]],"eventVictory":[[7.739917,0.78]],"eventDefeat":[[8.639917,0.66]],"eventDiscovery":[[9.419917,0.66]],"eventWaypoint":[[10.199917,0.285]],"eventMissionStart":[[10.604917,0.426]],"eventLoot":[[11.150917,0.39]],"eventCraft":[[11.660917,0.36]],"eventFuel":[[12.140917,0.52]],"eventCargo":[[12.780917,0.315]],"eventRecruit":[[13.215917,0.66]],"eventScout":[[13.995917,0.41]],"eventEat":[[14.525917,0.34]],"eventDamage":[[14.985917,0.238958]],"eventWallDown":[[15.344875,0.59]],"eventTower":[[16.054875,0.4]]}));
 const FIELD_BANK="assets/audio/shelter-field-foley-v118.wav";
 // CC0 actors, dry and level-matched. No synthetic voice fallback.
@@ -44,7 +45,7 @@ const aliases=new Map([["button","uiClick"],["rock","mine"],["stone","mine"],["m
 for(const [name,frames] of fallCues)cues.set(name,frames);
 const mix=new Map(Object.entries({
  mine:[.76,.10],wood:[.73,.12],step:[.49,.065],uiClick:[.37,.042],gateOpen:[.62,.24],gateClose:[.66,.24],
- build:[.59,.099],repair:[.61,.099],zombieAttack:[.58,.46],zombiePlayerImpact:[.66,.28],zombieWallImpact:[.48,.38],zombieClawSwish:[.43,.42],attack:[.48,.24],shot:[.61,.105],heal:[.51,.20],pickup:[.50,.11],
+ build:[.59,.099],repair:[.61,.099],zombieAttack:[.35,.31],zombiePlayerImpact:[.66,.28],zombieWallImpact:[.48,.38],zombieClawSwish:[.43,.42],attack:[.48,.24],shot:[.61,.105],heal:[.51,.20],pickup:[.50,.11],
  zombieStep:[.44,.21],zombieAlert:[.43,.78],zombieHit:[.48,.17],zombieCollapse:[.58,.31],
  treeFallStart:[.78,.42],treeLand:[.82,.38],
  zombieGrowl:[.28,.9],zombieMoan:[.27,1.4],woodGateOpen:[.55,.30],woodGateClose:[.59,.30],dirtStep:[.44,.18]
@@ -101,7 +102,7 @@ const cueVariants=name=>eventCues.has(name)?eventCues.get(name):combatDecoded&&c
  (fieldDecoded?fieldCues.get(name):cueVariants(fieldFallback.get(name))):
  zombieStateCues.has(name)?
  (zombieStateDecoded?zombieStateCues.get(name):cueVariants(zombieStateFallback.get(name))):
- motionDecoded&&motionCues.has(name)?motionCues.get(name):
+ combatCues.has(name)?combatCues.get(name):motionDecoded&&motionCues.has(name)?motionCues.get(name):
  cues.get(name);
 function flush(){
  if(!context||context.state!=="running"||muted)return;
@@ -269,6 +270,8 @@ function setMuted(value){
  return muted;
 }
 function setVolume(value){volume=clamp(valid(value,volume),0,1);applyVolume();}
+// Read-only cue spans for the Original 2 sound audition; independent of the active mixer.
+window.LastShelterSoundTestBanks=Object.freeze([[BANK,cues],[FALL_BANK,fallCues],[MOTION_BANK,motionCues],[VOICE_BANK,voiceCues],[ZOMBIE_STATE_BANK,zombieStateCues],[COMBAT_BANK,combatCues],[EVENTS_BANK,eventCues],[FIELD_BANK,fieldCues]].map(([path,map])=>Object.freeze({path,cues:Object.freeze(Object.fromEntries([...map].filter(([key])=>path!==BANK||!fallCues.has(key)).map(([key,spans])=>[key,Object.freeze(spans.map(span=>Object.freeze([...span])))])))})));
 window.LastShelterAudio=Object.freeze({
  init,play,setMuted,setVolume,
  setGroupVolume:(name,value)=>{if(Object.hasOwn(groupLevels,name))groupLevels[name]=clamp(valid(value,groupLevels[name]),0,1);},

@@ -20,7 +20,7 @@
  let ready=false;
  image.onload=()=>{ready=image.naturalWidth===FRAME_W*9&&image.naturalHeight===FRAME_H*3};
  image.src='assets/sprites/player_build.png';
- function draw(ctx,p,{row,frame,angle}={}){
+ function draw(ctx,p,{row,frame,angle,normalized=false}={}){
   if(!ready||!Number.isInteger(row)||!Number.isInteger(frame)||!HEEL_X[row]?.[frame]||!Number.isFinite(angle))return false;
   // The source is painted at a fixed elevated angle. Mirror for a job on the
   // left instead of rotating the head underground for a job to the north.
@@ -30,8 +30,12 @@
   if(flip)ctx.scale(-1,1);
   ctx.imageSmoothingEnabled=true;
   ctx.imageSmoothingQuality='high';
+  const fallback=window.LastShelterSurvivorMetrics?.size("build",SCALE,normalized)??SCALE;
+  const x=HEEL_X[row][frame],y=HEEL_Y[row][frame];
+  const fit=normalized&&window.LastShelterSurvivorRegistered?.fit("build",row,frame,x,y,fallback);
+  const s=fit?.s??fallback;
   ctx.drawImage(image,frame*FRAME_W,row*FRAME_H,FRAME_W,FRAME_H,
-   -HEEL_X[row][frame]*SCALE,-HEEL_Y[row][frame]*SCALE,FRAME_W*SCALE,FRAME_H*SCALE);
+   -(fit?.x??x)*s,-(fit?.y??y)*s,FRAME_W*s,FRAME_H*s);
   ctx.restore();
   return true;
  }

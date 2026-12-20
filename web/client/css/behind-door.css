@@ -1,0 +1,14 @@
+.behind-door-card::before{background:linear-gradient(90deg,#222727 8%,#222727e0 53%,#22272735),url(../assets/frontier/ironworks-loading-painted.webp) right 58%/auto 145% no-repeat}
+.behind-door-active :is(.shelter-shortcuts,#worldGoal,#worldReadouts,#topSupplyDock,#worldZoom,#playHudToggle,#worldProgress,#fieldUpgrade,#buildBtn,.quick-resources,#farmNearby){display:none!important}
+#doorHud{position:absolute;top:clamp(8px,2.4vmin,22px);inset-inline-start:clamp(11px,3vw,34px);z-index:14;max-width:min(385px,61%);display:grid;gap:6px;pointer-events:none;color:#fbedce;text-align:start}
+#doorHud[hidden],#doorHud button[hidden]{display:none}
+#doorHud .door-copy{background:#1b2225e8;border:1px solid #8a795dab;border-inline-start:3px solid #d5af67;border-radius:8px;padding:.4rem .62rem}
+#doorHud strong{display:block;color:#ffdc95;font-size:.83rem}#doorHud p{margin:.16rem 0 0;font-size:clamp(.72rem,2.5vmin,.91rem);line-height:1.35}
+#doorActions{display:flex;flex-wrap:wrap;gap:5px}
+#doorActions button{pointer-events:auto;background:#302d22;color:#ffedc5;border:1px solid #b89968;border-radius:7px;min-height:44px;padding:.34rem .65rem;font-size:.78rem}
+#doorActions button:focus-visible{outline:2px solid #ffdc95}
+#doorHud.door-alarm .door-copy{border-inline-start-color:#ed8057}
+#doorHud .door-copy small{color:#f5d28e;font-size:.72rem;font-weight:700}
+#doorHud button#door-sound{font-size:.73rem;background:#202928;border-color:#78837a;color:#edebd2;min-height:36px}
+#doorHud.door-travel{z-index:15;inset:0;max-width:none;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#151b21ed;padding:28px;gap:12px;text-align:center}
+#doorHud.door-travel .door-copy{width:min(400px,94%)}

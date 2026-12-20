@@ -8,6 +8,11 @@
   scout:["#394542","#646d63","#996e52"],guard:["#6d4437","#986650","#b6815c"]
  });
  const ids=Object.freeze(Object.keys(colors));
+ function classic(id){
+  return ({builder:window.LastShelterSamerCombat,gardener:window.LastShelterLayanClassicCombat,
+   medic:window.LastShelterNedaClassicCombat,scout:window.LastShelterYounesClassicCombat,
+   guard:window.LastShelterKarimaClassicCombat})[id];
+ }
  const mix=(a,b,n)=>a+(b-a)*n;
  // Authored game-space key poses: forward reach, cross-body spacing, raised
  // height and the weathered tool's local rotation, in contact-relative time.
@@ -27,6 +32,7 @@
    tilt:mix(a[4],b[4],k),beat:a[5],after:time-impact};
  }
  function preload(id="survivor"){
+  classic(id)?.preload("axe");
   if(id==="survivor"&&window.LastShelterSurvivorAxeArt)return window.LastShelterSurvivorAxeArt.preload();
   if(id==="gardener"&&window.LastShelterLayanCombatArt)return window.LastShelterLayanCombatArt.preload("axe");
   if(!Object.hasOwn(colors,id))return null;
@@ -113,9 +119,16 @@
    ctx.strokeStyle="#eedcb0";ctx.lineWidth=2.1;ctx.stroke();ctx.restore();
   }
  }
- function draw(ctx,id,p,{dx=0,dy=1,elapsed=0,scale,impact=contact,total=duration,gait="idle",stride=0}={}){
+ function draw(ctx,id,p,{dx=0,dy=1,elapsed=0,scale,impact=contact,total=duration,gait="idle",stride=0,normalized=false}={}){
+  if(id==="survivor"&&window.LastShelterClassicFrames){
+   const art=window.LastShelterClassicFrames;
+   if(art.drawAxe(ctx,p,{dx,dy,elapsed,scale:scale==null?.46:scale*.46/.54,impact,total,normalized}))return true;
+  }
+  const art=p?.karima!==false&&classic(id);
+  if(art?.draw(ctx,"axe",p,{dx,dy,elapsed,duration:total,scale:scale==null?art.scale:scale*art.scale/(id==="gardener"?(window.LastShelterLayanCombatArt?.scale??.52):id==="guard"?.54:.58)}))return true;
   if(id==="survivor"&&window.LastShelterSurvivorAxeArt)
-   return window.LastShelterSurvivorAxeArt.draw(ctx,p,{dx,dy,elapsed,scale,impact,total});
+   return window.LastShelterSurvivorAxeArt.draw(ctx,p,{dx,dy,elapsed,scale,impact,total,normalized});
+  if(id==="survivor"&&normalized)return false; // prefer a calibrated whole pose over the emergency rig
   scale=scale??unit;
   if(id==="gardener"&&window.LastShelterLayanCombatArt)
    return window.LastShelterLayanCombatArt.drawAxe(ctx,p,{dx,dy,elapsed,scale,impact,total});

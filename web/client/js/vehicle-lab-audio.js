@@ -2,7 +2,7 @@
 (function(root){
  "use strict";
  const folder="assets/vehicle-trial/sound/";
- const files={idle:"pickup-idle-recorded.wav",load:"pickup-throttle-recorded.wav",door:"door-slam.wav",start:"pickup-ignition-cc0.wav"};
+ const files={idle:"pickup-idle-recorded.wav",load:"pickup-throttle-recorded.wav",door:"door-slam.wav",start:"pickup-ignition-selected.wav"};
  const bytes=new Map(), clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:0));
  function read(f){
   if(!bytes.has(f))bytes.set(f,fetch(folder+f).then(r=>{

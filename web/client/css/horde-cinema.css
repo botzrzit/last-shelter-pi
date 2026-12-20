@@ -1,0 +1,11 @@
+#hordeCinematic[hidden]{display:none}
+#hordeCinematic{position:absolute;inset-inline-start:50%;top:clamp(64px,12%,125px);transform:translateX(-50%);z-index:4;
+ width:max-content;max-width:min(76%,470px);padding:7px 27px 11px;text-align:center;pointer-events:none;color:#fff4dc;
+ background:linear-gradient(90deg,transparent 0%,#221912ee 16%,#221912f4 84%,transparent 100%);
+ border-block:1px solid #cd976768;text-shadow:0 2px 8px #100b08}
+#hordeCinematic:dir(rtl){inset-inline-start:auto;left:50%}
+#hordeCinematic small{display:block;color:#ffd495;font-size:11px;letter-spacing:.16em;font-weight:750}
+#hordeCinematic strong{display:block;font-size:clamp(18px,3.3vw,30px);line-height:1.2;margin:3px 0;font-weight:850}
+#hordeCinematic span{display:block;font-size:clamp(12px,1.5vw,15px);line-height:1.3}
+#hordeCinematic[data-last="yes"]{border-color:#ffd491bd;background:linear-gradient(90deg,transparent,#411d16f2 18%,#3c1b14f2 82%,transparent)}
+.play-hud-hidden #hordeCinematic{display:none}

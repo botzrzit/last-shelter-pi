@@ -16,7 +16,7 @@ const anchors=Object.freeze([
 // Timing identifies the closed/minimal first two frames, then the visible swing.
 const marks=[0,.083,.17,.292,.431,.568,.721,.867];
 const cap=t=>Math.max(0,Math.min(1,Number.isFinite(t)?t:0));
-const frame=t=>Math.max(0,marks.findLastIndex(m=>cap(t)>=m));
+const frame=t=>{const progress=cap(t);let i=marks.length-1;while(i>0&&progress<marks[i])i--;return i;};
 let sheet;
 function prefetch(){
  const warmed=window.LastShelterAssetLoader?.image(url);if(warmed)return sheet=warmed;

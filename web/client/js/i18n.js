@@ -1,7 +1,7 @@
 /* Browser-local text catalogs. The original Arabic remains the immutable source. */
 (()=>{
 "use strict";
-const doc=document, win=window, key="lastShelterLanguage", release="125";
+const doc=document, win=window, key="lastShelterLanguage", release="200";
 const languages=Object.freeze([
  ["en","English"],["ar","العربية","rtl"],["fr","Français"],["es","Español"],["pt","Português"],
  ["de","Deutsch"],["it","Italiano"],["ru","Русский"],["tr","Türkçe"],["id","Bahasa Indonesia"],
@@ -17,7 +17,7 @@ const attributes=["aria-label","title","alt","placeholder","aria-valuetext"];
 const enFiles=["en-game-a","en-game-b","en-modules","en-basics","en-crew-panel","en-crew-store","en-map-v38","en-tower-v38","en-missions-v39","en-supply-v39","en-language-v39","en-fire-v39","en-hunt-v45","en-vehicle-v48","en-story-trails","en-field-guide","en-first-run-guide","en-reconstruction","en-survivor-skills","en-fort-market","en-cloud-recovery","en-workshop","en-protagonist","en-pi-login","en-shelter-leaderboard","en-photo-studio","en-soundscape"];
 const sourceRecords=new WeakMap();
 const attrRecords=new WeakMap();
-const exclude="script,style,code,[data-no-i18n],[translate=no]";
+const exclude="script,style,code,[data-no-i18n],:not(html)[translate=no]";
 const original=el=>el&&!(el.nodeType===1?el:el.parentElement)?.closest(exclude);
 const setDir=()=>{
  const conf=supported.get(lang);

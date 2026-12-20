@@ -1,0 +1,30 @@
+#timedBuildDock[hidden]{display:none!important}
+#timedBuildDock{position:absolute;z-index:7;top:calc(var(--edge-top,8px) + 52px);left:50%;transform:translateX(-50%);min-height:38px;pointer-events:auto;display:flex;align-items:center;gap:.4rem;padding:.4rem .65rem;background:#2a291eea;color:#fde8bc;border:1px solid #b38750;border-radius:9px;white-space:nowrap;font:700 .85rem system-ui,sans-serif}
+#timedBuildDock .ui-glyph{width:19px;height:19px}
+.timed-project{display:grid;gap:.45rem;padding:.55rem .7rem;margin:.45rem 0;border:1px solid #a5814a;background:#30271e;border-radius:8px;color:#f8e2bb}
+.timed-project header{display:flex;gap:.7rem;justify-content:space-between;align-items:center}
+.timed-project bdi{font-variant-numeric:tabular-nums}
+.timed-project progress,.field-carry progress{width:100%;height:.65rem;accent-color:#d9ab67}
+.timed-builder{display:block;min-inline-size:0;border:0;padding:0;margin:0 0 .55rem;color:inherit}
+.timed-builder legend{margin-block-end:.25rem;font-size:.94rem;font-weight:700}
+.timed-builder-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;max-width:29rem}
+.timed-builder-option{position:relative;display:block;min-width:0}
+.timed-builder-option input{position:absolute;inset-block-start:50%;inset-inline-start:.65rem;transform:translateY(-50%);appearance:none;width:1rem;height:1rem;border-radius:50%;border:2px solid #ae9164;background:#251e16;margin:0;pointer-events:none}
+.timed-builder-option input:checked{border-color:#ffe0a2;background:#d2a55d;box-shadow:inset 0 0 0 2px #30251c}
+.timed-builder-option span{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:.35rem .5rem;padding-inline-start:2.15rem;border:1px solid #927247;border-radius:7px;background:#2e261e;color:#f7e5c5;line-height:1.15;cursor:pointer}
+.timed-builder-option small{display:block;margin-block-start:.15rem;color:#e5cba3;font-size:.72rem;font-weight:400;line-height:1.1}
+.timed-builder-option input:checked+span{background:#483724;border-color:#d7a961}
+.timed-builder-option input:focus-visible+span{outline:2px solid #ffe0a2;outline-offset:2px}
+.timed-builder-option input:disabled+span{opacity:.63;cursor:not-allowed}
+.field-carry{padding:.62rem .75rem;background:#272c23;color:#e6ddc3;border:1px solid #7b7a55;border-radius:9px;margin:.5rem 0}
+.field-carry h3{margin:.15rem 0 .3rem;font-size:1rem}
+.field-carry ul{margin:.4rem 0;padding-inline-start:1.2rem}
+body:has(#modal:not(.hidden)) #timedBuildDock,.vehicle-lab-active #timedBuildDock{display:none!important}
+
+.depot-cargo .bag-body{overflow:auto;overscroll-behavior:contain}
+.depot-list{display:grid;gap:.5rem;margin:.5rem 0;padding:0;list-style:none}
+.depot-list li{display:grid;gap:.3rem;padding:.55rem .7rem;background:#26271f;border:1px solid #807758;border-radius:8px}
+.depot-list small{font-size:.875rem}
+.depot-actions{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.depot-actions input{width:4.3rem;min-height:44px;font:inherit;color:#f7e5c5;background:#22231c;border:1px solid #9b784c;border-radius:7px;padding:.3rem}
+.depot-actions button{min-height:44px;font-size:.875rem}

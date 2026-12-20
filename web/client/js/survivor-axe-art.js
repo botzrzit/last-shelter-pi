@@ -20,11 +20,12 @@ function cell(elapsed,impact=.43,total=.78){
  if(elapsed<impact)return 2;
  return elapsed<impact+(total-impact)*.32?3:4;
 }
-function draw(ctx,p,{dx=0,dy=1,elapsed=0,scale=SCALE,impact=.43,total=.78}={}){
+function draw(ctx,p,{dx=0,dy=1,elapsed=0,scale=SCALE,impact=.43,total=.78,normalized=false}={}){
  const r=row(dx,dy),c=cell(elapsed,impact,total);
  if(!ctx?.drawImage||r<0||c<0||![p?.x,p?.y,scale].every(Number.isFinite)||scale<=0||!ready())return false;
+ const s=window.LastShelterSurvivorMetrics?.size("axeFallback",scale,normalized)??scale;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
- ctx.drawImage(image,c*W,r*H,W,H,p.x-AX*scale,p.y+(5/SCALE-AY)*scale,W*scale,H*scale);
+ ctx.drawImage(image,c*W,r*H,W,H,p.x-AX*s,p.y+(normalized?5-AY*s:(5/SCALE-AY)*s),W*s,H*s);
  ctx.restore();return true;
 }
 window.LastShelterSurvivorAxeArt=Object.freeze({preload,ready,row,cell,draw,scale:SCALE,url});

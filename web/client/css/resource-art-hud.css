@@ -1,7 +1,7 @@
 /* Resource artwork uses the supplied sprites, never the printed sample values. */
 #gameScreen.original-edge-layout .supply-painted-icon{display:none}
 body.game-active #gameScreen.original-edge-layout.supply-art-ready .supply-painted-icon{
- display:block;background:url("../assets/ui/painted-hud/supplies-atlas.webp") var(--sprite-pos)/var(--sprite-size) no-repeat;
+ display:block;background:url("../assets/ui/painted-hud/supplies-atlas.png") var(--sprite-pos)/var(--sprite-size) no-repeat;
  clip-path:polygon(var(--sprite-outline));pointer-events:none;
 }
 body.game-active #gameScreen.original-edge-layout.supply-art-ready #topSupplyDock .resource-glyph>img{

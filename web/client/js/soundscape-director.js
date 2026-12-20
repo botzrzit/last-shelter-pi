@@ -12,8 +12,9 @@ const pick = (choices, index) => choices.length>1 ? index==null
  ? Math.floor(Math.random()*choices.length)
  : (index+1+Math.floor(Math.random()*(choices.length-1)))%choices.length : 0;
 
-function planAudioWorld({night=false,zone="forest",raining=false,driving=false,gravel=false,threat=0,campfire=false}={}){
+function planAudioWorld({night=false,zone="forest",raining=false,driving=false,gravel=false,threat=0,campfire=false,hideShelterMusic=false,menu=false}={}){
  const desired = new Map();
+ if(menu){desired.set("music_safe",.64);return desired;}
  const safe=zone==="shelter";
  if(raining)desired.set("rain", safe?.38:.68);
  if(safe&&campfire)desired.set("fire",.42);
@@ -28,7 +29,7 @@ function planAudioWorld({night=false,zone="forest",raining=false,driving=false,g
  if(driving)desired.set("car_drive",.7);
  if(gravel)desired.set("campaignGravel",.22);
  if(threat>=.48){desired.set("music_threat",.30+.48*clamp(threat));desired.set("horde_far",threat>=.76?.19:.10);}
- else if(safe)desired.set("music_safe",.64);
+ else if(safe&&!hideShelterMusic)desired.set("music_safe",.64);
  return desired;
 }
 

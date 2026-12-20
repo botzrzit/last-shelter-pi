@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const FRONT=window.LastShelterFrontier;
+const FRONT=window.LastShelterFrontier,RAIL=window.LastShelterRailExpansion,EAST=window.LastShelterEastVillages;
 if(!FRONT)return;
 const byId=id=>FRONT.reserves.find(site=>site.id===id);
 const defs=[
@@ -164,13 +164,37 @@ const metadata={
  "mountains-south":["جبال الجنوب البعيد","سلسلة صخرية في نهاية المسار الجنوبي.",33170,22610,810],
  "abandoned-cars":["قطاع السيارات المهجورة","سيارات وركام قرب نهاية الطريق. يبقى ممر للمشي بينها.",37460,8515,690]
 };
+if(RAIL)metadata[RAIL.town.id]=[RAIL.town.name,"مكتب الإشارات بعد المقعد الشرقي من السكة. ابدأ منه مهمة الاستكشاف.",RAIL.town.x,RAIL.town.y,RAIL.town.r,"rail"];
+if(EAST)for(const t of EAST.towns)metadata[t.id]=[t.name,t.label,t.x,t.y,t.r,"village"];
 const destinations=Object.freeze(Object.entries(metadata).map(([id,[name,label,x,y,r,type]])=>Object.freeze({id,name,label,x,y,r,type:type??byId(id)?.type})));
 const items=[];
-function place(id,file,x,y,w,ratio,boxes,angle=0,vehicle=false){
+function place(id,file,x,y,w,ratio,boxes,angle=0,vehicle=false,artCrop=null){
  const bounds=boxes.map(([u,v,hw,hh])=>Object.freeze({x:x+w*u,y:y+w*v,hw:hw*w,hh:hh*w}));
- items.push(Object.freeze({id,file,x,y,w,ratio,angle,vehicle,bounds}));
+ items.push(Object.freeze({id,file,x,y,w,ratio,angle,vehicle,bounds,artCrop}));
 }
 for(const tuple of defs)place(...tuple);
+if(RAIL){
+ for(const r of [...RAIL.rooms,...RAIL.addresses])place(r.id,r.file,r.x,r.y,r.w,RAIL.art[r.file][4],[[0,-.22,.37,.19]]);
+ const t=RAIL.train;place(t.id,t.file,t.x,t.y,t.w,RAIL.art[t.file][4],[[0,-.095,.44,.065]]);
+}
+if(EAST)for(const t of EAST.towns){
+ for(const r of t.rooms)place(r.id,r.file,r.x,r.y,r.w,EAST.art[r.file][4],[[0,-.22,.34,.18]],0,false,EAST.art[r.file]);
+ for(const r of t.trains)place(r.id,r.file,r.x,r.y,r.w,RAIL.art[r.file][4],[[0,-.095,.44,.065]]);
+ const kinds=["russet","ivory","bracket","ochre"];
+ for(const [x,y,w,k] of t.mushrooms)place(`${t.id}-fungi-${x}-${y}`,"oakfungi-"+kinds[k],x,y,w,.8,[]);
+}
+function drawEastRails(ctx,cam,w,h){
+ if(!EAST)return;
+ for(const town of EAST.towns){
+  if(!town.rails.length)continue;
+  const [[l,y],[r]]=town.rails;
+  if(cam.x>r||cam.x+w<l||cam.y>y+20||cam.y+h<y-20)continue;
+  ctx.save(); ctx.fillStyle="#39362a";ctx.fillRect(l,y-12,r-l,24);
+  ctx.fillStyle="#675743";for(let x=l+4;x<r-5;x+=13)ctx.fillRect(x,y-10,5,20);
+  ctx.fillStyle="#a19c89";ctx.fillRect(l,y-6,r-l,2.3);ctx.fillRect(l,y+5,r-l,2.3);
+  ctx.restore();
+ }
+}
 // Keep the old broadleaves in place; interleave uneven groves between trunk footprints.
 const pineBounds=Object.freeze({left:19450,right:21580,top:6370,bottom:8040});
 const pineSet=(()=>{
@@ -937,7 +961,7 @@ const industrialRoads=Object.freeze([
  {lane:"local",points:[[31930,12482],[31930,13075]]},
 ].map(road=>Object.freeze({...road,points:Object.freeze(road.points.map(Object.freeze))})));
 const ironRail=Object.freeze({
- main:Object.freeze([[29930,11835],[30212,11820],[30400,11820],[32712,11820],[33050,11856]].map(Object.freeze)),
+ main:Object.freeze([[29930,11835],[30212,11820],[30400,11820],[32712,11820],[33050,11856],...(RAIL?RAIL.tracks.slice(1):[])].map(Object.freeze)),
  spur:Object.freeze([[31590,11820],[31892,11758],[32685,11758]].map(Object.freeze)),
  crossing:Object.freeze({x:30400,y:11820,hw:43,hh:34}),
 });
@@ -946,7 +970,7 @@ const railSegments=Object.freeze([ironRail.main,ironRail.spur].flatMap((p,branch
  return Object.freeze({a,b,x,y,len,dx,dy,branch});
 })));
 function railDistance(x,y){
- if(x<29740||x>33270||y<11590||y>12068)return Infinity;
+ if(x<29740||x>(RAIL?34560:33270)||y<11590||y>12068)return Infinity;
  return Math.min(...railSegments.map(s=>{
   const u=Math.max(0,Math.min(s.len,(x-s.a)*s.dx+(y-s.b)*s.dy));
   return Math.hypot(x-s.a-s.dx*u,y-s.b-s.dy*u);
@@ -957,7 +981,7 @@ function railSceneryClear(row){
  return railDistance(x,y-w*.45)>38+Math.min(68,w*.43);
 }
 function drawIronRail(ctx,c,w,h){
- if(c.x+w<29905||c.x>33110||c.y+h<11690||c.y>11915)return;
+ if(c.x+w<29905||c.x>(RAIL?34430:33110)||c.y+h<11690||c.y>11915)return;
  ctx.save();ctx.lineJoin="round";ctx.lineCap="round";
  const drawLine=(s,off)=>{
   ctx.beginPath();ctx.moveTo(s.a-s.dy*off,s.b+s.dx*off);ctx.lineTo(s.x-s.dy*off,s.y+s.dx*off);
@@ -991,7 +1015,7 @@ function drawIronRail(ctx,c,w,h){
   drawLine(s,off);ctx.lineWidth=5.5;ctx.strokeStyle="#433a31";ctx.stroke();
   drawLine(s,off-.6);ctx.lineWidth=2.1;ctx.strokeStyle="#91877b";ctx.stroke();
  }
- for(const [x,y] of [[32681,11758],[33043,11855]]){
+ for(const [x,y] of [[32681,11758],RAIL?[34318,11860]:[33043,11855]]){
   if(x<c.x-22||x>c.x+w+22)continue;
   ctx.fillStyle="#493c34";ctx.fillRect(x-5,y-18,8,36);
   ctx.fillStyle="#98765e";ctx.fillRect(x-4,y-15,3,30);
@@ -999,8 +1023,8 @@ function drawIronRail(ctx,c,w,h){
  ctx.restore();
 }
 function railOnMap(scale,seen){
- if(!seen.includes("industrial-yard"))return "";
- return [ironRail.main,ironRail.spur].map(track=>'<polyline points="'+track.map(([x,y])=>(x*scale).toFixed(2)+","+(y*scale).toFixed(2)).join(" ")+'" fill="none" stroke="#a7956f" stroke-width=".55"/>').join("");
+ if(!seen.includes("industrial-yard")&&!seen.includes(RAIL?.town.id))return "";
+ return [seen.includes(RAIL?.town.id)?ironRail.main:ironRail.main.slice(0,5),ironRail.spur].map(track=>'<polyline points="'+track.map(([x,y])=>(x*scale).toFixed(2)+","+(y*scale).toFixed(2)).join(" ")+'" fill="none" stroke="#a7956f" stroke-width=".55"/>').join("");
 }
 const industrialBounds=Object.freeze({left:30300,right:32486,top:11880,bottom:13250});
 const industrialPlants=Object.freeze([
@@ -1649,7 +1673,7 @@ function drawGround(ctx,cam,w,h,extraArt=false){
  const industry=cam.x+w>=30215&&cam.x<=32560&&cam.y+h>=11590&&cam.y<=13345;
  const nearAsh=cam.x+w>=3910&&cam.x<=5040&&cam.y+h>=4980&&cam.y<=6290;
  const nearFarmstead=cam.x+w>=2790&&cam.x<=4200&&cam.y+h>=4510&&cam.y<=5280;
- if(!nearCamp&&!nearPass&&!nearFishing&&!nearFarmstead&&!nearAsh&&!keep&&!town&&!city&&!industry){drawIronRail(ctx,cam,w,h);drawUtilityLine(ctx,cam,w,h);return;}
+ if(!nearCamp&&!nearPass&&!nearFishing&&!nearFarmstead&&!nearAsh&&!keep&&!town&&!city&&!industry){drawIronRail(ctx,cam,w,h);drawEastRails(ctx,cam,w,h);drawUtilityLine(ctx,cam,w,h);return;}
  if(industry)drawIndustryGround(ctx,cam,w,h,extraArt);
  if(city)drawCityGround(ctx,cam,w,h);
  if(town)drawTownGround(ctx,cam,w,h);
@@ -1683,7 +1707,7 @@ function drawGround(ctx,cam,w,h,extraArt=false){
  if(town)drawTownStreets(ctx,cam,w,h,texture);
  if(industry){drawIndustryStreets(ctx,cam,w,h,texture);drawIndustryDrains(ctx,cam,w,h);}
  drawStationApproach(ctx,cam,w,h);
- drawIronRail(ctx,cam,w,h);
+ drawIronRail(ctx,cam,w,h);drawEastRails(ctx,cam,w,h);
  drawStationRailCrossing(ctx,cam,w,h);
  drawUtilityLine(ctx,cam,w,h);
  if(city){drawCityWear(ctx,cam,w,h);
@@ -1710,16 +1734,37 @@ function lakeOnMap(scale,seen){
 // First pass at Ironworks art: retain the exact sprite canvas, ground anchor,
  // access routes, building IDs and collision boxes when swapping the raster artwork.
 const paintedIronworks=new Set(["steel","assembly","loading","dispatch","workshop","box-blue","box-rust","box-sand","box-olive","freight","forklift"].map(k=>"ironworks-"+k));
-const renderImages=new Map();
+const renderImages=new Map(),railRetryAt=new Map();
+// Query the nearby landmark cells, not every building in every settlement.
+const LAND_CELL=620,indexedLandmarks=new Map(),indexedCollision=new Map(),stableOrder=new Map(items.map((s,i)=>[s,i]));
+function eachLandCell(l,t,r,b,fn){
+ for(let cy=Math.floor(t/LAND_CELL);cy<=Math.floor(b/LAND_CELL);cy++)
+  for(let cx=Math.floor(l/LAND_CELL);cx<=Math.floor(r/LAND_CELL);cx++)fn(cx+":"+cy);
+}
+function registerLand(index,entry,l,t,r,b){
+ eachLandCell(l,t,r,b,key=>{let list=index.get(key);if(!list)index.set(key,list=[]);list.push(entry);});
+}
+for(const s of items){
+ registerLand(indexedLandmarks,s,s.x-s.w*.58,s.y-s.w*s.ratio,s.x+s.w*.58,s.y+s.w*.12);
+ for(const obstacle of s.bounds)registerLand(indexedCollision,obstacle,obstacle.x-obstacle.hw,obstacle.y-obstacle.hh,obstacle.x+obstacle.hw,obstacle.y+obstacle.hh);
+}
+function landNear(index,l,t,r,b){
+ const out=new Set;
+ eachLandCell(l,t,r,b,k=>{for(const a of index.get(k)??[])out.add(a);});
+ return [...out];
+}
 function visible(cam,w,h,pad=0){
- return items.filter(s=>
-  s.x+s.w*.58>=cam.x-pad&&s.x-s.w*.58<=cam.x+w+pad&&
-  s.y+s.w*.12>=cam.y-pad&&s.y-s.w*s.ratio<=cam.y+h+pad);
+ const l=cam.x-pad,t=cam.y-pad,r=cam.x+w+pad,b=cam.y+h+pad;
+ return landNear(indexedLandmarks,l,t,r,b).filter(s=>s.x+s.w*.58>=l&&s.x-s.w*.58<=r&&s.y+s.w*.12>=t&&s.y-s.w*s.ratio<=b)
+  .sort((a,b)=>stableOrder.get(a)-stableOrder.get(b));
 }
 function getImage(file){
+ const nearby=RAIL?.art[file],old=renderImages.get(file);
+ if(nearby&&old?.complete&&!old.naturalWidth&&Date.now()>=(railRetryAt.get(file)??Infinity))renderImages.delete(file);
  if(!renderImages.has(file)){
   const img=new Image();img.decoding="async";
   const variant=paintedIronworks.has(file);
+  if(nearby)img.onerror=()=>railRetryAt.set(file,Date.now()+8000);
   if(variant)img.onerror=()=>{img.onerror=null;img.src="assets/frontier/"+file+".webp";};
   img.src="assets/frontier/"+file+(variant?"-painted":"")+".webp";
   renderImages.set(file,img);
@@ -1791,10 +1836,17 @@ function prefetch(cam,w,h){
   ["slate","stack","granite","flat"].forEach(name=>getImage("mossbank-"+name));
 }
 function rect(s,im){
- const h=im?.naturalWidth?s.w*im.naturalHeight/im.naturalWidth:s.w*s.ratio;
+ const h=(s.artCrop||RAIL?.art[s.file])?s.w*s.ratio:im?.naturalWidth?s.w*im.naturalHeight/im.naturalWidth:s.w*s.ratio;
  return {l:s.x-s.w/2,r:s.x+s.w/2,t:s.y-h,b:s.y,h};
 }
-const isOpaqueBuilding=s=>s?.file==="split-woods-trail-tent"||s?.file?.startsWith("mountain-cottage-")||s?.file?.startsWith("village-cottage-")||s?.file?.startsWith("fishing-cabin-")||s?.file?.startsWith("ironworks-")||s?.file?.startsWith("meridian-")||s?.file?.startsWith("stonepass-detail-")||s?.file?.startsWith("willow-detail-")||s?.file==="willow-market-tree"||s?.file?.startsWith("alder-market-")||s?.file?.startsWith("lastlight-")||s?.file==="village-barn"||s?.file?.startsWith("ashcross-")&&!s?.file?.startsWith("ashcross-tree-")&&!s?.file?.startsWith("ashcross-deadwood-");
+const isOpaqueBuilding=s=>s?.artCrop||(RAIL?.address(s?.id)||RAIL?.rooms.some(room=>room.id===s?.id))||s?.file==="split-woods-trail-tent"||s?.file?.startsWith("mountain-cottage-")||s?.file?.startsWith("village-cottage-")||s?.file?.startsWith("fishing-cabin-")||s?.file?.startsWith("ironworks-")||s?.file?.startsWith("meridian-")||s?.file?.startsWith("stonepass-detail-")||s?.file?.startsWith("willow-detail-")||s?.file==="willow-market-tree"||s?.file?.startsWith("alder-market-")||s?.file?.startsWith("lastlight-")||s?.file==="village-barn"||s?.file?.startsWith("ashcross-")&&!s?.file?.startsWith("ashcross-tree-")&&!s?.file?.startsWith("ashcross-deadwood-");
+// Reuse the actual raster/crop height so perch feet coincide with roof art.
+function crowRoof(s){
+ const im=renderImages.get(s.file);
+ if(!im?.complete||!im.naturalWidth)return null;
+ const a=rect(s,im);
+ return {x:a.l,y:a.t,w:s.w,h:a.h};
+}
 function roofClip(s,p){
  if(!isOpaqueBuilding(s)||!p||p.y>=s.y||Math.abs(p.x-s.x)>s.w*.35+12)return null;
  const h=rect(s,renderImages.get(s.file)).h;
@@ -1806,6 +1858,10 @@ function draw(ctx,s,p,living=null,place=null){
  if(!img.complete||!img.naturalWidth)return false;
  const a=rect(s,img),ghost=p&&p.y<s.y&&p.x+12>a.l&&p.x-12<a.r&&p.y+6>a.t;
  ctx.save();
+ if(s.artCrop||RAIL?.art[s.file]){
+  const [x,y,w,h]=s.artCrop||RAIL.art[s.file];
+  ctx.drawImage(img,x,y,w,h,a.l,a.t,s.w,a.h);ctx.restore();return true;
+ }
  if(ghost&&!isOpaqueBuilding(s)&&!s.file.startsWith("highland-")&&!s.vehicle&&!/^car-/.test(s.file))ctx.globalAlpha*=.67;
  if(s.file.startsWith("splitpine-")){
   ctx.save();ctx.translate(s.x,s.y-5);ctx.scale(s.w*.41,s.w*.13);
@@ -1831,12 +1887,12 @@ function draw(ctx,s,p,living=null,place=null){
 }
 function solids(p,r=170){
  if(!p)return [];
- return [...items.flatMap(s=>s.bounds.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r)),...lakeObstacles(p,r),...(within(p.x,p.y,industrialBounds,r+30)?industrialPlantSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(within(p.x,p.y,cityBounds,r+30)?cityPlantSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(within(p.x,p.y,townBounds,r)?townTreeSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(nearKeep(p.x,p.y,r+20)?keepWalls.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[])];
+ return [...landNear(indexedCollision,p.x-r,p.y-r,p.x+r,p.y+r).filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r),...lakeObstacles(p,r),...(within(p.x,p.y,industrialBounds,r+30)?industrialPlantSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(within(p.x,p.y,cityBounds,r+30)?cityPlantSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(within(p.x,p.y,townBounds,r)?townTreeSolids.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[]),...(nearKeep(p.x,p.y,r+20)?keepWalls.filter(b=>Math.abs(p.x-b.x)<=b.hw+r&&Math.abs(p.y-b.y)<=b.hh+r):[])];
 }
 function onIndustrialPaving(x,y,pad=10){
  if(!within(x,y,industrialBounds,45))return false;
  return industrialLots.some(([l,t,w,h])=>x>l+pad&&x<l+w-pad&&y>t+pad&&y<t+h-pad)||
   industrialFrontages.some(([,cx,t,end,width])=>Math.abs(x-cx)<width*.5-pad&&y>t&&y<end-27);
 }
-window.LastShelterLandmarks=Object.freeze({audioZones:Object.freeze({industry:industrialBounds,town:townBounds,city:cityBounds,pine:pineBounds,water:lakeBounds,farm:Object.freeze({left:3240,right:6180,top:4450,bottom:5320})}),items:Object.freeze(items),destinations,flowerPatches,leafLitter,grassBanks,fungiPatches,pineSet,pineObstacles,deadwoodObstacles,caves,caveObstacles,ironPoles,powerObstacles,ruinedSignals,streetLamps,streetFurnitureObstacles,drawLampPools,schoolIronRails,willowBusShelter,schoolFurnitureObstacles,yardBarriers,yardBarrierObstacles,emergencyWing,emergencyObstacles,passengerStation,stationObstacles,forestCamp,campObstacles,ruralScenery,roads,eastRoads,stoneEntries,fishingRoads,farmsteadRoads,ashRoads,keepRoads,townRoads,townPlants,townTreeSolids,townFrontages,cityRoads,cityPlants,cityPlantSolids,industrialRoads,ironRail,railDistance,railSceneryClear,railOnMap,industrialPlants,industrialPlantSolids,industrialFrontages,industrialParking,onIndustrialPaving,ironDrains,drawIndustryDrains,keepWalls,keepGuards,keepWallSprites,drawKeepWall,nearKeep,wheatFields,fieldMargin,propMargin,ashDecor,deck,lake:waterOutline,lakeFog,lakeInside,beachAt,sandy,lakeObstacles,lakeDetour,lakeSceneryClear,drawLakeFog,lakeOnMap,visible,prefetch,landmarkAssets,broadleafFile,drawBroadleaf,berryFile,drawBerry,mossFile,drawMossRock,draw,roofClip,drawGround,solids});
+window.LastShelterLandmarks=Object.freeze({audioZones:Object.freeze({industry:industrialBounds,town:townBounds,city:cityBounds,pine:pineBounds,water:lakeBounds,farm:Object.freeze({left:3240,right:6180,top:4450,bottom:5320})}),items:Object.freeze(items),destinations,flowerPatches,leafLitter,grassBanks,fungiPatches,pineSet,pineObstacles,deadwoodObstacles,caves,caveObstacles,ironPoles,powerObstacles,ruinedSignals,streetLamps,streetFurnitureObstacles,drawLampPools,schoolIronRails,willowBusShelter,schoolFurnitureObstacles,yardBarriers,yardBarrierObstacles,emergencyWing,emergencyObstacles,passengerStation,stationObstacles,forestCamp,campObstacles,ruralScenery,roads,eastRoads,stoneEntries,fishingRoads,farmsteadRoads,ashRoads,keepRoads,townRoads,townPlants,townTreeSolids,townFrontages,cityRoads,cityPlants,cityPlantSolids,industrialRoads,ironRail,railDistance,railSceneryClear,railOnMap,industrialPlants,industrialPlantSolids,industrialFrontages,industrialParking,onIndustrialPaving,ironDrains,drawIndustryDrains,keepWalls,keepGuards,keepWallSprites,drawKeepWall,nearKeep,wheatFields,fieldMargin,propMargin,ashDecor,deck,lake:waterOutline,lakeFog,lakeInside,beachAt,sandy,lakeObstacles,lakeDetour,lakeSceneryClear,drawLakeFog,lakeOnMap,visible,prefetch,landmarkAssets,broadleafFile,drawBroadleaf,berryFile,drawBerry,mossFile,drawMossRock,draw,roofClip,crowRoof,drawGround,solids});
 })();

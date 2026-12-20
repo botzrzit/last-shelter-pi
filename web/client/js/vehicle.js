@@ -10,7 +10,7 @@ const PARTS=Object.freeze([
 ].map(v=>Object.freeze({...v,id:"vehicle-part-"+v.id,label:"قطعة غيار لإصلاح السيارة."})));
 const DISPLAY_WIDTH=122;
 function footprint(point){return {x:point.x,y:point.y+4,hw:42,hh:16,parkedVehicle:true};}
-const CAPACITY=50, REPAIR_SCRAP=8, MAX_FUEL=100, REFUEL=55, RATE=1/53, RADIUS=23, SPEED=302;
+const CAPACITY=50, REPAIR_SCRAP=8, MAX_FUEL=100, REFUEL=55, RATE=1/53, RADIUS=23, SPEED=215;
 const ITEMS=Object.freeze(["wood","scrap","stone"]);
 const labels=Object.freeze({wood:"خشب",scrap:"خردة",stone:"حجر"});
 const clamp=(v,n)=>Number.isFinite(v)?Math.max(0,Math.min(n,v)):0;

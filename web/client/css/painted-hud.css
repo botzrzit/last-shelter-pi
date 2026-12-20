@@ -5,7 +5,7 @@ body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-
 }
 body.game-active #gameScreen.original-edge-layout.painted-hud-ready button[data-painted-icon]:not([data-painted-icon="legacy"])::before{
  content:"";position:absolute;inset:0;pointer-events:none;
- border-radius:inherit;background-image:url("../assets/ui/painted-hud/atlas.webp");
+ border-radius:inherit;background-image:url("../assets/ui/painted-hud/atlas.png");
  background-repeat:no-repeat;background-size:var(--paint-size);
  background-position:var(--paint-pos);
  filter:drop-shadow(0 1px 1px #0c0706b8);

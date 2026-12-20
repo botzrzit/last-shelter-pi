@@ -15,12 +15,12 @@ const FRAMES=[[[258,6,117,75],[404,7,118,74],[541,8,111,72],[666,9,111,70],[791,
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const facing=(prior,dx,dy)=>(prior<2?Math.abs(dx)*1.17>=Math.abs(dy):Math.abs(dx)>Math.abs(dy)*1.17)?(dx>=0?0:1):(dy<0?2:3);
 const clamp=(v,n)=>Math.max(0,Math.min(v,n));
-function spawn(h,occupied){
+function spawn(h,occupied,layout,player){
  if(!h?.started||h.done)return null;
  const choices=[[10,64],[-62,69],[62,84],[-56,113],[28,132],[114,88],[-114,90],[0,154]];
- for(const [dx,dy] of choices){
+ for(const [dx,dy] of layout?layout.order("bear-den",choices):choices){
   const pos={x:den.x+dx,y:den.y+dy};
-  if(occupied(pos,radius))continue;
+  if(occupied(pos,radius)||(layout&&player&&dist(pos,player)<=72))continue;
   return {...pos,kind:"hunt-bear",r:radius,maxHp,hp:h.hp,home:pos,alert:false,face:3,side:0,age:0,state:"idle",stride:0,hit:0,wind:0,rest:0,dead:false};
  }
  return null;

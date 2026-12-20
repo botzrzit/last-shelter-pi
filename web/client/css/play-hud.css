@@ -11,17 +11,24 @@
 @media (pointer:coarse){
  #playHudToggle{min-inline-size:44px;min-block-size:44px}
 }
-/* Use display, not transparency: hidden buttons must not receive taps or keyboard focus. */
+/* Hide navigation, not the controls needed to keep playing. Use display rather
+   than transparency so decorative HUD elements cannot receive taps or focus. */
 body.game-active #gameScreen.play-hud-hidden > .game-head{justify-content:flex-end}
 body.game-active #gameScreen.play-hud-hidden > .game-head > :not(.game-head-actions),
 body.game-active #gameScreen.play-hud-hidden .game-head-actions > :not(#playHudToggle,#weaponMode),
-/* Keep the contextual work card and its live controls in the footer. */
 body.game-active #gameScreen.play-hud-hidden > .game-footer > :not(#fieldUpgrade),
 body.game-active #gameScreen.play-hud-hidden > .shelter-shortcuts,
 body.game-active #gameScreen.play-hud-hidden .action-pad > :not(#attackBtn),
-body.game-active #gameScreen.play-hud-hidden :is(#labTools,#worldClock,#vehicleFuel),
-body.game-active #gameScreen.play-hud-hidden #nightBtn:disabled{
+body.game-active #gameScreen.play-hud-hidden #worldGoal > :not(#waypointHint,#worldMissionOffer,#rebuildLive,#missionInteract,#towerAccess,#vehicleInteract,#nightBtn),
+body.game-active #gameScreen.play-hud-hidden #nightBtn:disabled,
+body.game-active #gameScreen.play-hud-hidden #labTools{
  display:none!important;
 }
 body.game-active #gameScreen.play-hud-hidden #playHudToggle{background:#23291ce0;border-color:#aa9765}
+/* The surviving touch targets should be comfortable to reach without
+   widening the combat pad into the field-work card. */
+@media (pointer:coarse){
+ body.game-active #gameScreen.play-hud-hidden :is(#attackBtn,#weaponMode){min-width:44px;min-height:44px}
+ body.game-active #gameScreen.play-hud-hidden #fieldUpgrade button:not([hidden]){min-height:44px}
+}
 body.photo-studio-active #playHudToggle{display:none!important}

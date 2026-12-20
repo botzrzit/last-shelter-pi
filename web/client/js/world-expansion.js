@@ -221,5 +221,5 @@ function mapView(player,seen,marker){
  ${marker?circle(marker.x,marker.y,6,"map-target"):""}
  ${circle(chip(player.x,0,width),chip(player.y,0,height),3,"map-player")}<g transform="translate(${mapW-15} 17)" aria-hidden="true"><text y="-3" class="atlas-north">N</text><path d="M0 12V1l-3 5M0 1l3 5" class="atlas-scale"/></g></svg>`;
 }
-window.LastShelterWorld=Object.freeze({width,height,oldWidth,oldHeight,zones,paths:Object.freeze(paths),structures,solids,props,decor,deerSpawns,caches,drawGround,drawStructure,mapView});
+window.LastShelterWorld=Object.freeze({width,height,oldWidth,oldHeight,zones,paths,structures,solids,props,decor,deerSpawns,caches,drawGround,drawStructure,mapView});
 })();

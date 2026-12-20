@@ -1,6 +1,72 @@
 (()=>{
 "use strict";
-const width=41600,height=27500,previousWidth=4400,previousHeight=5000,STEP=620,BAND=220,GROUND_RES=.65;
+const legacyWidth=41600,height=27500,previousWidth=4400,previousHeight=5000,STEP=620,BAND=220,GROUND_RES=.65;
+const RAIL=window.LastShelterRailExpansion;
+const SETTLEMENT=RAIL&&window.LastShelterEastVillages;
+const TOWNS=Array.isArray(SETTLEMENT?.towns)?SETTLEMENT.towns:[];
+const EAST_CONNECTORS=Array.isArray(SETTLEMENT?.connectors)?SETTLEMENT.connectors:[];
+const EAST_TOWN_ROADS=TOWNS.flatMap(t=>t.roads??[]);
+const EAST_VILLAGE_RESERVES=TOWNS.map(t=>t.district).filter(Boolean);
+// Only the connected eastern sector is traversable, not its bounding rectangle.
+const east=RAIL&&Object.freeze({
+ left:legacyWidth,right:44600,top:7750,bottom:10550,addedArea:8400000,
+ road:Object.freeze([[41400,8974],[41780,8974],[42200,9070],[42700,9180],[43300,9180],[43880,9130],[44360,9080]].map(Object.freeze)),
+ trails:Object.freeze([
+  [[42490,9141],[42540,8900],[42770,8585],[43115,8370],[43630,8330],[44025,8530],[44145,9111]],
+  [[42880,9180],[43010,9510],[43340,9825],[43870,10080],[44205,9925],[44360,9660],[44360,9080]]
+ ].map(points=>Object.freeze(points.map(Object.freeze))))
+});
+// v224 doubles actual v223 land, not its rectangular bounding box. The east
+// mainland swallows the prior 3,000×2,800 opening; a 3,000×5,600 headland
+// supplies the exact remaining area. Do not expose a headland beyond this coast.
+const doubled=TOWNS.length>0&&EAST_CONNECTORS.length>0;
+const eastMainland=doubled?Object.freeze({left:legacyWidth,right:83200,top:0,bottom:height}):null;
+const headland=doubled?Object.freeze({left:83200,right:86200,top:10950,bottom:16550}):null;
+const width=headland?.right??east?.right??legacyWidth;
+const areaOf=r=>r?(r.right-r.left)*(r.bottom-r.top):0;
+const legacyArea=legacyWidth*height,
+ playableArea=legacyArea+(doubled?areaOf(eastMainland)+areaOf(headland):(east?.addedArea??0));
+const eastRectangle=headland??east;
+const flatlandRight=eastMainland?.right??legacyWidth;
+function insidePlayable(x,y,r=0){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(r)||r<0||x<r||y<r||y>height-r)return false;
+ if(x+r<=flatlandRight)return true;
+ return !!eastRectangle&&x+r<=eastRectangle.right&&y-r>=eastRectangle.top&&y+r<=eastRectangle.bottom;
+}
+function restorePlayable(x,y,r=16){
+ x=clamp(Number.isFinite(x)?x:r,r,width-r);y=clamp(Number.isFinite(y)?y:r,r,height-r);
+ return {x:insidePlayable(x,y,r)?x:Math.min(x,flatlandRight-r),y};
+}
+const eastAreas=east?Object.freeze([
+ Object.freeze({id:"stonepass-east-ridge",name:"حافة ستونباس الشرقية",english:"Stonepass East Ridge",label:"اتبع امتداد الإسفلت إلى مرج الحافة؛ يلتف دربان عبر بستان الشمال والحوض الحجري جنوبًا.",x:43550,y:9160,r:245,terrain:"meadow"})
+]):Object.freeze([]);
+const eastBiomes=east?[
+ {x:43030,y:8340,rx:930,ry:430,type:"forest"},
+ {x:43460,y:9140,rx:860,ry:330,type:"meadow"},
+ {x:43800,y:10010,rx:1000,ry:450,type:"scree"},
+ {x:42145,y:9700,rx:590,ry:580,type:"scrub"}
+]:[];
+// Hand-composed regions leave green meadows between the wooded ridges. None
+// touches the legacy seed footprint; original Stonepass terrain is blended at
+// its edges instead of recolored when the neighboring mainland opens.
+const scenicBiomes=doubled?[
+ [46600,10800,1950,1500,"meadow"],[49100,6750,2400,1450,"forest"],
+ [54500,4150,3500,2200,"forest"],[59300,6900,3200,1700,"meadow"],
+ [64700,3350,2450,1700,"scrub"],[70250,8200,3150,1700,"meadow"],
+ [77350,3600,3150,1700,"forest"],[53600,15100,3450,2150,"meadow"],
+ [60700,13800,2680,1600,"forest"],[66300,13650,2300,1250,"scree"],
+ [71100,11900,2400,2700,"forest"],[79800,13500,3400,2050,"meadow"],
+ [48400,21700,3500,2400,"forest"],[56100,19800,3450,1950,"meadow"],
+ [68000,21500,2900,1820,"forest"],[72900,24000,3100,1650,"meadow"],
+ [81300,20550,3100,2400,"scrub"],[84700,13350,1300,1680,"forest"]
+]:[];
+const natureSites=doubled?[
+ ["cedar-bloom","غابة الأرز المزهرة","Cedar Blossom Grove",54500,4150,"forest"],
+ ["applefall-meadow","مرج الزهور البرّية","Applefall Wildflower Meadow",53600,15100,"meadow"],
+ ["honeycap-grove","غابة فطر العسل","Honeycap Grove",71100,11900,"forest"],
+ ["far-coast-headland","لسان الغابة الشرقي","Far Coast Headland",84700,13350,"forest"]
+].map(([id,name,english,x,y,terrain])=>Object.freeze({id,name,english,x,y,terrain,r:240,
+ label:"طريق بين الأشجار وبقع الفطر والزهور البرية.",expansion:true})):[];
 const areas=Object.freeze([
  {id:"old-road-entry",name:"مدخل الطريق القديم",label:"بداية الإسفلت المتشقق بعد طريق برج المياه.",x:4470,y:1670,r:265,terrain:"meadow"},
  {id:"oaks",name:"فسحة السنديان",label:"فسحة خضراء بين أشجار السنديان.",x:6750,y:3660,r:680,terrain:"forest"},
@@ -13,9 +79,10 @@ const areas=Object.freeze([
  {id:"scrub-south",name:"أحراش الجنوب",label:"شريط طويل من الشجيرات والأشجار المنخفضة.",x:18750,y:23000,r:1120,terrain:"scrub"},
  {id:"bottom-fields",name:"سهول الجنوب البعيد",label:"سهول رملية على طريق العودة من الجنوب.",x:7660,y:23700,r:1180,terrain:"dry"},
  {id:"wooded-south",name:"أجمة الوادي",label:"أشجار متقاربة وسط أرض ناعمة.",x:28740,y:22120,r:980,terrain:"forest"},
- {id:"road-end",name:"نهاية الطريق القديم",label:"هنا ينتهي الإسفلت ويبدأ درب القرية الجبلية.",x:39840,y:8710,r:320,terrain:"dry"}
+ {id:"road-end",name:"نهاية الطريق القديم",label:"هنا ينتهي الإسفلت ويبدأ درب القرية الجبلية.",x:39840,y:8710,r:320,terrain:"dry"},...eastAreas,...natureSites
 ]);
 const reserves=Object.freeze([
+ ...(RAIL?[RAIL.district]:[]),...EAST_VILLAGE_RESERVES,
  {id:"mountain-village-reserve",type:"mountain",x:40920,y:8240,w:1450,h:1390},
  {id:"fuel-stop",name:"محطة الوقود القديمة",label:"موقع محجوز. المحطة ستظهر بعد إضافة صورتها.",type:"station",x:13040,y:3800,w:660,h:460},
  {id:"warehouse-west",name:"المخزن الغربي القديم",label:"موقع محجوز بانتظار صورة المخزن.",type:"warehouse",x:9140,y:5370,w:600,h:440},
@@ -78,6 +145,7 @@ function colors(x,y){
  let p=v<.31?"forest":t>.69?"dry":v>.69?"scrub":"meadow";
  let best=0,zone=null;
  for(const z of areas){
+  if(z.expansion||x<legacyWidth&&z.id==="stonepass-east-ridge")continue;
   const k=1-Math.hypot(z.x-x,z.y-y)/(z.r*1.65);
   if(k>best){best=k;zone=z;}
  }
@@ -114,7 +182,7 @@ function groundProfile(x,y){
  const px=x+(noise(x,y,1280,1932)-.5)*285,py=y+(noise(x,y,1390,4928)-.5)*285;
  const vegetation=noise(px,py,2850,2731)*.77+noise(px,py,1080,152)*.23;
  const arid=noise(px,py,8750,1563);
- let weights={meadow:1,forest:0,dry:0,river:0,salt:0,scrub:0,scree:0};
+ let bloom=0, weights={meadow:1,forest:0,dry:0,river:0,salt:0,scrub:0,scree:0};
  function mix(material,amount){
   if(amount<=0)return;
   for(const id of surfaces)weights[id]*=(1-amount);
@@ -124,6 +192,7 @@ function groundProfile(x,y){
  mix("scrub",smooth((vegetation-.52)/.36)*.81);
  mix("dry",smooth((arid-.46)/.40)*.82);
  for(const z of areas){
+  if(z.expansion||z.id==="stonepass-east-ridge")continue;
   const dist=Math.hypot((px-z.x)/1.20,(py-z.y)/.84)/z.r;
   mix(z.terrain,smooth((1.68-dist)/1.05)*.99);
  }
@@ -133,9 +202,28 @@ function groundProfile(x,y){
   const dx=(px-z.x)/rx,dy=(py-z.y)/ry;
   mix(mountain?"scree":"river",smooth((1.14-Math.hypot(dx,dy))/.52)*(mountain?.94:.85));
  }
+ for(const z of eastBiomes){
+  const influence=smooth((1.34-Math.hypot((px-z.x)/z.rx,(py-z.y)/z.ry))/.97);
+  mix(z.type,influence*smooth((x-legacyWidth)/245)*.94);
+ }
+ if(doubled&&x>legacyWidth){
+  const dx=Math.max(east.left-x,0,x-east.right),dy=Math.max(east.top-y,0,y-east.bottom);
+  const reveal=smooth(Math.min(x-legacyWidth,Math.hypot(dx,dy))/680);
+  if(reveal>0){
+   const moisture=noise(px,py,2300,341701),glades=noise(px,py,1790,89713);
+   mix("meadow",smooth((glades-.38)/.47)*reveal*.85);
+   mix("forest",smooth((moisture-.43)/.38)*reveal*.99);
+   for(const [ax,ay,rx,ry,type] of scenicBiomes){
+    if(Math.abs(px-ax)>rx*1.4||Math.abs(py-ay)>ry*1.4)continue;
+    mix(type,smooth((1.31-Math.hypot((px-ax)/rx,(py-ay)/ry))/.98)*reveal*.97);
+   }
+   // Meanders of spring green show through the old olive texture; arid rock and salt keep their natural contrast.
+   bloom=reveal*(weights.meadow*.94+weights.forest*.69+weights.scrub*.42)*(.69+glades*.31);
+  }
+ }
  const grain=(noise(x,y,410,95235)-.5)*17+(noise(x,y,126,18572)-.5)*9+(noise(x,y,54,722)-.5)*4;
- const tone=[0,1,2].map(i=>surfaces.reduce((value,id)=>value+weights[id]*pigment[id][i],grain));
- return {weights,tone};
+ const tone=[0,1,2].map(i=>surfaces.reduce((value,id)=>value+weights[id]*pigment[id][i],grain+[5,19,2][i]*bloom));
+ return {weights,tone,bloom};
 }
 function sampleCurve(points){
  const out=[];
@@ -154,11 +242,11 @@ const roadPoints=sampleCurve(highway),trailPoints=trails.map(sampleCurve);
 const coordinate=(x,y)=>`${x}:${y}`;
 const segmentGrid=new Map();
 let pathId=0;
-function insertSegments(points,isRoad,isBed=false){
+function insertSegments(points,isRoad,isBed=false,isEast=false){
  const path=pathId++;
  for(let i=0;i<points.length-1;i++){
-  const a=points[i],b=points[i+1],pad=isBed?165:isRoad?155:(Math.max(a[0],b[0])>19400&&Math.min(a[0],b[0])<21610&&Math.max(a[1],b[1])>6300&&Math.min(a[1],b[1])<8120?170:70);
-  const s={a,b,isRoad,isBed,i,path};
+  const a=points[i],b=points[i+1],pad=isBed?165:isRoad?(isEast?245:155):(Math.max(a[0],b[0])>19400&&Math.min(a[0],b[0])<21610&&Math.max(a[1],b[1])>6300&&Math.min(a[1],b[1])<8120?170:70);
+  const s={a,b,isRoad,isBed,i,path,isEast};
   for(let j=Math.floor((Math.min(a[1],b[1])-pad)/STEP);j<=Math.floor((Math.max(a[1],b[1])+pad)/STEP);j++)
    for(let k=Math.floor((Math.min(a[0],b[0])-pad)/STEP);k<=Math.floor((Math.max(a[0],b[0])+pad)/STEP);k++){
     const name=coordinate(k,j);if(!segmentGrid.has(name))segmentGrid.set(name,[]);
@@ -166,14 +254,32 @@ function insertSegments(points,isRoad,isBed=false){
    }
  }
 }
-insertSegments(roadPoints,true);for(const t of trailPoints)insertSegments(t,false);insertSegments(sampleCurve(dryBed),false,true);
+insertSegments(roadPoints,true);if(RAIL){insertSegments(sampleCurve(RAIL.path),true);for(const path of RAIL.roads)insertSegments(path,true);for(const {x,y,street=12285} of [...RAIL.rooms,...RAIL.addresses])insertSegments([[x,street],[x,y+13]],false);}for(const t of trailPoints)insertSegments(t,false);insertSegments(sampleCurve(dryBed),false,true);
+if(east){
+ insertSegments(sampleCurve(east.road),true,false,true);
+ for(const t of east.trails)insertSegments(sampleCurve(t),false,false,true);
+}
+if(doubled){
+ for(const p of EAST_CONNECTORS)insertSegments(p,true,false,true);
+ for(const p of EAST_TOWN_ROADS)insertSegments(p,true,false,true);
+ for(const town of TOWNS)for(const {x,y,street,doorX=x,doorY=y+13} of town.rooms??[]){
+  if(Number.isFinite(street))insertSegments([[doorX,street],[doorX,doorY]],false,false,true);
+ }
+ // Forest-to-meadow trail at the otherwise pristine far headland, connected
+ // by a public path to the nearest inhabited part of the new mainland.
+ for(const p of [
+  [[77800,11700],[79520,12640],[81900,13450],[83600,13500],[84980,12970],[85650,13440],[85520,14500],[84700,15180],[83680,14920],[83000,13900]],
+  [[53600,12400],[54140,13410],[54960,14240],[54020,15100],[53220,15380]],
+  [[72600,11700],[71700,11790],[71000,11900],[70240,12470],[69990,13500]]
+ ])insertSegments(sampleCurve(p),false,false,true);
+}
 function distanceTo(s,x,y){
  const [a,b]=[s.a,s.b],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy));
  return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);
 }
-function surfaceAt(x,y,max=62){
+function surfaceAt(x,y,max=62,legacyOnly=false){
  const bits=segmentGrid.get(coordinate(Math.floor(x/STEP),Math.floor(y/STEP)))||[];
- return bits.some(s=>s.isRoad&&distanceTo(s,x,y)<max);
+ return bits.some(s=>s.isRoad&&(!legacyOnly||!s.isEast)&&distanceTo(s,x,y)<max);
 }
 function clearOfTravel(x,y,gap){
  const bits=segmentGrid.get(coordinate(Math.floor(x/STEP),Math.floor(y/STEP)))||[];
@@ -181,6 +287,28 @@ function clearOfTravel(x,y,gap){
 }
 function reservedAt(x,y,pad=0){
  return reserves.some(s=>s.type!=="cars"&&Math.abs(x-s.x)<s.w/2+pad&&Math.abs(y-s.y)<s.h/2+pad);
+}
+const BOTANY=/^(?:oakfungi-(?:russet|ivory|bracket|ochre)|wildflowers-(?:poppy|cornflower|daisy|buttercup))$/;
+const floraByChunk=new Map();
+for(const t of TOWNS)for(const row of t.flora??[]){
+ if(!Array.isArray(row)||row.length<4)continue;
+ const [kind,x,y,w]=row;
+ if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(w)||w<=0)continue;
+ const k=coordinate(Math.floor(x/STEP),Math.floor(y/STEP));
+ let rows=floraByChunk.get(k);if(!rows)floraByChunk.set(k,rows=[]);
+ rows.push(row);
+}
+const treeKey=k=>/oak|palm|bush|stump|rock|stonepair/i.test(k);
+const mushroomKinds=["oakfungi-russet","oakfungi-ivory","oakfungi-bracket","oakfungi-ochre"];
+const flowerKinds=["wildflowers-poppy","wildflowers-cornflower","wildflowers-daisy","wildflowers-buttercup"];
+const forestTrees=["oak","deepOak","goldOak","amberOak","pinkOak"];
+const pollenShrubs=["yellowBush","whiteBush","limeBush"];
+const scenicImages=new Map();
+function botanyImage(file){
+ if(!scenicImages.has(file)){
+  const im=new Image();im.decoding="async";im.src="assets/frontier/"+file+".webp";scenicImages.set(file,im);
+ }
+ return scenicImages.get(file);
 }
 const cache=new Map();
 const makeCanvas=typeof OffscreenCanvas==="function"?((w,h)=>new OffscreenCanvas(w,h)):typeof document!=="undefined"&&document.createElement?((w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h})):null;
@@ -191,19 +319,20 @@ function chunk(cx,cy){
  }
  const X=cx*STEP,Y=cy*STEP;
  const seg=segmentGrid.get(key)||[];
- const out={X,Y,props:[],decor:[],seg,paper:null};
+ const out={X,Y,props:[],decor:[],botany:[],seg,paper:null};
  const seq=rng((hash(cx,cy,13407)*4294967296)>>>0);
+ const legacySeg=seg.filter(s=>!s.isEast);
  for(let i=0;i<45;i++){
   const x=X+seq()*STEP,y=Y+seq()*STEP;
-  if(x<26||y<26||x>width-26||y>height-26||oldDistance(x,y)<100||reservedAt(x,y,80))continue;
-  const path=seg.find(s=>distanceTo(s,x,y)<(s.isRoad?69:s.isBed?36:37));
+  if(x<26||y<26||x>legacyWidth-26||y>height-26||oldDistance(x,y)<100||reservedAt(x,y,80))continue;
+  const path=legacySeg.find(s=>distanceTo(s,x,y)<(s.isRoad?69:s.isBed?36:37));
   if(path)continue;
   const {p}=colors(x,y),[floor,objects]=vegetation[p],r=seq();
   const nearCache=caches.some(([, ,px,py])=>Math.hypot(x-px,y-py)<95);
   if(i<14&&!nearCache&&r<(p==="forest"?.9:p==="salt"?.31:.58)){
    const k=objects[Math.floor(seq()*objects.length)],span=seq(),w=k==="stump"?26+span*17:k.endsWith("Bush")?39+span*34:78+span*(p==="forest"?92:70);
    const pineTrail=x>19400&&x<21610&&y>6300&&y<8120&&seg.some(s=>!s.isRoad&&!s.isBed&&distanceTo(s,x,y)<138);
-   if(!pineTrail&&!surfaceAt(x,y,108)&&!surfaceAt(x,y-w*.46,112))out.props.push([k,x,y,w,12,10]);
+   if(!pineTrail&&!surfaceAt(x,y,108,true)&&!surfaceAt(x,y-w*.46,112,true))out.props.push([k,x,y,w,12,10]);
   }else if(r>.12)out.decor.push([floor[Math.floor(seq()*floor.length)],x,y,30+seq()*100]);
  }
  // Shallow scree textures keep reserved mountain meadows from reading as a flat cutout.
@@ -212,9 +341,76 @@ function chunk(cx,cy){
   const detail=rng((hash(cx,cy,94753)*4294967296)>>>0),surfaces=["pebbles","gravelA","gravelB","grassB","sand"];
   for(let n=0;n<27;n++){
    const x=X+detail()*STEP,y=Y+detail()*STEP,k=surfaces[Math.floor(detail()*surfaces.length)],w=37+detail()*70;
-   if(Math.abs(x-alpine.x)>=alpine.w/2||Math.abs(y-alpine.y)>=alpine.h/2||seg.some(s=>distanceTo(s,x,y)<51))continue;
+   if(x>=legacyWidth&&!insidePlayable(x,y)||Math.abs(x-alpine.x)>=alpine.w/2||Math.abs(y-alpine.y)>=alpine.h/2||legacySeg.some(s=>distanceTo(s,x,y)<51))continue;
    out.decor.push([k,x,y,w]);
   }
+ }
+ if(east&&X+STEP>east.left&&X<east.right&&Y+STEP>east.top&&Y<east.bottom){
+  const seq=rng((hash(cx,cy,2358431)*4294967296)>>>0);
+  for(let i=0;i<78;i++){
+   const x=X+seq()*STEP,y=Y+seq()*STEP,n=seq(),m=seq(),k=seq(),w=seq();
+   // This is the former Stonepass pass's independent RNG. Its points keep
+   // their original cut line even when that shore is no longer an edge.
+   if(x<east.left+23||x>east.right-23||y<east.top+23||y>east.bottom-23)continue;
+   const {weights}=groundProfile(x,y);
+   const biome=Object.keys(weights).reduce((a,b)=>weights[a]>=weights[b]?a:b);
+   const [floor,objects]=vegetation[biome==="scree"?"river":biome];
+   const path=seg.some(s=>distanceTo(s,x,y)<(s.isRoad?73:37));
+   if(i<22&&!path&&n<(biome==="forest"?.88:.66)&&clearOfTravel(x,y,71)&&clearOfTravel(x,y-34,62)){
+    const kind=objects[Math.floor(m*objects.length)];
+    out.props.push([kind,x,y,Math.round(54+w*(kind.endsWith("Bush")?30:74)),12,10]);
+   }else if(!path&&n>.05){
+    out.decor.push([biome==="meadow"&&m<.38?"flowers":floor[Math.floor(k*floor.length)],x,y,27+w*78]);
+   }
+  }
+ }
+ if(doubled&&X+STEP>east.left){
+  const sequence=rng((hash(cx,cy,4570229)*4294967296)>>>0);
+  const biome=groundProfile(X+STEP/2,Y+STEP/2).weights;
+  const lush=biome.forest+biome.meadow*.38;
+  for(let j=0;j<65;j++){
+   const x=X+sequence()*STEP,y=Y+sequence()*STEP,n=sequence(),m=sequence(),r=sequence();
+   if(x<legacyWidth+24||!insidePlayable(x,y,24)||
+     x<east.right&&y>east.top&&y<east.bottom||reservedAt(x,y,120))continue;
+   if(seg.some(s=>distanceTo(s,x,y)<(s.isRoad?183:77)))continue;
+   const patch=noise(x,y,190,527317);
+   if(j<24&&n<.49+lush*.42){
+    const tree=m<.50+biome.forest*.38;
+    const species=tree?forestTrees[Math.floor(r*forestTrees.length)]:pollenShrubs[Math.floor(r*pollenShrubs.length)];
+    const span=Math.round(tree?82+n*88+m*39:34+n*40);
+    // The crown sits above the root; leave a second lane for it too.
+    if(seg.some(s=>s.isRoad&&distanceTo(s,x,y-span*.65)<176))continue;
+    out.props.push([species,x,y,span,12,10]);
+    if(tree&&patch>.37&&biome.forest>.23){
+     // Fungi cluster along each trunk's shaded edge, non-colliding.
+     for(let k=0;k<3;k++){
+      const a=k*2.39996+r*6.2,ax=x+Math.cos(a)*(27+k*8),ay=y+Math.sin(a)*(17+k*4);
+      if(insidePlayable(ax,ay,10)&&!seg.some(s=>distanceTo(s,ax,ay)<(s.isRoad?79:36)))
+       out.botany.push([mushroomKinds[(j+k)%4],ax,ay,17+k*5+n*9]);
+     }
+    }
+   }else if(j>=20&&patch>.45&&n<.47+biome.meadow*.41){
+    if(m<.32||r<.12){
+     // Small species clumps create readable patches, distinct from a
+     // uniformly scattered layer of miniature repeated flowers.
+     for(let k=0;k<3;k++){
+      const a=k*2.4+n*6.25,ax=x+Math.cos(a)*(15+k*9),ay=y+Math.sin(a)*(11+k*8);
+      if(insidePlayable(ax,ay,10)&&!seg.some(s=>distanceTo(s,ax,ay)<(s.isRoad?76:35)))
+       out.botany.push([flowerKinds[Math.floor(r*flowerKinds.length)],ax,ay,25+k*8+m*11]);
+     }
+    }else out.decor.push([biome.forest>.4?"mossPieces":m<.63?"grassB":"sprigsA",x,y,35+r*62]);
+   }else if(j>=24&&r>.55)out.decor.push([biome.scree>.35?"pebbles":"grassA",x,y,34+m*65]);
+  }
+  for(const [kind,x,y,w] of floraByChunk.get(key)??[]){
+   if(!insidePlayable(x,y,12)||seg.some(s=>distanceTo(s,x,y)<(s.isRoad?treeKey(kind)?175:74:treeKey(kind)?73:22)))continue;
+   if(BOTANY.test(kind))out.botany.push([kind,x,y,w]);
+   else if(treeKey(kind))out.props.push([kind,x,y,w,12,10]);
+   else out.decor.push([kind,x,y,w]);
+  }
+ }
+ if(RAIL&&Math.abs(X+STEP/2-RAIL.district.x)<(RAIL.district.w+STEP)/2&&Math.abs(Y+STEP/2-RAIL.district.y)<(RAIL.district.h+STEP)/2+70){
+  const here=(row)=>row[1]>=X&&row[1]<X+STEP&&row[2]>=Y&&row[2]<Y+STEP;
+  out.props.push(...RAIL.greenery.filter(here));out.decor.push(...RAIL.wildflowers.filter(here));
  }
  cache.set(key,out);if(cache.size>42)cache.delete(cache.keys().next().value);return out;
 }
@@ -222,6 +418,7 @@ function chunks(x,y,w,h,pad=0){
  const out=[];
  for(let cy=Math.max(0,Math.floor((y-pad)/STEP));cy<=Math.min(Math.floor(height/STEP),Math.floor((y+h+pad)/STEP));cy++)
   for(let cx=Math.max(0,Math.floor((x-pad)/STEP));cx<=Math.min(Math.floor(width/STEP),Math.floor((x+w+pad)/STEP));cx++){
+   if(eastRectangle&&cx*STEP>=flatlandRight&&(cy*STEP>=eastRectangle.bottom||(cy+1)*STEP<=eastRectangle.top))continue;
    if((cx+1)*STEP<previousWidth-8&&(cy+1)*STEP<previousHeight-8&&!segmentGrid.has(coordinate(cx,cy)))continue;
    out.push(chunk(cx,cy));
   }
@@ -410,6 +607,15 @@ function makeGround(k){
    p.drawImage(layer,k.X-bleed,k.Y-bleed,P/F,P/F);
   }
  }
+ // Material sheets remain untouched. This soft, world-coordinate glaze makes
+ // the east greener without flattening the inherited grain or asphalt markings.
+ if(k.X+STEP>legacyWidth&&samples.some(({v})=>v.bloom>.02)){
+  f.clearRect(0,0,22,22);
+  for(const {v,i,j} of samples){
+   f.fillStyle=`rgba(${Math.round(116+v.weights.meadow*32)},178,76,${v.bloom*.35})`;f.fillRect(i,j,1,1);
+  }
+  p.save();p.globalCompositeOperation="soft-light";p.drawImage(field,left,top,size,size);p.restore();
+ }
  terrainMarks(p,k);
  hardstands(p,k);
  if(oldDistance(k.X,k.Y)<BAND){
@@ -454,6 +660,31 @@ function ground(ctx,cam,vw,vh){
    else{ctx.save();ctx.beginPath();ctx.rect(rectX,rectY,rectW,rectH);ctx.clip();roads(ctx,k.seg,k.X,k.Y);ctx.restore();}
   }
  }
+ if(doubled&&cam.x+vw>legacyWidth+24){
+  for(const k of chunks(cam.x,cam.y,vw,vh,45))for(const [file,x,y,w] of k.botany){
+   if(x+w*.5<cam.x||x-w*.5>cam.x+vw||y+7<cam.y||y-w>cam.y+vh)continue;
+   const sprite=botanyImage(file);
+   if(!sprite.complete||!sprite.naturalWidth)continue;
+   const h=w*sprite.naturalHeight/sprite.naturalWidth;
+   ctx.drawImage(sprite,x-w*.5,y-h*.87,w,h);
+  }
+ }
+ paintEastLimit(ctx,cam,vw,vh);
+}
+// Do not render the not-yet-authored part of the world envelope as meadow.
+function paintEastLimit(ctx,cam,vw,vh){
+ const coast=eastRectangle;
+ if(!coast||cam.x+vw<=coast.left)return;
+ const left=Math.max(cam.x,coast.left),right=Math.min(cam.x+vw,coast.right);
+ const x2=cam.x+vw,y2=cam.y+vh;
+ ctx.save();
+ ctx.fillStyle="#252c22";
+ if(right>left){
+  if(cam.y<coast.top)ctx.fillRect(left,cam.y,right-left,Math.max(0,Math.min(y2,coast.top)-cam.y));
+  if(y2>coast.bottom)ctx.fillRect(left,Math.max(cam.y,coast.bottom),right-left,y2-Math.max(cam.y,coast.bottom));
+ }
+ if(x2>coast.right)ctx.fillRect(Math.max(cam.x,coast.right),cam.y,x2-Math.max(cam.x,coast.right),vh);
+ ctx.restore();
 }
 function mapFog(w,h){
  const edges=[
@@ -468,12 +699,15 @@ function worldMap(player,seen,marker,known,keySites=[]){
  const line=(l,c)=>`<polyline points="${l.map(([x,y])=>xy(x,y)).join(" ")}" class="${c}"/>`;
  const dot=(x,y,r,c)=>{const [cx,cy]=xy(x,y).split(",");return `<circle cx="${cx}" cy="${cy}" r="${r}" class="${c}"/>`;};
  return `<svg class="expedition-map frontier-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="خريطة العالم والطريق القديم">
- <rect width="${W}" height="${H}" rx="5" class="map-field"/>
+ <rect width="${W}" height="${H}" rx="5" class="map-field"/><style>.map-frontier-locked{fill:#1c271f;opacity:.82}</style>
  ${rect(0,0,previousWidth,previousHeight,"map-core")}
  <defs><pattern id="atlas-paper" width="9" height="7" patternUnits="userSpaceOnUse"><path d="M1 2h1m3 3h2M7 1h.7" fill="none" stroke="#fee5b2" stroke-opacity=".12" stroke-width=".6"/><path d="M1 5h1m3-4h.7" fill="none" stroke="#182b23" stroke-opacity=".22" stroke-width=".7"/></pattern></defs><rect x="1" y="1" width="${W-2}" height="${H-2}" rx="5" class="atlas-paper"/>
  ${Array.from({length:7},(_,i)=>`<path class="map-grid" d="M${(i+1)*W/8} 0V${H}"/>`).join("")}
  ${Array.from({length:5},(_,i)=>`<path class="map-grid" d="M0 ${(i+1)*H/6}H${W}"/>`).join("")}
- ${line(dryBed,"map-drybed")}${trails.map(l=>line(l,"map-path")).join("")}${line(highway,"map-highway")}
+ ${eastRectangle?rect(eastRectangle.left,0,eastRectangle.right-eastRectangle.left,eastRectangle.top,"map-frontier-locked")+rect(eastRectangle.left,eastRectangle.bottom,eastRectangle.right-eastRectangle.left,height-eastRectangle.bottom,"map-frontier-locked"):""}
+ ${doubled?EAST_CONNECTORS.map(p=>line(p,"map-highway")).join("")+TOWNS.filter(t=>seen.includes(t.id)||marker?.id===t.id).flatMap(t=>t.roads??[]).map(p=>line(p,"map-path")).join(""):""}
+ ${east?line(east.road,"map-highway")+east.trails.map(l=>line(l,"map-path")).join(""):""}
+ ${line(dryBed,"map-drybed")}${trails.map(l=>line(l,"map-path")).join("")}${line(highway,"map-highway")}${RAIL&&seen.includes(RAIL.town.id)?[RAIL.path,...RAIL.roads].map(p=>line(p,"map-highway")).join(""):""}
  ${window.LastShelterLandmarks?.lakeOnMap?.(scale,seen)??""}${window.LastShelterNorthFork?.onMap?.(scale,seen)??""}${window.LastShelterOakwoodPonds?.onMap?.(scale,seen)??""}${window.LastShelterWindMarsh?.onMap(scale,seen)??""}${window.LastShelterLandmarks?.railOnMap?.(scale,seen)??""}
  ${window.LastShelterFrontierFog?mapFog(W,H):""}
  ${(landmarks||[]).map(z=>rect(z.x-2/scale,z.y-2/scale,4/scale,4/scale,seen.includes(z.id)?"map-landmark map-landmark-seen":"map-landmark")).join("")}
@@ -486,5 +720,5 @@ function worldMap(player,seen,marker,known,keySites=[]){
  ${marker?dot(marker.x,marker.y,6,"map-target"):""}
  ${dot(clamp(player.x,0,width),clamp(player.y,0,height),3,"map-player")}<g transform="translate(${W-15} 17)" aria-hidden="true"><text y="-3" class="atlas-north">N</text><path d="M0 12V1l-3 5M0 1l3 5" class="atlas-scale"/></g></svg>`;
 }
-window.LastShelterFrontier=Object.freeze({width,height,previousWidth,previousHeight,areas,reserves,carSpaces,highway,trails,caches:[...caches,fixedCampCache],surfaceAt,clearOfTravel,trailAt:index=>trailPoints[index]?.map(p=>p.slice())||[],ground,groundProfile,floorOpacity,visible,worldMap,oldDistance});
+window.LastShelterFrontier=Object.freeze({width,height,legacyWidth,playableArea,east,eastMainland,headland,insidePlayable,restorePlayable,previousWidth,previousHeight,areas,reserves,carSpaces,highway,trails,caches:[...caches,fixedCampCache],surfaceAt,clearOfTravel,trailAt:index=>trailPoints[index]?.map(p=>p.slice())||[],ground,groundProfile,floorOpacity,visible,worldMap,oldDistance});
 })();

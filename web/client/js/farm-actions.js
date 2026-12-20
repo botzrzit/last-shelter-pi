@@ -18,7 +18,7 @@ const registrations={
 const grip=[null,null,null,null,[305,307],[240,240],[205,235],null];
 function load(path){const img=new Image();img.decoding="async";img.src=path;return img;}
 function image(id){
- if(!art[id]&&Object.hasOwn(clips,id)&&typeof Image==="function")art[id]=load("assets/farm-actions/"+id+".webp");
+ if(!art[id]&&Object.hasOwn(clips,id)&&typeof Image==="function")art[id]=load("assets/farm-actions/"+id+(id==="harvest"?".png":".webp"));
  return art[id];
 }
 function prepareCrop(crop){
