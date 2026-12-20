@@ -46,3 +46,20 @@ test('client requests only opted-in rewarded ads and never credits a skipped ad'
  await assert.rejects(window.LastShelterGems.viewAd(pi),/incomplete/);
  pi.nativeFeaturesList=async()=>[];await assert.rejects(window.LastShelterGems.viewAd(pi),/unsupported/);
 });
+
+test('new ammo purchases grant 30 rounds at the same cost and legacy ammo remains recoverable at 60',async()=>{
+ const oldItems=["ammo"];let buys=0;
+ const old=createGemHandler({authenticate:async()=>"pi_"+"a".repeat(64),run:async(op)=>{
+  if(op==="buy")buys++;
+  return {gems:90,result:"ok",items:oldItems};
+ }});
+ const owned=await (await old(request('/buy',{sku:'ammo30'}),env)).json();
+ assert.equal(owned.result,"owned");assert.equal(owned.ammoPackRounds,30);assert.equal(owned.receipts[0].grants.ammo,60);
+ assert.equal((await old(request('/buy',{sku:'ammo'}),env)).status,409);assert.equal(buys,0);
+ const fresh=createGemHandler({authenticate:async()=>"pi_"+"b".repeat(64),run:async(op,owner,sku,cost)=>{
+  if(op==="status")return {gems:90,result:"ok",items:[]};
+  assert.equal(sku,"ammo30");assert.equal(cost,35);return {gems:55,result:"ok",items:[sku]};
+ }});
+ const receipt=await (await fresh(request('/buy',{sku:'ammo30'}),env)).json();
+ assert.equal(receipt.gems,55);assert.equal(receipt.receipts[0].grants.ammo,30);
+});

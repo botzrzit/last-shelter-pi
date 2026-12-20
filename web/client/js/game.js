@@ -1270,7 +1270,7 @@ function frontierSolids(p,radius=390){
 function playerGateDefenseSolids(g,focus){
  return focus===g?.player&&save.defensePrep?.step>=3?defenseBarricadeSites(g):[];
 }
-function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut&&!trenchTreeBlocked(t)).map(t=>({...t,hw:8,hh:8})),...game.rocks.filter(r=>!r.cut&&!trenchResourceBlocked(r,18)),...game.barricades.flatMap(shelterWallSolids),...playerGateDefenseSolids(game,focus),...landmarkSolids.filter(b=>!b.digResource||!trenchPropBlocked(b.digResource)),...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...(LAND?.solids(focus,390)||[]),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
+function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut&&!trenchTreeBlocked(t)).map(t=>({...t,hw:8,hh:8})),...game.rocks.filter(r=>!r.cut&&!trenchResourceBlocked(r,18)),...game.barricades.flatMap(shelterWallSolids),...playerGateDefenseSolids(game,focus),...landmarkSolids.filter(b=>!b.digResource||!trenchPropBlocked(b.digResource)),...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...towLandmarkSolids(game,focus),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
 function hits(x,y,r,b){if(b.kind==="horde-barricade")return DEFENSE.barricadeContact(b,x,y,r);let dx=Math.max(Math.abs(x-b.x)-b.hw,0),dy=Math.max(Math.abs(y-b.y)-b.hh,0);return dx*dx+dy*dy<r*r}
 function moveBody(p,dx,dy,obs=solids(p)){const bounds=game?.fogRescue?FOG_BOUNDS:game?.doorTrial?(DOOR.inCamp(game.doorTrial)?DOOR.campBounds:DOOR.bounds):game?.lab?.bounds;
  const drive=!!(CAR&&game?.driving&&p===game.player);
@@ -2273,8 +2273,10 @@ $("fieldButton").onclick=()=>{
   const closing=b.open;
   if(closing){
    const slab=rect(b),outward=b.vertical?Math.sign(b.x-HOME_X):Math.sign(b.y-BASE_H/2);
-   if(towEnabled(game)&&towObstacles(game,true).some(v=>Math.abs(v.x-slab.x)<v.hw+slab.hw&&Math.abs(v.y-slab.y)<v.hh+slab.hh)){
-    toast(localizedUiText("أبعد شاحنة السحب أو الخردة عن البوابة.","Move the tow truck or wreck clear of the gate."));return;
+   const relocatable=towEnabled(game)?[...towObstacles(game,true),...towLandmarkSolids(game,slab).filter(v=>v.parkedVehicle),
+    ...(towScoutAttached()&&vehicleMarker(game)?[CAR.footprint(vehicleMarker(game))]:[])]:[];
+   if(relocatable.some(v=>Math.abs(v.x-slab.x)<v.hw+slab.hw&&Math.abs(v.y-slab.y)<v.hh+slab.hh)){
+    toast(localizedUiText("أبعد الشاحنة أو السيارة عن البوابة.","Move the truck or car clear of the gate."));return;
    }
    for(const body of [game.player,...game.zombies,...(game.hordeGatePlan?.posts||[])]){
     if(!body.dead&&hits(body.x,body.y,body.r,slab))clearGateBody(body,slab,solids(body),outward||1);
@@ -3380,6 +3382,40 @@ function towWrecks(g){
  const s=towTruck();
  return (g.towSites||[]).filter(w=>!s?.delivered.includes(w.id)).map(w=>({...w,heading:-.5,...s?.moved[w.id]}));
 }
+// The collision index owns the original fixed landmark boxes. Replace only
+// cars that have moved, with the same boxes translated to the new position.
+function towLandmarkSolids(g,focus){
+ const fixed=LAND?.solids(focus,390)||[];
+ const s=towEnabled(g)&&towTruck();
+ if(!s||!focus)return fixed;
+ const moved=s.moved,cars=TOW.landmarkCars();
+ if(!cars.some(car=>moved[car.id]))return fixed;
+ const result=fixed.filter(b=>!moved[TOW.landmarkObstacleId(b)]);
+ for(const car of cars){
+  const at=moved[car.id];
+  if(!at||Math.abs(focus.x-at.x)>520||Math.abs(focus.y-at.y)>520)continue;
+  const center=towCarAnchor(car);
+  for(const b of car.bounds)result.push({...b,x:b.x+at.x-center.x,y:b.y+at.y-center.y,parkedVehicle:true,towId:car.id});
+ }
+ return result;
+}
+function towCarAnchor(s){
+ const b=s.bounds[0];return {id:s.id,x:b?.x??s.x,y:b?.y??s.y,heading:s.angle||0};
+}
+function towLandmarksVisible(g,cam,w,h){
+ const scenery=LAND?.visible(cam,w,h)||[],s=towEnabled(g)&&towTruck();
+ if(!s)return scenery;
+ const cars=TOW.landmarkCars();if(!cars.some(car=>s.moved[car.id]))return scenery;
+ const rest=scenery.filter(car=>!s.moved[car.id]);
+ for(const car of cars){
+  const at=s.moved[car.id];if(!at)continue;
+  const ref=towCarAnchor(car),x=car.x+at.x-ref.x,y=car.y+at.y-ref.y;
+  if(x+car.w<cam.x||x-car.w>cam.x+w||y+car.w*.12<cam.y||y-car.w*car.ratio>cam.y+h)continue;
+  rest.push({...car,x,y});
+ }
+ return rest;
+}
+function towScoutAttached(){return towTruck()?.attached===CAR?.WRECK.id;}
 function towObstacles(g,withDriven=false){
  if(!towEnabled(g))return [];
  const s=towTruck(),truck=s&&(!g.towDriving||withDriven);
@@ -3409,15 +3445,19 @@ function towClear(g,a,b,r=TOW.WRECK_R){
 }
 function towAction(g){
  if(!towEnabled(g)||!g.towDriving||g.ended||g.paused)return null;
- const s=towTruck(),yard=g.towYard;
+ const s=towTruck(),yard=g.towYard;if(!s)return null;
+ const scrap=id=>TOW.SITES.some(w=>w.id===id);
  if(s.attached){
-  const w=s.moved[s.attached];
-  if(yard&&CAR.near(s,yard,68)&&CAR.near(w,yard,142)&&inShelterLootZone(w.x,w.y,activePerimeter(),-5))return {op:"deliver",label:localizedUiText("سلّم الخردة","Deliver wreck")};
-  return {op:"release",label:localizedUiText("افصل الخردة","Detach wreck")};
+  const w=s.moved[s.attached],recovery=scrap(s.attached);
+  if(recovery&&w&&yard&&CAR.near(s,yard,68)&&CAR.near(w,yard,142)&&inShelterLootZone(w.x,w.y,activePerimeter(),-5))return {op:"deliver",label:localizedUiText("سلّم الخردة","Deliver wreck")};
+  return {op:"release",label:recovery?localizedUiText("افصل الخردة","Detach wreck"):localizedUiText("افصل السيارة","Detach vehicle")};
  }
- const w=towWrecks(g).filter(w=>{const d=Math.hypot(w.x-s.x,w.y-s.y);return d>=TOW.MIN_GAP&&d<=TOW.MAX_GAP;})
+ const scout=vehicleMarker(g);
+ const w=[...towWrecks(g),...(scout?[{...scout,heading:vehicleScoutHeading(g)}]:[]),
+  ...TOW.landmarkCars().map(car=>({...towCarAnchor(car),...s.moved[car.id]}))]
+  .filter(w=>{const d=Math.hypot(w.x-s.x,w.y-s.y);return d>=TOW.MIN_GAP&&d<=TOW.MAX_GAP;})
   .sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];
- return w?{op:"hook",w,label:localizedUiText("اربط الخردة","Hook wreck")}:null;
+ return w?{op:"hook",w,recovery:scrap(w.id),label:scrap(w.id)?localizedUiText("اربط الخردة","Hook wreck"):localizedUiText("اربط السيارة","Hook vehicle")}:null;
 }
 function useTow(){
  const g=game,q=towAction(g);
@@ -3429,13 +3469,18 @@ function useTow(){
   toast(localizedUiText("تم تسليم السيارة إلى الملجأ · +"+reward+" خردة","Wreck delivered to the shelter · +"+reward+" scrap"));
  }else if(q.op==="hook"){
   // Clear line before attaching; ignore only this wreck's own body.
-  const obs=solids(g.player).filter(o=>o.towId!==q.w.id);
+  const obs=solids(g.player).filter(o=>o.towId!==q.w.id&&TOW.landmarkObstacleId(o)!==q.w.id);
   if(zombieTrace(s,q.w,4,obs)){toast(localizedUiText("العائق يمنع ربط الكابل.","An obstacle blocks the tow cable."));return true;}
   if(!TOW.hook(s,q.w))return false;
-  if(g.towYard)save.waypoint=g.towYard.id;
+  if(q.recovery&&g.towYard)save.waypoint=g.towYard.id;
   playSfx("eventCargo",{gain:.55});
-  toast(localizedUiText("السيارة مربوطة. اتجه إلى ساحة الخردة.","Wreck attached. Head to the scrap yard."));
- }else if(!TOW.release(s))return false;
+  toast(q.recovery?localizedUiText("السيارة مربوطة. اتجه إلى ساحة الخردة.","Wreck attached. Head to the scrap yard."):
+   localizedUiText("السيارة مربوطة. اسحبها أينما تريد ثم افصل الكابل.","Vehicle attached. Tow it where you want, then detach."));
+ }else{
+  const scout=towScoutAttached();
+  if(!TOW.release(s))return false;
+  if(scout&&vehicleData().owned)delete s.moved[CAR.WRECK.id];
+ }
  persist();refreshHud();return true;
 }
 function boardTow(g){
@@ -3451,7 +3496,7 @@ function boardTow(g){
 }
 function parkTow(g,forced){
  const p=g.player,s=towTruck(),obs=solids(p),w=s.attached&&s.moved[s.attached];
- if(w)obs.push(TOW.footprint(w,TOW.WRECK_R));
+ if(w)obs.push(towScoutAttached()?CAR.footprint(w):TOW.footprint(w,TOW.WRECK_R));
  const free=q=>q.x>=12&&q.y>=12&&q.x<=WW-12&&q.y<=HH-12&&FRONT?.insidePlayable?.(q.x,q.y,12)!==false&&!obs.some(b=>hits(q.x,q.y,12,b))&&!zombieTrace(p,q,7,obs);
  let exit=null;
  for(const d of [41,53,68]){
@@ -3467,10 +3512,12 @@ function driveTow(g,dx,dy,pace,dt){
  const p=g.player,s=towTruck(),x=p.x,y=p.y,step=TOW.SPEED*pace*(VL?.limit(g.pickupPace)??1)*(s.attached?TOW.LOADED_SPEED:1)*dt;
  moveBody(p,dx*step,dy*step);
  if(Math.hypot(p.x-x,p.y-y)<=.001)return;
- if(!TOW.follow(s,p,(a,b)=>towClear(g,a,b))){p.x=x;p.y=y;return;}
+ const scout=towScoutAttached();
+ if(!TOW.follow(s,p,(a,b)=>towClear(g,a,b,scout?CAR.RADIUS:TOW.WRECK_R))){p.x=x;p.y=y;return;}
+ if(scout&&vehicleData().owned)Object.assign(vehicleData(),s.moved[CAR.WRECK.id]);
  s.heading=Math.atan2(p.y-y,p.x-x);s.x=p.x;s.y=p.y;p.dirX=dx;p.dirY=dy;
 }
-function towShopPicture(){return `<svg class="tow-shop-art" width="92" height="72" viewBox="443 443 444 444" aria-hidden="true"><image href="assets/vehicle-trial/willow-tow-right.png" width="1774" height="887"></image></svg>`;}
+function towShopPicture(){return `<svg class="tow-shop-art" width="92" height="92" viewBox="443 443 444 444" overflow="hidden" aria-hidden="true"><image href="assets/vehicle-trial/willow-tow-right.png" width="1774" height="887"></image></svg>`;}
 function showTowShop(back){
  const g=game,s=towTruck(),yard=g?.towYard;
  const can=!!(g&&g.paused&&towEnabled(g)&&!g.ended&&g.phase==="day"&&!g.driving&&!g.homeRoom&&inShelterLootZone(g.player.x,g.player.y));
@@ -3587,7 +3634,7 @@ function placeTrialPickup(g,p,direct){
 function parkedVehicleObstacle(g){
  if(!vehicleEnabled(g))return [];
  const vehicle=(!g.driving||g.towDriving)&&vehicleMarker(g);
- return [...(vehicle?[CAR.footprint(vehicle)]:[]),...towObstacles(g)];
+ return [...(vehicle&&!(g.towDriving&&towScoutAttached())?[{...CAR.footprint(vehicle),towId:CAR.WRECK.id}]:[]),...towObstacles(g)];
 }
 function clearParkedShelterCar(g,slab,outward){
  if(!vehicleEnabled(g)||!vehicleData().owned)return;
@@ -3608,7 +3655,10 @@ function clearParkedShelterCar(g,slab,outward){
 function vehicleMarker(g=game){
  if(!vehicleEnabled(g))return null;
  const s=vehicleData();
- if(!s.owned)return g.carWreck;
+ if(!s.owned){
+  const at=towEnabled(g)&&towTruck()?.moved[CAR.WRECK.id];
+  return at?{...(g.carWreck||CAR.WRECK),...at}:g.carWreck;
+ }
  const p=g.driving&&!g.towDriving?g.player:s;
  return {id:CAR.WRECK.id,name:"سيارتك",label:"المركبة التي أصلحتها ومكان ركنها الحالي.",x:p.x,y:p.y};
 }
@@ -3624,10 +3674,14 @@ function vehicleDestinations(g=game){
  if(s.owned&&g.carDepot)rows.push(g.carDepot);
  return rows;
 }
+function vehicleScoutHeading(g){
+ const s=vehicleData(),m=vehicleMarker(g);
+ return Number.isFinite(m?.heading)?m.heading:s.heading;
+}
 function vehicleScenery(g){
  if(!vehicleEnabled(g))return [];
  const s=vehicleData(),m=vehicleMarker(g),rows=towScenery(g);
- if(m)rows.push({kind:"vehicle",x:m.x,y:m.y,art:s});
+ if(m)rows.push({kind:"vehicle",x:m.x,y:m.y,art:{...s,heading:vehicleScoutHeading(g)}});
  if(vehicleMissionAvailable()&&s.inspected&&!s.owned)for(const p of g.carParts||[])if(!s.parts.includes(p.id))rows.push({...p,kind:"vehicle-point"});
  if(s.owned&&g.carDepot)rows.push({...g.carDepot,kind:"vehicle-point"});
  return rows;
@@ -3682,7 +3736,7 @@ function refreshVehicleHud(g){
  pickupLimitControl("vehicleSpeedLimit",!!g.driving&&vehicleEnabled(g)&&!carTransition(g),g,"pickupPace");
  if(q&&$("vehicleInteractLabel").textContent!==q.label)$("vehicleInteractLabel").textContent=q.label;
  if(g.driving&&vehicleEnabled(g)){
-  const t=g.towDriving?(towTruck()?.attached?localizedUiText("خردة مربوطة","Wreck attached"):localizedUiText("شاحنة السحب","Tow truck")):"وقود السيارة · "+Math.ceil(vehicleData().fuel)+"٪";
+  const t=g.towDriving?(towTruck()?.attached?localizedUiText("سيارة مربوطة","Vehicle attached"):localizedUiText("شاحنة السحب","Tow truck")):"وقود السيارة · "+Math.ceil(vehicleData().fuel)+"٪";
   if(badge.textContent!==t)badge.textContent=t;
  }
  document.body.classList.toggle("vehicle-driving",!!g.driving);
@@ -3711,9 +3765,10 @@ function carTransition(g){return !!g?.carFX&&["settle","entry","ignition","exit"
 function startDriving(){
  const g=game,s=vehicleEnabled(g)&&vehicleData(),m=vehicleMarker(g),p=g?.player;
  if(!s?.owned||!g.paused||g.ended||g.driving||carTransition(g)||!CAR.near(p,m,60))return false;
- if(solids(m).some(b=>(!b.parkedVehicle||b.towId)&&hits(m.x,m.y,CAR.RADIUS,b))){toast("لا توجد مساحة كافية للقيادة هنا");return false;}
+ if(towScoutAttached()){toast(localizedUiText("افصل كابل السحب قبل القيادة.","Detach the tow cable before driving."));return false;}
+ if(solids(m).some(b=>(!b.parkedVehicle||b.towId&&b.towId!==CAR.WRECK.id)&&hits(m.x,m.y,CAR.RADIUS,b))){toast("لا توجد مساحة كافية للقيادة هنا");return false;}
  if(VL){
-  const art=window.LastShelterVehicleTurnArt,car={...s,skin:"rust"},obstacles=solids(m).filter(b=>!b.parkedVehicle||b.towId);
+  const art=window.LastShelterVehicleTurnArt,car={...s,skin:"rust"},obstacles=solids(m).filter(b=>!b.parkedVehicle||b.towId&&b.towId!==CAR.WRECK.id);
   const plan=VL.boardingPlan(car,p,(a,b)=>!!zombieTrace(a,b,10,obstacles));
   const emptySide=!plan&&s.fuel<=0&&!zombieTrace(p,m,10,obstacles);
   if(!plan&&!emptySide){toast(localizedUiText("باب السائق محجوب. اقترب من الجهة الأخرى.","The driver’s door is blocked. Approach from the other side."));return false;}
@@ -3807,13 +3862,14 @@ function vehicleBagCard(){
 function showVehicle(){
  const g=game;if(!vehicleEnabled(g)||!vehicleMissionAvailable()||!g.paused)return;
  const s=vehicleData(),p=g.player,m=vehicleMarker(g),near=CAR.near(p,m,60),atDepot=CAR.near(p,g.carDepot,52);
- const day=g.phase==="day",canFix=day&&near&&s.inspected&&!s.owned&&!CAR.needs(s).length&&save.scrap>=CAR.REPAIR_SCRAP;
+ const linked=towScoutAttached();
+ const day=g.phase==="day",canFix=!linked&&day&&near&&s.inspected&&!s.owned&&!CAR.needs(s).length&&save.scrap>=CAR.REPAIR_SCRAP;
  const parts=(g.carParts||[]).map(q=>`<li><strong>${q.name}</strong><small>${q.place} · ${s.parts.includes(q.id)?"تم العثور عليها":"لم تجمعها"}</small>${!s.parts.includes(q.id)?`<button class="secondary" type="button" data-track-car="${q.id}">تتبّع</button>`:""}</li>`).join("");
  const carried=fieldBagAllowed()?fieldCargo():save;
  const cargo=CAR.ITEMS.map(id=>`<li><div><strong>${CAR.labels[id]}</strong><small>الحقيبة ${carried[id]||0} · الصندوق ${s.cargo[id]}</small></div><div><button class="secondary" type="button" data-car-put="${id}" ${!near||g.driving||!(carried[id]>0)||CAR.total(s)>=CAR.CAPACITY?"disabled":""}>خزّن ٥</button> <button class="secondary" type="button" data-car-get="${id}" ${!near||g.driving||s.cargo[id]<=0||fieldBagAllowed()&&!fieldFree()?"disabled":""}>اسحب ٥</button></div></li>`).join("");
  showModal(`<div class="building-panel facility-sheet vehicle-sheet"><header class="facility-header"><div><h2 class="facility-title">${glyph("vehicle")} ${s.owned?"سيارة الاستكشاف":"رحلة السيارة المهجورة"}</h2><p>${s.owned?"القيادة ونقل المؤن · من دون شراء":s.inspected?"صيانة ميدانية على الطريق الجنوبي":"ابدأ بتحديد السيارة على الخريطة ثم اقترب واضغط «افحص السيارة» نهارًا."}</p></div><b class="facility-level">${s.owned?"الوقود "+Math.ceil(s.fuel)+"٪":s.parts.length+" / ٣"}</b></header>
  <div class="bag-body">
- ${s.owned?`<div class="vehicle-drive-top"><button class="primary" type="button" id="carDrive" ${!near||g.driving?"disabled":""}>${glyph("vehicle")} قد السيارة</button></div>`:""}
+ ${s.owned?`<div class="vehicle-drive-top"><button class="primary" type="button" id="carDrive" ${!near||g.driving||linked?"disabled":""}>${glyph("vehicle")} قد السيارة</button></div>`:""}
  ${s.owned?`<p>صندوق السيارة: <bdi>${CAR.total(s)} / ${CAR.CAPACITY}</bdi> · ${s.can?"معك علبة وقود":"لا علبة وقود في الحقيبة"}.</p><ul class="vehicle-list">${cargo}</ul>`:
  s.inspected?`<ul class="vehicle-list">${parts}</ul><p>الإصلاح يحتاج القطع الثلاث و${CAR.REPAIR_SCRAP} خردة، قرب السيارة وفي النهار.</p>`:""}
  <div class="building-actions">
@@ -3838,7 +3894,9 @@ function showVehicle(){
   if(changed){playSfx("eventCargo",{gain:.68});persist();refreshHud();showVehicle();}
  };
  wire("carFix",()=>{
-  if(!vehicleEnabled()||!vehicleMissionAvailable()||!game.paused||game.phase!=="day"||!CAR.near(game.player,g.carWreck,60)||!CAR.repair(s,save,g.carWreck))return;
+  const marker=vehicleMarker(g);
+  if(!vehicleEnabled()||!vehicleMissionAvailable()||!game.paused||game.phase!=="day"||towScoutAttached()||!CAR.near(game.player,marker,60)||!CAR.repair(s,save,marker))return;
+  if(towTruck()?.moved[CAR.WRECK.id])delete towTruck().moved[CAR.WRECK.id];
   gain(8,12);playSfx("build",{gain:.56});persist();refreshHud();showVehicle();toast("أصلحت السيارة · الوقود ٦٥٪");
  });
  wire("carDrive",startDriving);
@@ -4029,7 +4087,7 @@ function deliverPiPack(receipt){
 }
 function deliverGemPack(receipt){
  if(!PI_NETWORK||!window.LastShelterPiLogin?.isVerified()||window.LastShelterCloudSave?.restoring||arenaSave||constructionSave||
-    !["pistol","rifle","ammo","med","builder"].includes(receipt?.sku))return false;
+    !["pistol","rifle","ammo","ammo30","med","builder"].includes(receipt?.sku))return false;
  return deliverShelterShopGrant("gems:"+receipt.sku,receipt.grants);
 }
 function deliverShelterShopGrant(id,g){
@@ -6482,7 +6540,7 @@ function drawWorldCharacters(g,cam,vw,vh){
   ...(WORLD?.structures||[]).map(s=>({kind:"structure",y:s.y,s})),
   ...(huntEnabled(g)?[{kind:"hunt-cave",y:HUNT.den.y-14}]:[]),
   ...vehicleScenery(g),
-  ...(LAND?.visible(cam,vw,vh)||[]).map(s=>({kind:"frontier-sprite",y:s.y,s})),
+  ...towLandmarksVisible(g,cam,vw,vh).map(s=>({kind:"frontier-sprite",y:s.y,s})),
   ...(LAND?.keepWallSprites?.(cam,vw,vh)||[]).map(s=>({kind:"keep-wall",y:s.y,s})),
   ...(LAND?.keepGuards||[]).filter(m=>m.x>cam.x-60&&m.x<cam.x+vw+60&&m.y>cam.y-20&&m.y<cam.y+vh+70)
    .map(m=>({kind:"keep-guard",y:m.y,m})),
@@ -6985,12 +7043,12 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  }
  if(g.damageFlash>0){ctx.fillStyle="#ff4b4b33";ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight)}
 }
-const movePad=$("movePad"),movePadState={id:null,x:0,y:0};
+const movePad=$("movePad"),movePadState={id:null,x:0,y:0,axis:null};
 const attackAim={id:null,sx:0,sy:0,vector:null};
 const padRotation=matchMedia("(orientation: portrait)");
 function resetPad(){
  const id=movePadState.id;
- movePadState.id=null;movePadState.x=movePadState.y=0;
+ movePadState.id=null;movePadState.x=movePadState.y=0;movePadState.axis=null;
  movePad.classList.remove("dragging");
  movePad.style.removeProperty("--pad-dx");movePad.style.removeProperty("--pad-dy");
  if(id!==null&&movePad.hasPointerCapture(id))movePad.releasePointerCapture(id);
@@ -7004,8 +7062,17 @@ function aimPad(e){
  const r=movePad.getBoundingClientRect(),sx=e.clientX-r.left-r.width/2,sy=e.clientY-r.top-r.height/2;
  // The existing portrait fallback rotates the arena clockwise by 90 degrees.
  const x=padRotation.matches?sy:sx,y=padRotation.matches?-sx:sy;
- const distance=Math.hypot(x,y),pace=joystickPace(distance,!!game?.driving);
- const dirX=distance?x/distance:0,dirY=distance?y/distance:0;
+ const distance=Math.hypot(x,y),driving=!!(game?.driving||game?.vehicleLab?.stage==="driving");
+ const pace=joystickPace(distance,driving);
+ let dirX=0,dirY=0;
+ if(pace&&driving){
+  movePadState.axis=null;dirX=x/distance;dirY=y/distance;
+ }else if(pace){
+  const ax=Math.abs(x),ay=Math.abs(y),previous=movePadState.axis;
+  const axis=previous==="x"&&ay<ax*1.16?"x":previous==="y"&&ax<ay*1.16?"y":ax>=ay?"x":"y";
+  movePadState.axis=axis;
+  if(axis==="x")dirX=Math.sign(x);else dirY=Math.sign(y);
+ }else movePadState.axis=null;
  movePadState.x=dirX*pace;movePadState.y=dirY*pace;
  movePad.style.setProperty("--pad-dx",dirX*pace*19+"px");movePad.style.setProperty("--pad-dy",dirY*pace*19+"px");
 }

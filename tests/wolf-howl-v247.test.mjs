@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const root=new URL('../web/client/',import.meta.url);
 const code=fs.readFileSync(new URL('js/wolf.js',root),'utf8');
 const atlas='assets/wildlife/wolf/howl-v247.webp';
-const manifest=JSON.parse(fs.readFileSync(new URL('assets/pi-entry-files-v247.json',root)));
+const manifest=JSON.parse(fs.readFileSync(new URL('assets/pi-entry-files-v248.json',root)));
 for(const [dir,dx,dy,row] of [['north',0,-220,0],['south',0,220,1],['east',220,0,2],['west',-220,0,3]]){
  test('howl: '+dir+' draws all eight cels, stays planted, and plays audio once',()=>{
   class Image{set src(p){this.path=p;this.complete=true;this.naturalWidth=1184;this.naturalHeight=592;}}
@@ -31,7 +31,7 @@ test('game preloads the compact atlas and current wolf script',()=>{
  assert.equal(bytes.toString('ascii',8,12),'WEBP');
  assert(bytes.length<180000);
  assert(manifest.includes(atlas));
- const boot=JSON.parse(fs.readFileSync(new URL('assets/pi-boot-files-v247.json',root)));
+ const boot=JSON.parse(fs.readFileSync(new URL('assets/pi-boot-files-v248.json',root)));
  assert(boot.includes(atlas));
  assert.match(fs.readFileSync(new URL('index.html',root),'utf8'),/js\/wolf\.js\?v=247/);
 });

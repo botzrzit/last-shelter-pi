@@ -8,6 +8,18 @@ const SITES=Object.freeze([
  {id:"tow-wreck-east",x:1535,y:1054,reward:30},
  {id:"tow-wreck-west",x:295,y:1010,reward:26},
 ].map(Object.freeze));
+const SCOUT_ID="vehicle-wreck";
+let mapSource,mapCars=[],mapObstacles=new Map();
+function refreshMapCars(){
+ const source=window.LastShelterLandmarks;
+ if(mapSource===source)return;
+ mapSource=source;
+ mapCars=Object.freeze((source?.items||[]).filter(s=>/^car-\d+$/.test(s.file)));
+ mapObstacles=new Map(mapCars.flatMap(s=>s.bounds.map(b=>[b,s.id])));
+}
+function landmarkCars(){refreshMapCars();return mapCars;}
+function landmarkObstacleId(obstacle){refreshMapCars();return mapObstacles.get(obstacle);}
+function canTow(id){return id===SCOUT_ID||SITES.some(s=>s.id===id)||landmarkCars().some(s=>s.id===id);}
 function point(p,width,height){
  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return null;
  return {x:Math.min(width-28,Math.max(28,p.x)),y:Math.min(height-28,Math.max(28,p.y)),heading:Number.isFinite(p.heading)?Math.atan2(Math.sin(p.heading),Math.cos(p.heading)):0};
@@ -17,11 +29,11 @@ function read(raw,width=4400,height=5000){
  if(!parked)return null;
  const delivered=SITES.filter(x=>raw?.delivered?.includes?.(x.id)).map(x=>x.id);
  const moved={};
- for(const site of SITES){
-  const at=!delivered.includes(site.id)&&point(raw?.moved?.[site.id],width,height);
-  if(at)moved[site.id]=at;
+ for(const key of [SCOUT_ID,...SITES.map(s=>s.id),...landmarkCars().map(s=>s.id)]){
+  const at=!delivered.includes(key)&&point(raw?.moved?.[key],width,height);
+  if(at)moved[key]=at;
  }
- const id=SITES.some(s=>s.id===raw?.attached)&&moved[raw.attached]&&Math.hypot(parked.x-moved[raw.attached].x,parked.y-moved[raw.attached].y)<=MAX_GAP?raw.attached:null;
+ const id=canTow(raw?.attached)&&moved[raw.attached]&&Math.hypot(parked.x-moved[raw.attached].x,parked.y-moved[raw.attached].y)<=MAX_GAP?raw.attached:null;
  return {...parked,owned:true,moved,delivered,attached:id};
 }
 function purchaseWith(current,funds,at,price,currency){
@@ -31,7 +43,7 @@ function purchaseWith(current,funds,at,price,currency){
 const purchase=(current,coins,at)=>purchaseWith(current,coins,at,PRICE,"coins");
 const purchaseWithGems=(current,gems,at)=>purchaseWith(current,gems,at,GEM_PRICE,"gems");
 function hook(s,w){
- if(!s||s.attached||!SITES.some(q=>q.id===w?.id)||s.delivered.includes(w.id))return false;
+ if(!s||s.attached||!canTow(w?.id)||!Number.isFinite(w?.x)||!Number.isFinite(w?.y)||s.delivered.includes(w.id))return false;
  const d=Math.hypot(w.x-s.x,w.y-s.y);
  if(d<MIN_GAP||d>MAX_GAP)return false;
  s.moved[w.id]={x:w.x,y:w.y,heading:w.heading??0};s.attached=w.id;return true;
@@ -97,5 +109,5 @@ function draw(ctx,p,kind){
  ctx.restore();return true;
 }
 function prefetch(){atlas(0);atlas(1);}
-window.LastShelterTowTruck=Object.freeze({PRICE,GEM_PRICE,SPEED,LOADED_SPEED,RADIUS,WRECK_R,GAP,MIN_GAP,MAX_GAP,DEPOT,SITES,read,purchase,purchaseWithGems,hook,release,deliver,follow,footprint,draw,pose,prefetch,atlasPaths});
+window.LastShelterTowTruck=Object.freeze({PRICE,GEM_PRICE,SPEED,LOADED_SPEED,RADIUS,WRECK_R,GAP,MIN_GAP,MAX_GAP,DEPOT,SITES,SCOUT_ID,landmarkCars,landmarkObstacleId,read,purchase,purchaseWithGems,hook,release,deliver,follow,footprint,draw,pose,prefetch,atlasPaths});
 })();

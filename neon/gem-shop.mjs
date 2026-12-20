@@ -3,7 +3,8 @@ export const isGemPath=path=>[GEM_PATH,GEM_PATH+'/reward',GEM_PATH+'/attempt',GE
 export const GEM_CATALOG=Object.freeze({
  pistol:Object.freeze({cost:80,grants:Object.freeze({pistol:1,ammo:20})}),
  rifle:Object.freeze({cost:100,grants:Object.freeze({weapon:1,ammo:20})}),
- ammo:Object.freeze({cost:35,grants:Object.freeze({ammo:60})}),
+ ammo:Object.freeze({cost:35,grants:Object.freeze({ammo:60})}), // historical entitlement only
+ ammo30:Object.freeze({cost:35,grants:Object.freeze({ammo:30})}),
  med:Object.freeze({cost:25,grants:Object.freeze({med:5})}),
  builder:Object.freeze({cost:45,grants:Object.freeze({wood:120,scrap:50,stone:30})})
 });
@@ -31,6 +32,13 @@ export function createGemHandler({authenticate,run,fetcher=fetch,now=Date.now}){
     if(op==='buy'){
      item=body?.sku;
      if(typeof item!=='string'||!Object.hasOwn(GEM_CATALOG,item))return json(400,{error:'unknown_offer'});
+     if(item==='ammo')return json(409,{error:'ammo_offer_updated'});
+     if(item==='ammo30'){
+      const prior=await run('status',owner,null,null,null,null);
+      if(!Array.isArray(prior?.items)||!Number.isSafeInteger(prior.gems))return json(503,{error:'offline'});
+      if(prior.items.includes('ammo'))return json(200,{result:'owned',gems:prior.gems,adsEnabled,ammoPackRounds:30,
+       receipts:prior.items.filter(sku=>Object.hasOwn(GEM_CATALOG,sku)).map(sku=>({sku,grants:GEM_CATALOG[sku].grants}))});
+     }
      cost=GEM_CATALOG[item].cost;
     }else{
      item=body?.adId;
@@ -53,7 +61,7 @@ export function createGemHandler({authenticate,run,fetcher=fetch,now=Date.now}){
    const row=await run(op,owner,item,cost,attempt,grantedAt);
    if(!row||!Array.isArray(row.items)||!Number.isSafeInteger(row.gems))return json(503,{error:'offline'});
    const receipts=row.items.filter(sku=>Object.hasOwn(GEM_CATALOG,sku)).map(sku=>({sku,grants:GEM_CATALOG[sku].grants}));
-   return json(200,{result:row.result,gems:row.gems,adsEnabled,receipts,...(op==='attempt'?{attempt}:{})});
+   return json(200,{result:row.result,gems:row.gems,adsEnabled,ammoPackRounds:30,receipts,...(op==='attempt'?{attempt}:{})});
   }catch{return json(503,{error:'offline'});}
  };
 }
