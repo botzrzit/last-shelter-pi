@@ -18,7 +18,19 @@ function jobs(record,ids){
  }
  return result;
 }
-const capacity=level=>10+Math.floor((Math.max(1,Math.min(20,Math.trunc(level)||1))-1)*50/19);
+const capacity=level=>50+Math.floor((Math.max(1,Math.min(20,Math.trunc(level)||1))-1)*250/19);
+// Map movement uses one game-world unit per gameplay foot.
+const SPRINT_FEET=1000,SPRINT_COST=3,EPSILON=1e-8;
+const sprintRemainder=n=>Number.isFinite(n)&&n>=0&&n<SPRINT_FEET?n:0;
+const sprintRange=(remainder,energy)=>Math.max(0,
+ (Number.isFinite(energy)?Math.floor(Math.max(0,energy)/SPRINT_COST):0)*SPRINT_FEET-sprintRemainder(remainder));
+function sprintUse(remainder,travel,energy){
+ const start=sprintRemainder(remainder);
+ const feet=Number.isFinite(travel)?Math.max(0,Math.min(travel,sprintRange(start,energy))):0;
+ if(feet===0)return {remainder:start,cost:0};
+ const total=start+feet,blocks=Math.floor((total+EPSILON)/SPRINT_FEET);
+ return {remainder:Math.max(0,total-blocks*SPRINT_FEET),cost:blocks*SPRINT_COST};
+}
 const amount=n=>Number.isFinite(n)?Math.max(0,Math.min(999999,Math.floor(n))):0;
 const used=bag=>Object.values(bag??{}).reduce((n,x)=>n+amount(x),0);
 function readBag(record,keys){
@@ -61,5 +73,5 @@ function format(seconds,ar=false){
  if(t<86400)return Math.floor(t/3600)+(ar?" س ":"h ")+Math.floor(t%3600/60)+(ar?" د":"m");
  return Math.floor(t/86400)+(ar?" يوم ":"d ")+Math.floor(t%86400/3600)+(ar?" س":"h");
 }
-root.LastShelterLogistics=Object.freeze({duration,remaining,price,job,jobs,capacity,readBag,take,transfer,used,format});
+root.LastShelterLogistics=Object.freeze({duration,remaining,price,job,jobs,capacity,sprintRange,sprintUse,readBag,take,transfer,used,format});
 })(typeof window==="undefined"?globalThis:window);

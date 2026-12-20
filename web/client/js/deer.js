@@ -94,48 +94,15 @@ function create(spawns,options={}){
  const width=Math.max(RADIUS*2+1,finite(options.width,1800)),
   height=Math.max(RADIUS*2+1,finite(options.height,2000));
  const random=typeof options.random==="function"?options.random:Math.random;
- const trackLife=22,trailLimit=28,revealRange=260;
- const now=typeof options.now==="function"?options.now:Date.now,source=Array.isArray(spawns)?spawns:[];
+ const now=typeof options.now==="function"?options.now:Date.now,source=Array.isArray(spawns)?(options.resolveHome?spawns.map(s=>({...s})):spawns):[];
  let clock=0;
- const trails=new Map();
  const entities=source.map((s,i)=>makeDeer(s,i,width,height,random));
  for(const [index,d] of entities.entries()){
-  trails.set(d,{marks:[],distance:0,side:1});
+  d.unresolvedHome=!!options.resolveHome;
   const wait=options.cooldowns&&Object.hasOwn(options.cooldowns,d.id)?options.cooldowns[d.id]:0,t=now();
   if(Number.isFinite(wait)&&wait>t){d.dead=true;d.hp=0;d.respawnAt=Math.min(wait,t+RESPAWN_MS);d.corpseAge=Infinity;}
   if(source[index]?.unavailable){d.inactive=true;d.dead=true;d.hp=0;d.corpseAge=Infinity;}
   else if(!d.dead&&options.startPlayer&&Math.hypot(d.x-options.startPlayer.x,d.y-options.startPlayer.y)<38){d.spawnPending=true;d.dead=true;d.corpseAge=Infinity;d.respawnAt=0;}
- }
- function recordStep(d,ox,oy,heading,stride){
-  const trail=trails.get(d);
-  const span=d.state==="walk"?18:26;
-  if(trail.distance+stride<span){trail.distance+=stride;return;}
-  const along=Math.max(0,span-trail.distance);
-  const edge=trail.side*3.5;
-  const x=ox+Math.cos(heading)*along-Math.sin(heading)*edge;
-  const y=oy+Math.sin(heading)*along+Math.cos(heading)*edge;
-  trail.marks.push({x,y,heading,at:clock});
-  if(trail.marks.length>trailLimit)trail.marks.shift();
-  trail.side*=-1;trail.distance=(trail.distance+stride)%span;
- }
- function nearbyTracks(player){
-  if(!Number.isFinite(player?.x)||!Number.isFinite(player?.y))return [];
-  return [...trails.values()].flatMap(t=>t.marks.filter(m=>clock-m.at<trackLife&&
-   Math.abs(m.x-player.x)<=revealRange&&Math.abs(m.y-player.y)<=revealRange&&Math.hypot(m.x-player.x,m.y-player.y)<=revealRange));
- }
- function drawTracks(ctx,player,view){
-  let count=0;
-  for(const m of nearbyTracks(player)){
-   if(m.x<view.x-6||m.x>view.x+view.w+6||m.y<view.y-6||m.y>view.y+view.h+6)continue;
-   ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.heading);
-   ctx.globalAlpha*=.90*Math.min(1,(trackLife-(clock-m.at))/7);
-   ctx.lineWidth=1.25;ctx.fillStyle="#4c392a";ctx.strokeStyle="#e1c39a";
-   for(const side of [-1,1]){
-    ctx.beginPath();ctx.ellipse(.2,side*2,4.05,1.65,side*-.17,0,TAU);ctx.fill();ctx.stroke();
-   }
-   ctx.restore();count++;
-  }
-  return count;
  }
  function state(d,name,length){
   d.state=name;d.age=0;d.until=length;
@@ -175,7 +142,6 @@ function create(spawns,options={}){
    if(player&&flee&&dist<ALERT_RADIUS*1.3&&Math.hypot(x-player.x,y-player.y)<dist-.22)continue;
    if(entities.some(other=>other!==d&&!other.dead&&Math.hypot(x-other.x,y-other.y)<(other.r+rad)*.9))continue;
    if(canMove&&!canMove(x,y,rad,d))continue;
-   recordStep(d,d.x,d.y,a,stride);
    d.x=x;d.y=y;d.heading=wrapAngle(a);
    d.stride=(d.stride+stride/(flee?RUN_CYCLE:WALK_CYCLE))%1;
    d.launch+=d.state==="flee"?stride:0;d.blocked=0;
@@ -187,18 +153,25 @@ function create(spawns,options={}){
  function update(dt,player,canMove){
   if(!(dt>0)||!Number.isFinite(dt))return;
   dt=Math.min(.09,dt);clock+=dt;
-  for(const t of trails.values())while(t.marks.length&&clock-t.marks[0].at>=trackLife)t.marks.shift();
   const nearby=player&&Number.isFinite(player.x)&&Number.isFinite(player.y)?player:null;
   const canRespawn=options.canRespawn??canMove;
   for(let index=0;index<entities.length;index++){
    const d=entities[index],range=nearby?Math.hypot(d.x-nearby.x,d.y-nearby.y):Infinity;
-   if(d.inactive)continue;
+   if(d.inactive||(!d.dead&&nearby&&Number.isFinite(options.activeRadius)&&range>options.activeRadius))continue;
+   if(d.unresolvedHome){
+    if(nearby&&range>options.activeRadius)continue;
+    const at=options.resolveHome(d);
+    if(!at){d.inactive=true;continue;}
+    if(nearby&&Math.hypot(at.x-nearby.x,at.y-nearby.y)<72)continue;
+    source[index]={...source[index],...at};
+    d.x=d.homeX=at.x;d.y=d.homeY=at.y;d.unresolvedHome=false;
+   }
    if(d.dead){
     d.corpseAge+=dt;
     if(now()>=d.respawnAt&&(!nearby||Math.hypot(d.homeX-nearby.x,d.homeY-nearby.y)>(d.spawnPending?72:RESPAWN_DISTANCE))&&
        !entities.some(o=>o!==d&&!o.dead&&Math.hypot(o.x-d.homeX,o.y-d.homeY)<RADIUS*2)&&(!canRespawn||canRespawn(d.homeX,d.homeY,RADIUS,d))){
      const fresh=makeDeer(source[index],index,width,height,random);
-     trails.delete(d);trails.set(fresh,{marks:[],distance:0,side:1});entities[index]=fresh;
+     entities[index]=fresh;
     }
     continue;
    }
@@ -283,7 +256,7 @@ function create(spawns,options={}){
   d.fallenPose=rowAndFrame(d);d.rebuiltCorpse=rebuiltArtReady();d.dead=true;d.corpseAge=0;d.respawnAt=now()+RESPAWN_MS;
   return {meat:MEAT};
  }
- function huntables(){return entities.filter(d=>!d.dead);}
+ function huntables(){return entities.filter(d=>!d.dead&&!d.inactive&&!d.unresolvedHome);}
  function cooldowns(){
   return Object.fromEntries(entities.filter(d=>d.dead&&d.respawnAt>0).map(d=>[d.id,d.respawnAt]));
  }
@@ -327,7 +300,7 @@ function create(spawns,options={}){
   }
   ctx.restore();return true;
  }
- return {entities,update,draw,drawTracks,huntables,strike,impact,cooldowns};
+ return {entities,update,draw,huntables,strike,impact,cooldowns};
 }
 window.LastShelterDeer=Object.freeze({create,maxHp:MAX_HP,respawnMs:RESPAWN_MS});
 })();

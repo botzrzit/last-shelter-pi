@@ -879,3 +879,14 @@ body.game-active #gameScreen .game-footer #rushWork{grid-column:1/-1}
 .expedition-body .map-place small{margin:0;color:#decfb2;font-size:.72rem;font-weight:500;overflow-wrap:anywhere}
 .expedition-body .map-place small[id^="pin-status-"]{color:#c5d599;font-size:.66rem;letter-spacing:.015em}
 @media(max-width:480px){.expedition-map-pane{padding:4px;gap:4px}.expedition-body .map-list>button.map-place{grid-template-columns:37px minmax(0,1fr);gap:5px;padding:5px}}
+
+/* Keep the actual upgrade requirements above the decorative blueprint on phones. */
+.facility-requirements{grid-column:1/-1;border:1px solid #8e765a;border-radius:6px;padding:6px 8px;background:#1f211a;color:#f3ddbc;font-size:12px}
+.facility-requirements header{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.facility-requirements small{color:#d8cca9}
+.facility-requirements ul{display:flex;flex-wrap:wrap;list-style:none;padding:0;margin:5px 0 0;gap:4px}
+.facility-requirements li{display:inline-flex;align-items:center;gap:4px;padding:3px 5px;border:1px solid #5b654d;border-radius:4px;background:#363c30}
+.facility-requirements li[data-short="true"]{border-color:#b77757;background:#493028;color:#ffd9c5}
+.facility-requirements li .ui-glyph{width:13px;height:13px}
+.facility-requirements bdi{font-variant-numeric:tabular-nums;font-weight:700}
+.facility-body .building-levels[data-no-i18n]{text-align:start}

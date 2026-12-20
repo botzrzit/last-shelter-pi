@@ -1,7 +1,7 @@
 /* One daylight encounter, with save-backed rewards and the supplied bear atlas. */
 (()=>{
 "use strict";
-const den=Object.freeze({id:"bear-den",name:"كهف الدب الشرس",label:"مهمة صيد نهارية قرب التلال الصخرية.",x:1456,y:1658});
+const den=Object.freeze({id:"bear-den",name:"كهف الدب الشرس",label:"مهمة صيد نهارية قرب التلال الصخرية.",x:7760,y:2480});
 const obstacle=Object.freeze({x:den.x,y:den.y-38,hw:41,hh:18});
 const meal=Object.freeze({id:"bear-stew",name:"يخنة الصيد",energy:25,icon:"meat"});
 const maxHp=82, radius=18, woodCost=12, arrowCost=4, arrowsPerBatch=8;

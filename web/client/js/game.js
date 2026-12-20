@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="252", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="253", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -741,7 +741,7 @@ function readArmory(record){
  return {owned,equipped,ammo:armoryAmmo(a?.ammo??record?.inventory?.ammo??record?.ammo),receipts,bow,arrows,bowGuard};
 }
 const defaults={coins:120,...(ORIGINAL_GEM_SHOP?{gems:0}:{}),crew:CREW?.read(),armory:readArmory(null),forage:{...emptyForage},wood:80,scrap:55,stone:0,med:3,upgrades:{hq:1,wall:0,bench:0,health:0,scavenger:0,workshop:0,sentinel:0,"sentinel-2":0,sawmill:0,mason:0,cistern:0,"produce-store":0,restaurant:0},
- playerXP:0,accountXP:0,totalKills:0,night:1,energy:100,energyDay:0,bestNight:0,recyclingAt:0,sawmillAt:0};
+ playerXP:0,accountXP:0,totalKills:0,night:1,energy:100,energyDay:0,sprintDistance:0,bestNight:0,recyclingAt:0,sawmillAt:0};
 let save=load(),game=null,arenaSave=null,constructionSave=null,raf=0,last=0,keys={},sound=save.soundEnabled!==false,audio=null;
 window.LastShelterWildlifeAudio?.listen?.(()=>game?.player);
 function unlockSound(uiOnly=Boolean(game?.hordeCardTrial||game?.doorTrial||(game?.fogRescue&&!game.fogRescue.campaign)||game?.vehicleLab)){
@@ -820,7 +820,7 @@ function load(){
    const record=prev.stageOneConstruction,oldWalls=Array.isArray(record?.walls)?record.walls:[],oldTrees=Array.isArray(record?.trees)?record.trees:[];
    const upgrades=readUpgrades(prev.upgrades), builtLevels=Object.entries(upgrades).filter(([id])=>id!=="hq").reduce((a,[_,v])=>a+(Number(v)||0),0);
    return {...defaults,armory:readArmory(prev),wood:prev.wood??80,scrap:prev.scrap??55,med:prev.med??3,energy:prev.energy??100,
-    energyDay:prev.energyDay??0,recyclingAt:prev.recyclingAt??0,sawmillAt:prev.sawmillAt??0,upgrades,legacyFireLevel:preservedFireLevel(prev.upgrades?.gun),playerXP:Math.max(0,(prev.bestKills||0)*6),
+    energyDay:prev.energyDay??0,sprintDistance:0,recyclingAt:prev.recyclingAt??0,sawmillAt:prev.sawmillAt??0,upgrades,legacyFireLevel:preservedFireLevel(prev.upgrades?.gun),playerXP:Math.max(0,(prev.bestKills||0)*6),
     accountXP:oldWalls.length*2+builtLevels*12,legacy:{walls:oldWalls,trees:oldTrees}};
   }
  }catch(_){}
@@ -1201,7 +1201,11 @@ function facilities(){return buildings.filter(unlockedBuilding).map(effectivePlo
 function requiredLevel(f){return f.id==="restaurant"?f.unlock+Math.floor(level(f.id)/3):f.id==="hq"?1+Math.floor(level("hq")/2):f.unlock+level(f.id)}
 function level(id){return id==="restaurant"?KITCHEN?.level(save.upgrades.restaurant)||0:id==="hq"?Math.min(20,Math.max(1,Math.trunc(Number(save.upgrades.hq))||1)):save.upgrades[id]||0}
 const shotDelay=l=>Math.max(.18,.48-l*.025);
-const benchBonus=l=>Math.min(4,Math.ceil(l/3));
+// Every workbench level improves salvage/refining output, not merely its appearance.
+const benchBonus=l=>Math.min(10,Math.max(0,Math.trunc(l)||0));
+// HQ logistics include reinforcement for all shelter buildings. It does not affect fences or player health.
+const shelterReinforcement=(l=level("hq"))=>Math.min(19,Math.max(0,(Math.trunc(l)||1)-1))*1.5;
+const shelterStructureDamage=damage=>damage*(1-shelterReinforcement()/100);
 const medHeal=l=>45+Math.max(0,l-1)*5;
 const pickupBonus=l=>perks("scavenger",l).supplyCrateExtra??Math.floor(l/2);
 const repairPower=()=>REPAIR_HP+(perks("mason").repairHp||0);
@@ -1220,23 +1224,58 @@ let supplyTicker=0;
 function stopSupplyTicker(){if(supplyTicker){clearInterval(supplyTicker);supplyTicker=0}}
 const patrol=l=>({range:155+20*l,damage:5+4*l,interval:Math.max(.65,1.65-l*.15),targets:l>=3?2:1});
 function basicBenefits(id,l){
- if(!l)return ["لم يُبنَ بعد"];
+ if(!l)return [defenseText("لم يُبنَ بعد","Not built yet")];
  switch(id){
-  case "hq":return [`مظهر المقر · المستوى ${l} من 20`,"تبقى مساحة الأساس ثابتة عند الترقية"];
-  case "bench":return [`وحدات إضافية لكل وصفة خردة أو حجر: ${benchBonus(l)}`,"صناعة القماش والإسعاف وتفكيك المواد من نافذة الورشة"];
-  case "health":return [`أقصى صحة: ${healthMaximum(l)} / 200`,`العلاج من كل حقيبة: ${medHeal(l)} صحة`,"حقيبة إسعاف إضافية عند إكمال هذا المستوى"];
-  case "scavenger":return [`مكافأة النجاة من الليل: +${8*l}%`,pickupBonus(l)?`صناديق الموارد: +${pickupBonus(l)} لكل صندوق`:"المستوى 2 يزيد غلة صناديق الموارد"];
-  case "workshop":{const q=facilitySupply.workshop.yield(l);return [`كل دفعة: ${q.wood} خشب و${q.scrap} خردة`,"دفعة واحدة كل 4 دقائق"]}
-  case "sentinel":case "sentinel-2":{let q=patrol(l);return [`ضرر ${q.damage} لكل هدف كل ${q.interval.toFixed(2)} ث، ضمن مدى ${q.range}`,q.targets===2?"يصيب هدفين في كل ضربة":"يصيب هدفًا واحدًا؛ المستوى 3 يفتح الهدف الثاني"]}
-  case "sawmill":{const q=facilitySupply.sawmill.yield(l);return [`دفعة من ${q.wood} خشب`,"دفعة واحدة كل 4 دقائق"]}
-  case "mason":return [`+${35*l} متانة لكل قطعة سور، قديمة أو جديدة`];
-  case "cistern":return [`مدة نمو أقصر بـ ${l*10}٪ للزراعات التي تُروى بعد بناء الخزان`,"تظهر الحقول بعد اكتمال السور الثالث"];
-  case "restaurant":return [`وصفات الطبخ المفتوحة: ${KITCHEN.recipes.filter(r=>r.unlock<=l).length} / 20`,...FARM.crops.filter(c=>c.unlock===l).map(c=>`تفتح زراعة ${c.name}`),...KITCHEN.recipes.filter(r=>r.unlock===l).map(r=>`وصفة جديدة: ${r.name}`)];
-  case "produce-store":return [`+${l} وحدة من المحصول لكل حقل عند الحصاد`];
+  case "hq":{const n=shelterReinforcement(l);return [defenseText("ضرر الزومبي على مباني الملجأ: −"+n+"٪","Zombie damage to shelter buildings: −"+n+"%")];}
+  case "bench":return [defenseText("خردة أو حجر إضافي في وصفات التفكيك: +"+(benchBonus(l)+(perks(id,l).craftMaterial||0)),"Extra scrap or stone per salvage recipe: +"+(benchBonus(l)+(perks(id,l).craftMaterial||0)))];
+  case "health":{const hp=healthMaximum(l),med=medHeal(l);return [defenseText("أقصى صحة: "+hp+" / 200","Maximum health: "+hp+" / 200"),defenseText("العلاج من كل حقيبة: "+med+" صحة","Healing per medkit: "+med+" HP")];}
+  case "scavenger":return [defenseText("خشب وخردة إضافيان عند النجاة حتى الفجر: +"+8*l+"٪","More wood and scrap for surviving the night: +"+8*l+"%") ];
+  case "workshop":{const q=facilitySupply.workshop.yield(l);return [defenseText("كل ٤ دقائق: "+q.wood+" خشب و"+q.scrap+" خردة","Every 4 min: "+q.wood+" wood and "+q.scrap+" scrap")];}
+  case "sentinel":case "sentinel-2":{const q=patrol(l);return [defenseText("الضرر لكل زومبي: "+q.damage,"Damage per zombie: "+q.damage),defenseText("المدى: "+q.range,"Range: "+q.range),defenseText("الفاصل بين الضربات: "+q.interval.toFixed(2)+" ث","Attack interval: "+q.interval.toFixed(2)+" s"),defenseText("عدد الأهداف في الضربة: "+q.targets,"Targets per attack: "+q.targets)];}
+  case "sawmill":{const q=facilitySupply.sawmill.yield(l);return [defenseText("كل ٤ دقائق: "+q.wood+" خشب","Every 4 min: "+q.wood+" wood")];}
+  case "mason":return [defenseText("متانة إضافية لكل قطعة سور: +"+35*l,"Durability per wall segment: +"+35*l)];
+  case "cistern":return [defenseText("وقت النمو للمحاصيل عند ريّها بعد الترقية: −"+l*10+"٪","Growth time for crops watered after upgrading: −"+l*10+"%")];
+  case "restaurant":{const recipes=KITCHEN?.recipes??[],crops=FARM?.crops??[],n=recipes.filter(r=>r.unlock<=l).length;return [defenseText("وصفات مفتوحة: "+n+" / "+recipes.length,"Recipes available: "+n+" / "+recipes.length),...crops.filter(c=>c.unlock===l).map(c=>defenseText("زراعة جديدة: "+c.name,"New crop: "+worldText(c.name))),...recipes.filter(r=>r.unlock===l).map(r=>defenseText("وصفة جديدة: "+r.name,"New recipe: "+worldText(r.name)))];}
+  case "produce-store":return [defenseText("وحدات إضافية لكل حقل عند الحصاد: +"+l,"Extra units harvested per plot: +"+l)];
   default:return [];
  }
 }
-function benefits(id,l){return [...basicBenefits(id,l),...(PERKS?.lines(id,l)||[])]}
+const facilityPerkEnglish=Object.freeze({
+ chopWood:n=>"+".concat(n," wood per felled tree"),
+ mineStone:n=>"+".concat(n," stone per mined rock"),
+ cacheScrap:n=>"+".concat(n," scrap in compatible supply caches"),
+ dawnCoins:n=>"+".concat(n," coins on surviving until dawn"),
+ dawnMed:n=>"+".concat(n," medkit on surviving until dawn"),
+ buildingEnergyDiscount:n=>"Up to ".concat(n," less energy per building project"),
+ craftCloth:n=>"+".concat(n," cloth from wild crafting ingredients"),
+ craftMed:n=>"+".concat(n," medkit from wild crafting ingredients"),
+ dawnHeal:n=>"+".concat(n," HP restored on surviving until dawn"),
+ recycleStone:n=>"+".concat(n," stone in each recycling batch"),
+ towerSlowPercent:(n,e)=>"Tower hits slow zombies by ".concat(n,"% for ",e.towerSlowSeconds," s"),
+ wallWoodDiscount:n=>n+" less wood per permanent wall segment",
+ repairHp:n=>"+".concat(n," durability restored per wall repair"),
+ waterEnergyRestore:n=>"+".concat(n," energy when watering an unwatered plot"),
+ harvestSeeds:n=>"+".concat(n," seed per harvest"),
+ mealEnergy:n=>"+".concat(n," energy from cooked meals")
+});
+function facilityPerkLines(id,l){
+ const e=perks(id,l);
+ if(defenseLanguage()==="ar"){
+  // Material bonus is already included in the workbench's live salvage output.
+  return (PERKS?.lines(id,l)||[]).filter(line=>(id!=="bench"||!line.includes("الخردة أو الحجر"))&&(!HOUSE_FLOOR||!line.includes("صناديق الخريطة")));
+ }
+ return Object.entries(facilityPerkEnglish).flatMap(([key,describe])=>e[key]>0&&(!HOUSE_FLOOR||key!=="cacheScrap")?[describe(e[key],e)]:[]);
+}
+function benefits(id,l){return [...basicBenefits(id,l),...facilityPerkLines(id,l)]}
+function facilityRequirements(c,req,duration,active){
+ if(active)return '<aside class="facility-requirements" data-no-i18n><strong>'+defenseText("الموارد مدفوعة لهذه الترقية","Resources paid for this upgrade")+'</strong></aside>';
+ const row=(icon,ar,en,stock,needed)=>needed>0?`<li data-short="${stock<needed}">${glyph(icon)}<span>${defenseText(ar,en)}</span> <bdi dir="ltr">${stock} / ${needed}</bdi></li>`:"";
+ const heading=defenseText("متطلبات البناء والترقية","Build and upgrade requirements");
+ const balance=defenseText("المتوفر / المطلوب","Available / required");
+ return `<aside class="facility-requirements" data-no-i18n aria-label="${heading}">
+ <header><strong>${heading}</strong><small>${balance}</small></header>
+ <ul>${row("wood","خشب","Wood",save.wood,c.w)}${row("scrap","خردة","Scrap",save.scrap,c.s)}${row("stone","حجر","Stone",save.stone,c.stone)}${row("energy","طاقة","Energy",energy(),c.e)}${row("account","مستوى الحساب","Account level",account(),req)}<li>${glyph("timer")}<span>${defenseText("مدة العمل","Build time")}</span> <bdi>${duration}</bdi></li></ul></aside>`;
+}
 function facilityCondition(id){return save.conditions?.[id]??100;}
 function allowedFacility(id){return facilityCondition(id)>0;}
 function repairFacility(f){
@@ -2228,17 +2267,22 @@ function openBuilding(f){
   <div class="timed-builder-options">${builders.map(({id,enabled,name,status})=>`<label class="timed-builder-option" for="facility-worker-${id}"><input type="radio" name="facilityWorker" id="facility-worker-${id}" value="${id}"${enabled?"":" disabled"}${id===defaultWorker?" checked":""}><span>${name}${status?`<small>${status}</small>`:""}</span></label>`).join("")}</div>
  </fieldset>`:"";
  const source=facilitySupply[f.id],wait=source?supplyTimeLeft(source):0;
- const milestone=PERKS?.nextUnlock(f.id,Math.max(l,next?l+1:l));
- const currentPerks=PERKS?.lines(f.id,l)||[],fresh=next?(PERKS?.lines(f.id,l+1)||[]).filter(line=>!currentPerks.includes(line)):[];
+ const milestone=PERKS?.nextUnlock(f.id,next?l+1:l);
+ const upcoming=milestone?facilityPerkLines(f.id,milestone.level).filter(line=>!facilityPerkLines(f.id,milestone.level-1).includes(line)):[];
+ const currentBenefits=benefits(f.id,l);
+ const fresh=next?benefits(f.id,l+1).filter(line=>!currentBenefits.includes(line)):[];
+ if(next&&f.id==="health")fresh.push(defenseText("+١ حقيبة إسعاف عند اكتمال الترقية","+1 medkit on completion"));
+ const requirements=next?facilityRequirements(c,req,timed?logisticsText(LOGISTICS.duration(l+1)):workDuration(f)+defenseText(" ث"," s"),project):"";
  const list=items=>"<ul>"+items.map(t=>"<li>"+t+"</li>").join("")+"</ul>";
- const note=!reachable?"المبنى خارج نطاق العمل.":!next?"بلغ هذا المبنى أقصى مستوى.":account()<req?`لفل الحساب المطلوب: ${req}`:!affordable?"الموارد أو الطاقة غير كافية.":!safe?"احتفظ بالخشب والطاقة اللازمة لإكمال السور أولاً.":!near?"ستتجه الشخصية إلى واجهة المبنى تلقائيًا.":"";
+ const note=!reachable?"المبنى خارج نطاق العمل.":!next?"بلغ هذا المبنى أقصى مستوى.":!working?"أصلح المبنى أولًا قبل الترقية.":account()<req?`لفل الحساب المطلوب: ${req}`:!affordable?"الموارد أو الطاقة غير كافية.":!safe?"احتفظ بالخشب والطاقة اللازمة لإكمال السور أولاً.":!near?"ستتجه الشخصية إلى واجهة المبنى تلقائيًا.":"";
  game.paused=true;keys={};cancelAnimationFrame(raf);
  showModal(`<div class="building-panel facility-sheet">
   <header class="facility-header">
    <div><h2 class="facility-title">${glyph(f.icon)} ${f.name}</h2><p>${f.role}</p></div>
    <span class="facility-level">المستوى <bdi>${l} / ${f.max}</bdi></span>
   </header>
-  <div class="facility-body" id="facilityBody" tabindex="0" aria-label="وظائف المبنى ومستويات الترقية">
+  <div class="facility-body" id="facilityBody" tabindex="0" aria-label="${defenseText("وظائف المبنى ومستويات الترقية","Building functions and upgrade levels")}">
+   ${requirements}
    <figure class="facility-plan">
     <figcaption>${glyph("blueprint")} مخطط البناء</figcaption>
   <svg class="building-blueprint" viewBox="0 0 120 66" role="img" aria-label="مخطط أساس ${f.name}">
@@ -2246,9 +2290,9 @@ function openBuilding(f){
     <path class="plan-lines" d="${floorplans[f.id]} M52 47V36A11 11 0 0 1 63 47M60 62V51M56 55L60 51L64 55"/>
   </svg>
    </figure>
-  <div class="building-levels"><section><b>الوظائف الحالية</b>${list(benefits(f.id,l))}</section>
-  ${next?`<section><b>المستوى ${l+1}</b>${list(benefits(f.id,l+1).filter(line=>!fresh.includes(line)))}${fresh.length?`<p class="facility-unlock">جديد في هذه الترقية</p>${list(fresh)}`:""}<div class="building-cost">${costBadge("wood",c.w,"خشب")}${costBadge("scrap",c.s,"خردة")}${costBadge("energy",c.e,"طاقة")}${costBadge("account",req,"لفل الحساب")}${timed?`<span class="cost-badge" data-no-i18n>${glyph("timer")}<bdi>${logisticsText(LOGISTICS.duration(l+1))}</bdi></span>`:costBadge("timer",workDuration(f),"ث")}</div></section>`:""}</div>
-   ${milestone?`<aside class="facility-milestone"><b>ميزة قادمة · المستوى ${milestone.level}</b>${list(milestone.lines)}</aside>`:""}
+  <div class="building-levels" data-no-i18n dir="${defenseText("rtl","ltr")}"><section><b>${defenseText("الوظائف الحالية","Current benefits")}</b>${list(currentBenefits)}</section>
+  ${next?`<section><b>${defenseText("ما يتحسن في المستوى","Improvements at level")} <bdi>${l+1}</bdi></b>${list(fresh)}</section>`:""}</div>
+   ${upcoming.length?`<aside class="facility-milestone" data-no-i18n><b>${defenseText("ميزة قادمة · المستوى","Future perk · level")} <bdi>${milestone.level}</bdi></b>${list(upcoming)}</aside>`:""}
   </div>
   <footer class="facility-footer">
   ${condition<100&&l?`<p class="building-note">متانة المبنى: ${Math.floor(condition)}٪${working?"":" · متوقف حتى الإصلاح"}</p>`:""}
@@ -3000,33 +3044,44 @@ const playerMayEnter=(scope="campaign")=>{
  return !window.LastShelterLegal||window.LastShelterLegal.ready()||(window.LastShelterLegal.open(),false);
 };
 const worldText=s=>window.ShelterI18n?.tr(s)??s;
+const wildlifePlacement=window.LastShelterWildlifePlacement;
+const wildlifeShelter={x:HOME_X,y:BASE_H/2};
+const outsideWildlifeShelter=(x,y,r=0)=>wildlifePlacement?.outsideShelter(x,y,wildlifeShelter,r)??true;
 function wildlifeGround(x,y,r,obstacles){
  const edge=r+4;
  return x>edge&&y>edge&&x<WW-edge&&y<HH-edge&&FRONT?.insidePlayable?.(x,y,edge)!==false&&
-  !inShelterLootZone(x,y,2,r+145)&&!LAND?.lakeInside?.(x,y)&&
+  outsideWildlifeShelter(x,y,r)&&!inShelterLootZone(x,y,2,r+145)&&!LAND?.lakeInside?.(x,y)&&
   !RIVER?.wet?.(x,y,edge)&&!PONDS?.wet?.(x,y,edge)&&!MARSH?.wet?.(x,y,edge)&&
   !trenchResourceBlocked({x,y},r)&&!(obstacles??solids({x,y})).some(b=>hits(x,y,edge,b));
 }
 function setupWildlife(g,scope){
- const original=scope==="campaign"&&!constructionSave&&!PI_MODE&&document.body?.dataset?.originalAudit==="2";
- const layout=g.wildlifeLayout=original?window.LastShelterWildlifePlacement?.create():null;
+ const campaign=scope==="campaign"&&!constructionSave&&(PI_MODE||document.body?.dataset?.originalAudit==="2");
+ const layout=g.wildlifeLayout=campaign?wildlifePlacement?.create():null;
  const deer=window.LastShelterDeer,wolf=window.LastShelterWolf;
- const reserved=[],checked=new Map();
- const ground=(x,y,r,anchor)=>{
-  if(!checked.has(anchor))checked.set(anchor,solids(anchor));
-  return wildlifeGround(x,y,r,checked.get(anchor));
- };
+ const reserved=[],bounds={width:WW,height:HH,home:wildlifeShelter};
+ // At launch validate only the cheap terrain shape. Local obstacle scans
+ // happen when an animal is close enough to be simulated or drawn.
+ const ground=(x,y,r)=>wildlifeGround(x,y,r,[]);
  if(WORLD&&deer){
-  const spawns=layout?layout.homes("deer",WORLD.deerSpawns,ground,reserved):WORLD.deerSpawns;
+  const spawns=layout?layout.wideHomes("deer",bounds,ground,reserved,WORLD.deerSpawns):WORLD.deerSpawns;
   g.deer=deer.create(spawns,{width:WW,height:HH,cooldowns:save.deerCooldowns,
-   startPlayer:layout?g.player:null,canRespawn:layout?(x,y,r)=>wildlifeGround(x,y,r):null,
-   onAlarm:scope==="campaign"&&!constructionSave&&!PI_MODE?position=>{
+   resolveHome:layout?d=>{
+    const obs=solids(d);
+    const clear=(x,y)=>wildlifeGround(x,y,d.r,obs)&&reserved.every(o=>o.x===d.homeX&&o.y===d.homeY||
+      Math.abs(x-o.x)>=54||Math.abs(y-o.y)>=54||Math.hypot(x-o.x,y-o.y)>=54);
+    for(const radius of [0,26,52,79,103])for(let i=0;i<(radius?8:1);i++){
+     const a=i*Math.PI/4,x=d.homeX+Math.cos(a)*radius,y=d.homeY+Math.sin(a)*radius;
+     if(clear(x,y))return {x,y};
+    }
+    return null;
+   }:undefined,activeRadius:layout?1150:undefined,startPlayer:layout?g.player:null,canRespawn:layout?(x,y,r)=>wildlifeGround(x,y,r):null,
+   onAlarm:campaign?position=>{
     if(!game?.homeRoom&&!game?.homeCross&&!game?.fogArrival)window.LastShelterWildlifeAudio?.play("deerAlarm",position);
    }:null});
  }
- if(!PI_MODE&&!constructionSave&&document.body?.dataset?.originalAudit==="2"&&wolf){
-  const spawns=layout?layout.homes("wolf",wolf.spawns,ground,reserved):undefined;
-  g.wolves=wolf.create({spawns,fixedHomes:!!layout,cooldowns:save.wolfCooldowns});
+ if(campaign&&wolf){
+  const spawns=layout?.wideHomes("wolf",bounds,ground,reserved,wolf.spawns);
+  g.wolves=wolf.create({spawns,cooldowns:save.wolfCooldowns});
  }
 }
 let campaignLaunch=null;
@@ -3390,7 +3445,7 @@ function refreshHud(){
  }
  $("health").textContent=Math.max(0,Math.ceil(g.health))+" / "+g.maxHealth;
  const meter=$("sprintSkillMeter"),charge=SKILLS?.staminaSeconds(skillRank("stamina"))||0;
- if(meter){meter.hidden=!charge||g.buildTrial||!PI_MODE&&!originalRunEnabled();if(!meter.hidden){meter.max=charge;meter.value=g.player.sprintCharge??charge;}}
+ if(meter){meter.hidden=!charge||!canUseRun(g)||!originalRunEnabled();if(!meter.hidden){meter.max=charge;meter.value=g.player.sprintCharge??charge;}}
  $("kills").textContent=g.kills;$("timer").textContent=fmt(night?Math.max(0,Math.ceil(nightDuration()-displayElapsed)):0);
  $("waveProgress").style.width=(night?Math.min(1,displayElapsed/nightDuration())*100:0)+"%";
  $("energy").textContent=energy();$("wood").textContent=save.wood;$("scrap").textContent=save.scrap;$("med").textContent=supplyMed();$("stone").textContent=save.stone;
@@ -4136,9 +4191,14 @@ function updateHunt(g,dt){
  const b=g.huntBear;if(!b)return;
  if(!b.dead&&!b.reviewedGrowl&&Math.hypot(b.x-p.x,b.y-p.y)<147){b.reviewedGrowl=true;playSfx("bearGrowl",{gain:.56});}
  HUNT.tick(b,p,dt,{
-  day:!g.towerRide,
+  day:!g.towerRide&&(!g.wildlifeLayout||outsideWildlifeShelter(p.x,p.y,p.r)),
   clear:(a,b)=>!zombieTrace(a,b,1,solids(a)),
-  move:(a,x,y)=>moveBody(a,x,y),
+  move:(a,x,y)=>{
+   if(!g.wildlifeLayout)return moveBody(a,x,y);
+   const obs=solids(a);
+   if(wildlifeGround(a.x+x,a.y,a.r,obs))moveBody(a,x,0,obs);
+   if(wildlifeGround(a.x,a.y+y,a.r,obs))moveBody(a,0,y,obs);
+  },
   hurt:damage=>{
    g.health=Math.max(0,g.health-damage);g.damageFlash=.17;playSfx("eventDamage",{gain:.69});
    if(g.health<=0){
@@ -4154,7 +4214,7 @@ function updateHunt(g,dt){
 
 function tickWolves(g,dt){
  const wolves=g.wolves;if(!wolves)return;
- const p=g.player,exposed=!g.homeRoom&&!g.homeCross&&!g.towerRide&&!g.driving&&!p.dead;
+ const p=g.player,exposed=!g.homeRoom&&!g.homeCross&&!g.towerRide&&!g.driving&&!p.dead&&(!g.wildlifeLayout||outsideWildlifeShelter(p.x,p.y,p.r));
  const cache=new WeakMap();
  const near=a=>{
   let list=cache.get(a);
@@ -4168,7 +4228,9 @@ function tickWolves(g,dt){
    FRONT?.insidePlayable?.(x,y,r+2)!==false&&!inShelterLootZone(x,y,2,r+160)&&!near(zone).some(b=>hits(x,y,r+3,b)),
   clear:(a,b)=>!zombieTrace(a,b,2,near(a)),
   move:(a,dx,dy)=>{
-   if(!inShelterLootZone(a.x+dx,a.y+dy,2,a.r+145))moveBody(a,dx,dy,near(a));
+   const obs=near(a);
+   if(wildlifeGround(a.x+dx,a.y,a.r,obs))moveBody(a,dx,0,obs);
+   if(wildlifeGround(a.x,a.y+dy,a.r,obs))moveBody(a,0,dy,obs);
   },
   hurt:(damage)=>{
    if(g.homeRoom||g.driving||g.towerRide)return;
@@ -4923,12 +4985,12 @@ function drawOriginalPlayer(p){
  const shot=elapsed>=0&&elapsed<(window.LastShelterSurvivorFire?.durationFor?.(id)??.26)?
   {id,dx:p.shotX??p.dirX,dy:p.shotY??p.dirY,elapsed}:null;
  const aim=(!p.visualGait||p.visualGait==="idle"||p.towerRaised)?art?.held(p,activeTool,now):null;
- if(!work&&!axe&&!bow&&!shot&&p.visualGait==="run"){
+ if(!work&&!axe&&!bow&&!shot&&p.visualSprint&&p.visualGait==="run"){
   const r=window.LastShelterPiRunArt;
   const heading=(Math.round(Math.atan2(p.dirY||0,p.dirX||0)/(Math.PI/4))+8)%8;
   if(r?.draw(ctx,p,{heading,gait:"run",phase:p.visualStride}))return true;
  }
- return art?.drawOriginal(ctx,p,{now,work,axe,bow,shot,aim});
+ return art?.drawOriginal(ctx,p.visualSprint?{...p,visualGait:"walk"}:p,{now,work,axe,bow,shot,aim});
 }
 function drawPlayer(p){
  if(typeof PI_MODE!=="undefined"&&!PI_MODE)return drawOriginalPlayer(p);
@@ -5014,28 +5076,47 @@ function drawPlayer(p){
  if(row!==3&&WALK_DIRECTIONS.ready){drawWalkFrame(p,WALK_DIRECTIONS,fi,row);return;}
  if(S.ready)drawWalkFrame(p,S,fi,3);
 }
-// Keep precise walking on a light thumb movement; full movement also has a real jog speed.
+// Only the new complete atlas enables sprint; never substitute old run frames.
 function originalRunEnabled(){
- // The registered atlas has eight real run cels per direction. Do not turn
- // the walk images into a run by stretching or lifting them.
  return typeof PI_MODE!=="undefined"&&!PI_MODE&&window.LastShelterPiRunArt?.ready?.()===true;
 }
 function canUseRun(g){
- return !!g&&!g.lab&&!g.buildTrial&&!g.driving&&!g.homeRoom&&!g.homeCross&&!g.towerRide&&!g.photoStudio&&!g.vehicleLab&&!g.hordeCardTrial&&!g.doorTrial&&!g.fogRescue&&!g.fortHidden&&!g.ended;
+ return !!g&&!g.lab&&!g.buildTrial&&!g.driving&&!g.homeRoom&&!g.homeCross&&!g.towerRide&&!g.photoStudio&&!g.vehicleLab&&!g.hordeCardTrial&&!g.doorTrial&&!g.fogRescue&&!g.fogArrival&&!g.fortVisit&&!g.fortHidden&&!g.defenseBriefing&&!g.ended;
 }
 function refreshRunControl(g){
  const run=$("runBtn");
  if(!run)return;
- const usable=canUseRun(g)&&originalRunEnabled();
+ const usable=canUseRun(g)&&originalRunEnabled(),funded=usable&&LOGISTICS?.sprintRange(save.sprintDistance,energy())>0;
  const label=localizedUiText("جري","Run");
- if(!usable&&keys.sprint)keys.sprint=false;
+ const hint=funded?localizedUiText("٣ طاقة لكل ١٠٠٠ قدم من الجري","3 energy per 1,000 feet of sprinting"):
+  localizedUiText("تحتاج ٣ طاقة للجري","You need 3 energy to sprint");
+ if((!usable||!funded)&&keys.sprint)keys.sprint=false;
  if(run.hidden===usable)run.hidden=!usable;
- const disabled=!usable||g?.paused===true;
+ const disabled=!funded||g?.paused===true;
  if(run.disabled!==disabled)run.disabled=disabled;
  const pressed=String(usable&&!!keys.sprint);
  if(run.getAttribute?.("aria-pressed")!==pressed)run.setAttribute("aria-pressed",pressed);
  if(run.getAttribute?.("aria-label")!==label)run.setAttribute("aria-label",label);
+ if(run.getAttribute?.("title")!==hint)run.setAttribute("title",hint);
+ if(run.getAttribute?.("aria-description")!==hint)run.setAttribute("aria-description",hint);
  if(run.textContent!==label)run.textContent=label;
+}
+function toggleSprint(g=game){
+ if(!canUseRun(g)||!originalRunEnabled()||g.paused||!LOGISTICS?.sprintRange(save.sprintDistance,energy()))return false;
+ keys.sprint=!keys.sprint;refreshRunControl(g);return true;
+}
+function accountSprintDistance(g,travel){
+ if(!Number.isFinite(travel)||travel<=0||!LOGISTICS)return;
+ const bill=LOGISTICS.sprintUse(save.sprintDistance,travel,energy());
+ save.sprintDistance=bill.remainder;
+ if(bill.cost){
+  save.energy-=bill.cost;
+  persist();
+  if(save.energy<3){
+   keys.sprint=false;refreshRunControl(g);
+   toast(localizedUiText("توقّف الجري: تحتاج ٣ طاقة.","Sprint stopped: you need 3 energy."));
+  }
+ }
 }
 function controlledFootStep(p,pace,dt,boost=1){
  return p.speed*pace*dt*boost*(pace<WALK_GAIT_THRESHOLD?.8:1);
@@ -5050,7 +5131,9 @@ function movementIntent(){
  const x=keyboard?kx:movePadState.x,y=keyboard?ky:movePadState.y,n=Math.hypot(x,y);
  const ordinary=keyboard?(keys.walk?.59:1):Math.min(1,n);
  const onFoot=!(typeof game!=="undefined"&&(game?.driving||game?.vehicleLab?.stage==="driving"));
- const pace=typeof PI_MODE!=="undefined"&&!PI_MODE&&onFoot&&(!keys.sprint||!canUseRun(typeof game==="undefined"?null:game)||!originalRunEnabled())?Math.min(CAMPAIGN_WALK_PACE,ordinary):ordinary;
+ const campaign=typeof game==="undefined"?null:game;
+ const sprinting=onFoot&&keys.sprint&&canUseRun(campaign)&&originalRunEnabled()&&LOGISTICS?.sprintRange(save.sprintDistance,energy())>0;
+ const pace=typeof PI_MODE!=="undefined"&&!PI_MODE&&onFoot&&!sprinting?Math.min(CAMPAIGN_WALK_PACE,ordinary):ordinary;
  return n?{dx:x/n,dy:y/n,pace}:{dx:0,dy:0,pace:0};
 }
 function zombieSound(cue,z,gain=.75){
@@ -5170,7 +5253,7 @@ function updateSoundscape(g,dt){
  g.soundEventPoll=(g.soundEventPoll??8)-.38;
  if(g.soundEventPoll<=0){
   g.soundEventPoll=13+Math.random()*13;
-  const deer=!night&&!g.driving&&g.deer?.entities?.find(d=>!d.dead&&d.speed<35&&Math.hypot(d.x-p.x,d.y-p.y)<110);
+  const deer=!night&&!g.driving&&g.deer?.entities?.find(d=>!d.dead&&!d.unresolvedHome&&!d.inactive&&d.speed<35&&Math.hypot(d.x-p.x,d.y-p.y)<110);
   if(deer)playSfx("deerSnort",{gain:.31,pan:Math.max(-.8,Math.min(.8,(deer.x-p.x)/135))});
   else if(zone==="town"&&!night&&!g.driving)playSfx("distant_dog",{gain:.31,pan:.53});
   else if(zone==="forest"&&p.visualGait!=="idle"&&!g.driving)playSfx("foliage",{gain:.32,pan:-.38});
@@ -5198,7 +5281,7 @@ function pressureImpact(g,z,aim,hit,dt){
   if((hit&&hit.id!==aim.id)||edge>z.r+7)return false;
   const old=facilityCondition(aim.id);
   if(old<=0){g.siegeChoices=null;return false;}
-  const rate=CYCLE.damageRate(z,save.night),breach=LEADERS?.get(z.type)?.breach??1,next=Math.max(0,old-dt*z.damage*rate.structure*breach);
+  const rate=CYCLE.damageRate(z,save.night),breach=LEADERS?.get(z.type)?.breach??1,next=Math.max(0,old-shelterStructureDamage(dt*z.damage*rate.structure*breach));
   (save.conditions??={})[aim.id]=next;
   CYCLE.tag(g.raid,"buildings",aim.id);
   if(next<=0){g.siegeChoices=null;toast("توقف "+aim.name+" · يحتاج صيانة عند الفجر");persist();}
@@ -5414,7 +5497,7 @@ function tickZombie(g,z,dt,dayCamp=CAMP_DAY){
  const pressingTower=towerAim&&towerEdge<=z.r+6&&(!raidBlock||raidBlock.id===tower.id);
  if(pressingTower){
   const old=facilityCondition(tower.id),armor=1-.05*Math.min(4,level(tower.id)-1);
-  const next=Math.max(0,old-z.damage*dt*.86*armor);
+  const next=Math.max(0,old-shelterStructureDamage(z.damage*dt*.86*armor));
   (save.conditions??={})[tower.id]=next;
   if(g.raid&&CYCLE)CYCLE.tag(g.raid,"buildings",tower.id);
   z.isStriking=true;
@@ -5833,7 +5916,7 @@ function drawDefenseCall(g,cam,scale){
 }
 const ROOF_CROWS=window.LastShelterRoofCrows;
 function roofCrowsEnabled(g){
- return ROOF_CROWS&&!PI_MODE&&document.body?.dataset?.originalAudit==="2"&&g&&
+ return ROOF_CROWS&&(PI_MODE||document.body?.dataset?.originalAudit==="2")&&g&&!constructionSave&&
   !g.lab&&!g.vehicleLab&&!g.buildTrial&&!g.photoStudio&&!g.fogRescue&&!g.fogArrival&&!g.doorTrial&&
   !g.fortVisit&&!g.fortHidden;
 }
@@ -5846,15 +5929,8 @@ function campaignRoofCrows(g){
    for(const s of LAND?.visible(v,v.w,v.h,0)??[]){
     if(!selected.has(s.id))continue;
     const roof=ROOF_CROWS.mapSite(s,LAND.crowRoof(s));
-    if(roof)out.push(roof);
-   }
-   if(v.x<1510&&v.x+v.w>290&&v.y<1020&&v.y+v.h>160)for(const f of facilities()){
-    const l=level(f.id),design=shelterDesign(f.id,l);
-    if(!design||facilityCondition(f.id)<=0||!facilitySprite(f,l)?.ready||g.wildlifeLayout?.perch("camp:"+f.id)===false)continue;
-    const b=facilityBounds(f,l);
-    if(f.x+b.w*.5<v.x||f.x-b.w*.5>v.x+v.w||b.y+b.h<v.y||b.y>v.y+v.h)continue;
-    const roof=ROOF_CROWS.shelterSite(f,b,f.id+"-"+design.first);
-    if(roof)out.push(roof);
+    // Give the fleeing bird enough buffer to remain outside the radius for its entire short flight.
+    if(roof&&outsideWildlifeShelter(roof.x,roof.y,372))out.push(roof);
    }
    return out;
   }
@@ -5891,16 +5967,19 @@ function update(dt){
  if(g.farmGesture)tickFarmGesture(g,dt);
  tickCampaignVehicle(g,dt);
  const {dx,dy,pace}=g.homeCross||g.work?.gateSupply||g.farmGesture||carTransition(g)||(p.axeSwing?.original&&p.axeSwing.time<AXE_CONTACT+.04)?{dx:0,dy:0,pace:0}:movementIntent();
- const boost=(!g.lab&&!g.buildTrial&&SKILLS)?SKILLS.stride(p,skillRank("stamina"),pace>=WALK_GAIT_THRESHOLD&&!climbing&&!g.driving,dt):1;
+ const sprinting=!!keys.sprint&&pace>=WALK_GAIT_THRESHOLD&&canUseRun(g)&&originalRunEnabled()&&LOGISTICS?.sprintRange(save.sprintDistance,energy())>0;
+ const boost=(!g.lab&&!g.buildTrial&&SKILLS)?SKILLS.stride(p,skillRank("stamina"),sprinting,dt):1;
  let pacedTravel=0;
  const walker=housePlayer(g),wx=walker.x,wy=walker.y;
  if(pace&&!climbing){
   if(g.work){const wt=g.work.target;if(wt&&wt.kind==="tree"){const tr=g.trees.find(t=>t.id===wt.id);if(tr)tr.flip=false}g.work=null;toast("تم إلغاء العمل")}
   if(g.driving)driveStep(g,dx,dy,pace,dt);
-  else {const step=controlledFootStep(p,pace,dt,boost);
+  else {const desired=controlledFootStep(p,pace,dt,boost);
+   const step=sprinting?Math.min(desired,LOGISTICS.sprintRange(save.sprintDistance,energy())):desired;
    if(g.homeRoom)HOUSE_FLOOR.move(g.homeRoom.plan,walker,dx*step*.64,dy*step*.64,g.homeRoom.doors);
    else moveBody(p,dx*step,dy*step);
-   pacedTravel=Math.hypot(walker.x-wx,walker.y-wy);walker.dirX=dx;walker.dirY=dy;}
+   pacedTravel=Math.hypot(walker.x-wx,walker.y-wy);walker.dirX=dx;walker.dirY=dy;
+   if(sprinting)accountSprintDistance(g,pacedTravel);}
  }
  if(g.carFX?.stage==="driving"){
   const fx=g.carFX,s=vehicleData();Object.assign(fx.car,{x:s.x,y:s.y,heading:s.heading,wheelSP:fx.speed/CAR.SPEED});
@@ -5922,7 +6001,7 @@ function update(dt){
   tickFallingTrees(g,dt);fieldUpdate(dt);tickCrew(g,dt);
  }
  const traversed=climbing?0:Math.hypot(walker.x-wx,walker.y-wy),gait=traversed>.04?(pace>=WALK_GAIT_THRESHOLD?"run":"walk"):"idle";
- walker.visualGait=gait;
+ walker.visualGait=gait;walker.visualSprint=sprinting&&gait==="run";
  updatePlayerFootfall(g,pacedTravel,pace);
  // Advance by actual travel, not elapsed render time, so wall contact never walks in place.
  walker.visualStride=gait==="idle"?0:((walker.visualStride||0)+traversed/playerStrideLength(gait))%1;
@@ -5936,8 +6015,12 @@ function update(dt){
  }
  campaignRoofCrows(g)?.update(dt,p,{canStart:!g.homeRoom&&!g.homeCross});
  if(g.deer){
-  const obstacles=solids();
-  g.deer.update(dt,p,(x,y,r)=>!obstacles.some(b=>hits(x,y,r,b)));
+  const nearbyObstacles=new Map();
+  g.deer.update(dt,p,(x,y,r,deer)=>{
+   if(!nearbyObstacles.has(deer))nearbyObstacles.set(deer,solids(g.wildlifeLayout?deer:p));
+   const obstacles=nearbyObstacles.get(deer);
+   return g.wildlifeLayout?wildlifeGround(x,y,r,obstacles):!obstacles.some(b=>hits(x,y,r,b));
+  });
  }
  tickWolves(g,dt);
  tickRemoteRoamers(g,dt);
@@ -6729,7 +6812,7 @@ function drawWorldCharacters(g,cam,vw,vh){
  const boardPose=fx&&VL?.actorPose(fx);
  if(boardPose)scenery.push({kind:"car-boarding-pose",y:fx.car.y+23,p:boardPose});
  const now=performance.now(),art=typeof window!=="undefined"&&window.LastShelterZombieArt;
- const deer=g.lab?[]:(g.deer?.entities||[]),bear=visibleBear(g);
+ const deer=g.lab?[]:(g.deer?.entities||[]).filter(z=>!z.unresolvedHome&&!z.inactive&&z.x>=cam.x-60&&z.x<=cam.x+vw+60&&z.y>=cam.y-22&&z.y<=cam.y+vh+78),bear=visibleBear(g);
  const wolves=g.phase==="day"?(g.wolves?.entities||[]):[];
  const roamerView={x:cam.x-54,y:cam.y-24,w:vw+108,h:vh+108};
  const roam=currentRemoteRoamers(g);
@@ -6851,7 +6934,7 @@ function drawWorldCharacters(g,cam,vw,vh){
    if(z.x>cam.x-55&&z.x<cam.x+vw+55&&z.y>cam.y-30&&z.y<cam.y+vh+65)g.wolves?.draw(ctx,z);
    continue;
   }
-  if(deer.includes(z)){
+  if(z.kind==="deer"){
    if(z.x>cam.x-60&&z.x<cam.x+vw+60&&z.y>cam.y-22&&z.y<cam.y+vh+78){
     g.deer.draw(ctx,z);
     if(!z.dead&&z.hp<z.maxHp){
@@ -7142,7 +7225,6 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
   }
  }
  for(const f of facilities())drawFacilityFoundation(f,cam,vw,vh);
- if(!g.buildTrial)g.deer?.drawTracks(ctx,g.player,{...cam,w:vw,h:vh});
  for(const row of propOrder)if(row[2]<=g.player.y||overlapsPlayerSprite(row,g.player))drawLandmark(row,cam,vw,vh);
  for(const rock of g.rocks)if(!trenchResourceBlocked(rock,18,g))drawRock(rock,cam,vw,vh);
  for(const t of g.trees)if(t.cut&&!trenchTreeBlocked(t,g))drawTree(t);for(const t of g.wallSites)if(!g.barricades.some(b=>b.site===t.id)){
@@ -7263,6 +7345,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"&&game.photoStudio.clean){photoClean(false);e.preventDefault();return;}
  }
  if(!game.photoStudio&&window.LastShelterPlayHud?.shortcut(e)){e.preventDefault();return;}
+ if(e.code==="KeyR"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&toggleSprint()){e.preventDefault();return;}
  if(e.key==="Shift")keys.walk=true;
  if(!game.lab&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&["-","=","+","0"].includes(e.key)){
   setCameraZoom(e.key==="0"?0:e.key==="-"?1:-1);e.preventDefault();return;
@@ -7302,10 +7385,7 @@ if($("towerAccess"))$("towerAccess").onclick=toggleTowerAccess;
 
 if($("cancelDefenseBriefing"))$("cancelDefenseBriefing").onclick=()=>endDefenseBriefing(game,defenseText("أُلغي التجمع. يمكنك استئنافه من الورشة.","Assembly canceled. Restart from the workshop."));
 const runButton=$("runBtn");
-if(runButton)runButton.onclick=()=>{
- if(!canUseRun(game)||!originalRunEnabled()||game.paused||runButton.disabled)return;
- keys.sprint=!keys.sprint;refreshRunControl(game);
-};
+if(runButton)runButton.onclick=()=>toggleSprint();
 const attack=$("attackBtn");
 function clearAttack(){
  const id=attackAim.id;attackAim.id=null;attackAim.vector=null;keys.attack=false;
@@ -8595,7 +8675,7 @@ function showWorkshop(){
 function fieldGuideAvailable(){return !!(ROSTER?.allEntries&&WORLD&&game&&!game.lab&&!game.buildTrial)}
 function fieldGuideEntries(group,night=save.night){
  if(group==="wildlife")return [
-  {id:"deer",name:"غزال الغابة",description:"يرفع رأسه قبل أن يهرب. اتبع آثار الحوافر الحديثة، واصطده بالقوس نهارًا لتحصل على لحم للمطعم."},
+  {id:"deer",name:"غزال الغابة",description:localizedUiText("يرفع رأسه قبل أن يهرب. ابحث عنه في المروج خارج محيط الملجأ، واصطده بالقوس نهارًا لتحصل على لحم للمطعم.","It raises its head before bolting. Look in meadows away from the shelter and hunt it with a bow in daylight to get meat for the restaurant.")},
   ...(HUNT?[{id:"bear",name:"دبّ التلال",description:"اصنع القوس في ورشة العمل، ثم ابدأ مهمة صيد الدب من الحقيبة وواجهه نهارًا."}]:[])
  ];
  const base=[
