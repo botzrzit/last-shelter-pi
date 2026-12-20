@@ -1270,13 +1270,27 @@ function frontierSolids(p,radius=390){
 function playerGateDefenseSolids(g,focus){
  return focus===g?.player&&save.defensePrep?.step>=3?defenseBarricadeSites(g):[];
 }
-function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut&&!trenchTreeBlocked(t)).map(t=>({...t,hw:8,hh:8})),...game.rocks.filter(r=>!r.cut&&!trenchResourceBlocked(r,18)),...game.barricades.flatMap(shelterWallSolids),...playerGateDefenseSolids(game,focus),...landmarkSolids.filter(b=>!b.digResource||!trenchPropBlocked(b.digResource)),...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...towLandmarkSolids(game,focus),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
+// Match the trunk and its exposed roots, not the whole canopy sprite.
+function harvestTreeFootprint(t){
+ return [{x:t.x,y:t.y+2,hw:14,hh:7,harvestTrunk:true},
+         {x:t.x,y:t.y-11,hw:9,hh:10,harvestTrunk:true}];
+}
+function harvestTreeRegrowClear(t,bodies){
+ const footprint=harvestTreeFootprint(t);
+ return !bodies.some(p=>footprint.some(b=>hits(p.x,p.y,p.r,b)));
+}
+function solids(focus=game?.player){if(game?.lab)return game.lab.obstacles;return [...facilities().filter(f=>level(f.id)>0||(game.work?.target.id===f.id&&!game.work.walk)),...game.trees.filter(t=>!t.cut&&!trenchTreeBlocked(t)).flatMap(harvestTreeFootprint),...game.rocks.filter(r=>!r.cut&&!trenchResourceBlocked(r,18)),...game.barricades.flatMap(shelterWallSolids),...playerGateDefenseSolids(game,focus),...landmarkSolids.filter(b=>!b.digResource||!trenchPropBlocked(b.digResource)),...(HUNT?[HUNT.obstacle]:[]),...frontierSolids(focus),...parkedVehicleObstacle(game),...towLandmarkSolids(game,focus),...(RIVER?.solids(focus,390)||[]),...(PONDS?.solids(focus,390)||[]),...(MARSH?.solids(focus,390)||[]),...(REGIONS?.solids(focus)||[]),...(!game?.buildTrial?FORT?.solids(focus===game?.player&&!game?.driving,(game?.fortGateSlide||0)>.9,focus)||[]:[])]}
 function hits(x,y,r,b){if(b.kind==="horde-barricade")return DEFENSE.barricadeContact(b,x,y,r);let dx=Math.max(Math.abs(x-b.x)-b.hw,0),dy=Math.max(Math.abs(y-b.y)-b.hh,0);return dx*dx+dy*dy<r*r}
+function trunkSeparation(x,y,b){
+ const dx=Math.abs(x-b.x)-b.hw,dy=Math.abs(y-b.y)-b.hh;
+ return Math.hypot(Math.max(dx,0),Math.max(dy,0))+Math.min(0,Math.max(dx,dy));
+}
 function moveBody(p,dx,dy,obs=solids(p)){const bounds=game?.fogRescue?FOG_BOUNDS:game?.doorTrial?(DOOR.inCamp(game.doorTrial)?DOOR.campBounds:DOOR.bounds):game?.lab?.bounds;
  const drive=!!(CAR&&game?.driving&&p===game.player);
  const blocked=(x,y,b)=>drive&&b.gateJamb
   ?(Math.max(Math.abs(x-b.x)-b.hw,0)/(CAR.DISPLAY_WIDTH/2-5))**2+(Math.max(Math.abs(y-b.y)-b.hh,0)/p.r)**2<1
-  :hits(x,y,p.r,b);
+  :hits(x,y,p.r,b)&&(!b.harvestTrunk||!hits(p.x,p.y,p.r,b)||
+    trunkSeparation(x,y,b)<=trunkSeparation(p.x,p.y,b));
  let x=Math.max((bounds?.left||0)+p.r,Math.min((bounds?.right||WW)-p.r,p.x+dx)),y=Math.max((bounds?.top||0)+p.r,Math.min((bounds?.bottom||HH)-p.r,p.y+dy));const bx=dx&&obs.find(b=>blocked(x,p.y,b));if(!bx&&(bounds||FRONT?.insidePlayable?.(x,p.y,p.r)!==false))p.x=x;
  const by=dy&&obs.find(b=>blocked(p.x,y,b));if(!by&&(bounds||FRONT?.insidePlayable?.(p.x,y,p.r)!==false))p.y=y;
  if(!bounds&&p===game?.player&&(bx?.lake==="fog"||by?.lake==="fog")){
@@ -4669,7 +4683,7 @@ function facilityTapScore(f,x,y){
  return inFootprint?Math.hypot(f.x-x,f.y-y)-1000:Math.abs(x-f.x)/b.w+Math.abs(y-(b.y+b.h*.61))/b.h;
 }
 const TREE_FRAMES=[[0,0,152,147,75.6,114.0],[154,0,152,146,75.6,113.4],[308,0,157,148,78.3,115.2],[467,0,172,155,85.8,121.8],[641,0,160,156,79.5,123.0],[803,0,148,146,73.8,112.8],[953,0,152,145,75.6,112.2],[1107,0,155,167,77.5,153],[1264,0,147,169,80,154],[1413,0,145,169,53,154],[1560,0,166,163,43,149],[0,171,162,141,36,126],[164,171,182,130,29,110],[348,171,193,131,26,98],[543,171,83,77,42,56]]; // [x,y,w,h,anchorX,anchorY] per frame
-const TREE_IDLE=7,TREE_STUMP=14,TS=.7,CHOP_DX=21,CHOP_DY=-14,CHOP_CYCLE=1,CHOP_HIT=.5;
+const TREE_IDLE=7,TREE_STUMP=14,TS=.7,CHOP_DX=24,CHOP_DY=-14,CHOP_CYCLE=1,CHOP_HIT=.5;
 const TREE_FALL_FIRST=10,TREE_FALL_GROUNDED=13,TREE_FALL_FRAME_TIME=.25;
 const TREE_IMPACT=(TREE_FALL_GROUNDED-TREE_FALL_FIRST)*TREE_FALL_FRAME_TIME;
 const TREE_FADE_START=1.30,TREE_FADE_END=2.1,TREE_CONTACT_CROSSFADE=.20;
@@ -5748,7 +5762,7 @@ function update(dt){
   const fx=g.carFX,s=vehicleData();Object.assign(fx.car,{x:s.x,y:s.y,heading:s.heading,wheelSP:fx.speed/CAR.SPEED});
   if(sound)fx.sfx?.engine(fx.speed/CAR.SPEED,s.fuel>0);
  }
- for(const t of g.trees)if(t.cut&&Date.now()>=t.regrow&&![p,...g.zombies].some(b=>hits(b.x,b.y,b.r,{...t,hw:8,hh:8}))){t.cut=false;delete t.fallElapsed;t.flip=false}
+ for(const t of g.trees)if(t.cut&&Date.now()>=t.regrow&&harvestTreeRegrowClear(t,[p,...g.zombies])){t.cut=false;delete t.fallElapsed;t.flip=false}
  for(const r of g.rocks){
   if(r.breakFx&&(r.breakFx.elapsed+=dt)>=(originalRockImpact()?.breakLife??.62))delete r.breakFx;
   if(r.cut&&Date.now()>=r.regrow&&![p,...g.zombies].some(b=>hits(b.x,b.y,b.r,r))){r.cut=false;delete r.breakFx;}
@@ -6526,12 +6540,18 @@ function drawTowerLayer(g,f){
   }
  }else drawPlayer(view);
 }
+function harvestTreeLayers(g,cam,vw,vh){
+ const active=g.work?.target,working=active?.kind==="tree"&&!g.work.walk;
+ return (g.trees||[]).filter(t=>!t.cut&&t.x+65>=cam.x&&t.x-65<=cam.x+vw&&t.y+16>=cam.y&&t.y-126<=cam.y+vh&&
+  !trenchTreeBlocked(t,g)).map(t=>({kind:"harvest-tree",t,y:working&&active.id===t.id?g.player.y-.1:t.y+2}));
+}
 function drawWorldCharacters(g,cam,vw,vh){
  if(!g.lab)LAND?.prefetch(cam,vw,vh);
  const gateSupport=hordeGateTeam(g)?.posts||[];
  const care=g.lab?null:visibleMedicTreatment(g),playerLayer=care?{kind:"paired-care",y:Math.max(care.medic.y,g.player.y)}:g.player;
  const scenery=g.lab?g.lab.obstacles.map((b,i)=>({kind:"lab-obstacle",y:b.y+b.hh,b,i})):[
   ...shelterWallLayers(g,cam,vw,vh),
+  ...harvestTreeLayers(g,cam,vw,vh),
   ...facilities().map(f=>({kind:"facility",y:f.y+f.hh+2,f})),
   ...(g.fogGuest?[{kind:"crew",y:g.fogGuest.y,p:g.fogGuest}]:[]),
   ...Object.values(g.crewActors||{}).filter(p=>!p.away&&!(g.fogGuest&&p.id==="scout")&&p!==care?.medic&&!gateSupport.some(a=>a.id===p.id)).map(p=>({kind:"crew",y:p.y,p})),
@@ -6570,6 +6590,7 @@ function drawWorldCharacters(g,cam,vw,vh){
  const roam=currentRemoteRoamers(g);
  const extra=g.lab||g.buildTrial||g.horde||!roam?[]:roam===g.nightPatrols?REMOTE_ROAMERS.nightQuery(roam,roamerView):REMOTE_ROAMERS.query(roam,roamerView);
  for(const z of [...g.zombies,...extra,...g.falls,...deer,...wolves,...(bear?[bear]:[]),...scenery,playerLayer].sort((a,b)=>a.y-b.y)){
+  if(z.kind==="harvest-tree"){drawTree(z.t);continue;}
   if(z.kind==="shelter-gate-sill"){drawGateSill(z.b,z.r,now);continue;}
   if(z.kind==="shelter-wall"){drawShelterWall(z,cam,vw,vh,now);continue;}
   if(z.kind==="paired-care"){
@@ -6979,7 +7000,7 @@ function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!
  if(!g.buildTrial)g.deer?.drawTracks(ctx,g.player,{...cam,w:vw,h:vh});
  for(const row of propOrder)if(row[2]<=g.player.y||overlapsPlayerSprite(row,g.player))drawLandmark(row,cam,vw,vh);
  for(const rock of g.rocks)if(!trenchResourceBlocked(rock,18,g))drawRock(rock,cam,vw,vh);
- for(const t of g.trees)if(!trenchResourceBlocked(t,14,g))drawTree(t);for(const t of g.wallSites)if(!g.barricades.some(b=>b.site===t.id)){
+ for(const t of g.trees)if(t.cut&&!trenchTreeBlocked(t,g))drawTree(t);for(const t of g.wallSites)if(!g.barricades.some(b=>b.site===t.id)){
   const r=rect(t),selected=g.selectedFoundation===t.id||g.work?.target.id===t.id;
   const base=WORLD_ART?.rect(ctx,"wall-foundation",r.x,r.y,t.vertical?r.hh*2+5:r.hw*2+5,t.vertical?r.hw*2+3:r.hh*2+4,t.vertical?Math.PI/2:0);
   if(!base||selected){
