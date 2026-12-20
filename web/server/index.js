@@ -7,9 +7,10 @@ export default {async fetch(req,env){
   if(req.method!=='GET'&&req.method!=='HEAD')return json(405,{error:'method'});
   const target=url.pathname==='/'?new URL('/index.html',url):url;
   const response=await env.ASSETS.fetch(new Request(target,req));
-  if(response.status!==200||!target.pathname.startsWith('/assets/')||!/\.(?:webp|png|jpe?g|svg|wav|mp3)$/i.test(target.pathname))return response;
+  if(response.status!==200||!target.pathname.startsWith('/assets/')||!/\.(?:webp|png|jpe?g|svg|wav|mp3|dat)$/i.test(target.pathname))return response;
   const headers=new Headers(response.headers);
   headers.set('Cache-Control','public, max-age=3600');
+  if(target.pathname.endsWith('.dat'))headers.set('Content-Type','application/octet-stream');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
  if(!allowed(url.pathname))return json(404,{error:'not_found'});

@@ -32,7 +32,9 @@ const messages={
  restarting:"Your Pi session ended. Refresh to sign in again."
 };
 function status(key){
- out.textContent=messages[key]||messages.consent;
+ const fallback=messages[key]||messages.consent;
+ if(window.LastShelterPiLocale)window.LastShelterPiLocale.status(key,fallback);
+ else out.textContent=fallback;
  if(alternate){
   alternate.hidden=!(holdFiles&&key==="ready")&&!["piTimeout","piRejected","piNoToken","piBridge","piConsentService","piIdentityService"].includes(key);
   alternate.textContent=holdFiles?"Resume normal loading":"Try sign-in before loading files";

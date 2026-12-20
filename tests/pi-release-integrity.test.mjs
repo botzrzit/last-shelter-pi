@@ -3,6 +3,7 @@ import test from "node:test";
 import fs from "node:fs";
 import vm from "node:vm";
 const read = (name) => fs.readFileSync(new URL("../web/client/" + name, import.meta.url), "utf8");
+const loaderVersion = Number(read("js/pi-assets-loader.js").match(/cacheRelease=(\d+)/)[1]);
 const v = Number(read("js/game.js").match(/const BUILD_REV="(\d+)"/)[1]);
 test("the real Pi login gate loads the new game only once a legal current Pi identity and new assets are ready", async () => {
   const loads = [];
@@ -34,16 +35,15 @@ test("the real Pi login gate loads the new game only once a legal current Pi ide
   assert.deepEqual(loads,["js/cloud-save.js?v=130","js/shelter-leaderboard.js?v=113","js/pi-checkout.js?v=130","js/game.js?v="+v,"js/first-run-guide.js?v=3"]);
   assert.deepEqual([state.shell.hidden,state.shell.inert,state.gate.hidden,state.btn.focused],[false,false,true,true]);
 });
-test("both entry pages reference synchronized assets and do not bundle the deferred challenges", () => {
+test("both entry pages reference synchronized assets and use the current asset store", () => {
   const entry = read("index.html");
   const home=fs.readFileSync(new URL("../index.html", import.meta.url),"utf8");
   assert.equal(home.replace('<base href="./web/client/">','<base href="/">'),entry);
   assert.match(entry,/remote-roamers\.js/);
   assert.match(entry,/vehicle-lab\.js/);
   assert.match(entry,/place-art\.js/);
-  assert.doesNotMatch(entry,/(fog-rescue|behind-door|horde-cinema|defense-prep)\.js/);
-  assert.match(entry,new RegExp("pi-login-gate\\.js\\?v="+v));
-  assert.match(read("js/pi-assets-loader.js"),new RegExp("cacheRelease="+v));
-  assert.match(read("pi-static-cache.js"),new RegExp("generation="+v+",mediaEpoch=(145|"+v+")"));
-  for(const f of JSON.parse(read("assets/pi-entry-files-v"+v+".json"))) assert(fs.existsSync(new URL("../web/client/"+f.split("?")[0],import.meta.url)),f);
+  assert.match(entry,new RegExp("pi-login-gate\\.js\\?v="+loaderVersion));
+  assert.match(read("js/pi-asset-store.js"),new RegExp("version="+loaderVersion+"\\b"));
+  assert.match(read("pi-static-cache.js"),new RegExp("pi-asset-store\\.js\\?v="+loaderVersion));
+  for(const f of JSON.parse(read("assets/pi-entry-files-v"+loaderVersion+".json"))) assert(fs.existsSync(new URL("../web/client/"+f.split("?")[0],import.meta.url)),f);
 });

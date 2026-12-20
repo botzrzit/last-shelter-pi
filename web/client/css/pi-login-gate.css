@@ -8,3 +8,7 @@
 .pi-login-card button:disabled{opacity:.62}
 .pi-login-card a{color:#edd0ac}
 .pi-login-card noscript{display:block;margin-top:.6rem}
+.pi-gate-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.pi-gate-locale{display:grid;gap:.25rem;min-width:8rem;max-width:60%;font-size:.875rem}
+.pi-gate-locale select{font:inherit;color:#f4e9d5;background:#222637;border:1px solid #ad895b;border-radius:.55rem;padding:.45rem .6rem;min-height:2.75rem;max-width:100%}
+.pi-login-card #piAssetRetry{width:auto;padding:.4rem .85rem;margin-top:.6rem}
