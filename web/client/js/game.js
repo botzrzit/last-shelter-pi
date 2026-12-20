@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="254", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="255", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -3427,20 +3427,17 @@ function refreshHud(){
  }
  const missionTag=$("worldMission"),m=missionActive(),offerBtn=$("worldMissionOffer");
  missionTag.hidden=!m||!!night;
- if(offerBtn){
-  const next=missionOffer(g);
-  const showNext=!brief||brief.brief(g,"offer",next?.id,now,6100)||offerBtn.matches?.(":focus-within");
-  offerBtn.hidden=!next||!showNext;
-  if(next&&offerBtn.dataset.missionId!==next.id){
-   offerBtn.dataset.missionId=next.id;
-   $("worldMissionOfferName").textContent=worldText(next.title);
-  }
- }
- const canAct=!g.homeRoom&&m?.target&&(m.status==="ready"||m.step?.type==="search")&&!night&&!g.work&&!g.driving
-  &&Math.hypot(m.target.x-g.player.x,m.target.y-g.player.y)<=m.target.r;
+ const onFoot=!g.homeRoom&&!g.towerRide&&!g.work&&!g.driving&&!g.photoStudio&&!g.ended;
+ const mc={position:g.player,day:!night};
+ const canAct=onFoot&&m?.target&&(m.status==="ready"||m.step?.type==="search")&&!night&&missionNear(m.target,mc);
  interact.hidden=!canAct;
- if(canAct){const x=$("missionInteractLabel"),label=m.status==="ready"?"سلّم المهمة":m.step?.speaker?"تحدّث مع سلمى":"افحص الموقع";if(x.textContent!==label)x.textContent=label;}
- if(m&&!night){const text=m.step?.label||"سلّم المهمة في الملجأ";const progress=m.step&&m.contract?` · ${m.progress} / ${m.total}`:"";const value=text+progress+(m.remaining===null?"":` · ${fmt(Math.ceil(m.remaining))}`);if(missionTag.textContent!==value)missionTag.textContent=value;}
+ if(canAct){
+  const x=$("missionInteractLabel"),label=m.status==="ready"?defenseText("تسليم المهمة","Turn in mission"):m.step?.speaker?defenseText("تحدّث مع سلمى","Talk to Salma"):defenseText("افحص موقع المهمة","Inspect mission site");
+  if(x.textContent!==label)x.textContent=label;
+ }
+ if(offerBtn)offerBtn.hidden=!missionsAllowed()||!onFoot||!!canAct||!missionNear(MISSIONS.camp,mc);
+ const openLabel=$("worldMissionOfferLabel");if(openLabel){const text=defenseText("المهام","Missions");if(openLabel.textContent!==text)openLabel.textContent=text;}
+ if(m&&!night){const text=missionStepCopy(m,mc);const progress=m.step&&(m.contract||missionMetric(m.step))?" · "+m.progress+" / "+m.total:"";const value=text+progress;if(missionTag.textContent!==value)missionTag.textContent=value;}
  $("nightLabel").textContent="ابدأ الليلة "+save.night;
  const raidRules=hordeRules(g.horde),raidWave=g.horde?hordeWave(g.horde.sent,raidRules):0;
  $("tutorial").textContent=g.horde?defenseText("الجنوب · القطيع: "+g.horde.sent+" / "+raidRules.maximum+" · موجة "+raidWave+" / "+(raidRules.waves??6)+(clearedEntrance()?"":" · الفخاخ: "+hordeTrapsLeft(g.horde)+" / 10"),"South · Horde: "+g.horde.sent+" / "+raidRules.maximum+" · Wave "+raidWave+" / "+(raidRules.waves??6)+(clearedEntrance()?"":" · Traps: "+hordeTrapsLeft(g.horde)+" / 10")):g.photoStudio?photoTitle():(g.buildTrial?"اختبار البناء · ":"")+(night?"الليلة "+save.night+" · اصمد حتى الفجر":explorationLabel(g.player)||goalText());
@@ -4334,7 +4331,7 @@ function refreshWeaponHud(){
  const towerStone=tool==="axe"&&game.towerRide?.mode==="top";
  const details=tool==="axe"?"":` · ${tool==="bow"?save.armory.arrows:infinite?"∞":save.armory.ammo}`;
  const next=availableTools();
- const hint=next.length>1?"تبديل السلاح (X)":huntEnabled()?"اصنع قوسًا في ورشة العمل أو استعمل الفأس.":"الفأس هو السلاح المتاح.";
+ const hint=next.length>1?"تبديل السلاح (X)":huntEnabled()?defenseText("اشترِ قوس الصيد من المتجر أو اصنعه في ورشة العمل.","Buy a hunting bow in the shop or craft it at the workshop."):"الفأس هو السلاح المتاح.";
  const mode=$("weaponMode"),action=$("attackBtn"),icon=equipmentIcon(tool)||glyphPath(p.icon);
  refreshRunControl(game);
  if(!PI_MODE&&action.dataset)action.dataset.paintedIcon=towerStone?"legacy":paintedTool(tool);
@@ -4358,7 +4355,7 @@ function setCombatMode(mode,{remember=true}={}){
 function toggleCombat(){
  if(!game||game.ended||game.paused)return;
  const next=availableTools();
- if(next.length===1){toast(huntEnabled()?"اصنع قوس الصيد في ورشة العمل بموارد اللعب.":"الفأس متاح. المسدس والبندقية يُفتحان من المتجر.");return;}
+ if(next.length===1){toast(huntEnabled()?defenseText("اشترِ قوس الصيد بعملات الملجأ من المتجر أو اصنعه في الورشة.","Buy a hunting bow with Shelter Coins or craft one in the workshop."):"الفأس متاح. المسدس والبندقية يُفتحان من المتجر.");return;}
  const choice=next[(next.indexOf(equippedTool())+1)%next.length];
  setCombatMode(choice);playSfx("eventEquip",{gain:.63});
  toast(choice==="axe"?"الفأس · هجوم قريب":PLAYER_TOOLS[choice].name);
@@ -6151,7 +6148,9 @@ function missionActive(){
  const row=MISSIONS.current(save.missions,missionCtx());
  if(!row||row.target||!row.targetFacility||row.status!=="active")return row;
  const f=buildings.find(q=>q.id===row.targetFacility);
- return f?{...row,target:{id:"mission-facility-"+f.id,name:f.name,x:f.x,y:f.y+f.hh+18,r:64}}:row;
+ if(!f)return row;
+ const plot=effectivePlot(f);
+ return {...row,target:{id:"mission-facility-"+f.id,name:f.name,x:plot.x,y:plot.y+plot.hh+18,r:64}};
 }
 function missionOffer(g=game,{panel=false}={}){
  if(!missionsAllowed()||g!==game||g.lab||g.buildTrial||g.photoStudio||g.phase!=="day")return null;
@@ -6159,10 +6158,9 @@ function missionOffer(g=game,{panel=false}={}){
  return MISSIONS.recommended?.(save.missions,missionCtx())??null;
 }
 function openMissionOffer(){
- const offer=missionOffer();
- if(!offer||!freezeForPanel())return false;
+ if(!missionsAllowed()||!freezeForPanel())return false;
  showMissions("original");
- ( $("offerReturn") || $("accept-"+offer.id) )?.focus?.();
+ ($("missionNextAction")||$("missionBody"))?.focus?.();
  return true;
 }
 function missionResult(r,{explain=false}={}){
@@ -6177,7 +6175,7 @@ function missionResult(r,{explain=false}={}){
   gain(10,8);playSfx("mission",{gain:.66});
  }
  if(changed||r.reward)persist();
- if(r.message&&(explain||(r.ok&&r.code!=="progress")))toast(r.message);
+ if(r.message&&(explain||(r.ok&&r.code!=="progress")))toast(missionFeedback(r));
  return r.ok;
 }
 function missionEvent(e){
@@ -6200,80 +6198,192 @@ function openMissions(){
  if(!missionsAllowed()||game.work||!freezeForPanel())return;
  showMissions();
 }
+function missionFeedback(r){
+ const en={accepted:"Mission accepted. See Next action.",progress:"Mission progress recorded.",step:"Objective complete. See the next action.",ready:"Objectives complete. Return to the shelter board in daylight for the reward.",claimed:"Mission reward collected.",expired:"Time ran out before turn-in. Retry at the shelter board.",abandoned:"Mission dropped. You can try it again.",active:"Finish or drop the current mission first.",day:"Accept or turn in missions during daylight.",camp:"Move closer to the shelter mission board.",target:"Move closer to the marked objective.",unready:"Complete the remaining objectives before claiming.",locked:"Complete and claim the prerequisite missions first.",done:"This reward was already collected.",cooldown:"This contract returns on the next game day.",prerequisite:"The contract requirements are not met yet."};
+ return defenseText(r.message,en[r.code]||r.message);
+}
 function missionRewardText(r){
- const labels={wood:"خشب",scrap:"خردة",stone:"حجر",med:"إسعاف",coins:"عملة"};
- return Object.entries(r).map(([k,v])=>`+${v} ${labels[k]}`).join(" · ");
+ const labels={wood:["خشب","wood"],scrap:["خردة","scrap"],stone:["حجر","stone"],med:["إسعاف","medkits"],coins:["عملة","coins"]};
+ return Object.entries(r).filter(([k])=>k!=="coins"||COINS).map(([k,v])=>"+ "+v+" "+defenseText(...labels[k])).join(" · ");
 }
 function houseContractCopy(id){
  if(!housesOnly())return null;
- if(id==="contract-cache")return {title:defenseText("صناديق البيوت","House supplies"),brief:defenseText("فتّش المباني وأفرغ صناديق المؤن داخل الغرف.","Search buildings and empty indoor supply crates.")};
- if(id==="contract-forage")return {title:defenseText("مؤن البيوت","Indoor salvage"),brief:defenseText("اجمع القماش أو الأعشاب أو القطع من صناديق البيوت.","Collect cloth, herbs or parts from indoor crates.")};
+ if(id==="contract-cache")return {title:defenseText("صناديق البيوت","House supplies"),brief:defenseText("ادخل البيوت، اقترب من صندوق مؤن واضغط «اجمع المؤن» حتى يفرغ.","Enter a building, approach a crate, and press Collect supplies until it is empty.")};
+ if(id==="contract-forage")return {title:defenseText("مؤن البيوت","Indoor salvage"),brief:defenseText("ادخل البيوت واجمع القماش أو الأعشاب أو القطع من صناديق المؤن.","Enter houses and collect cloth, herbs, or parts from the supply crates.")};
  return null;
 }
+const missionStoryEnglish=Object.freeze({
+ "orchard-note":["A Note in the Orchard","Recover the note with the orchard route and return to the mission board.","Search the leaning fence in the southern orchard."],
+ "stone-reserve":["Wall Reserves","Mine fresh stone for shelter repairs. Stone gathered before accepting does not count.","Mine 24 stone from rocks."],
+ "ridge-marker":["Eyes on the Ridge","Check the approach, then examine the trail marker.","Reach the lower ridge path.","Inspect the marked stone behind the slope."],
+ "camp-watch":["Gate Watch","Hold the shelter until dawn and report back.","Survive one night and stay near the shelter for at least 55% of it."],
+ "depot-ledger":["The Shipping Ledger","The ledger tracks undelivered parcels. Look behind the freight depot.","Reach the east loading road.","Search the loading corner for the ledger."],
+ "relay-road":["The Broken Wire","Cross the marsh and record the marked pole number near the relay station.","Reach the marsh bridge entrance.","Inspect the wire pole behind the relay station."],
+ "road-supplies":["Supplies for Travellers","Find firewood and secure the cedar clearing. No supplies will be taken from your bag.","Cut trees to gather 28 new wood.","Inspect the woodpile in the cedar clearing.","Survive one night and stay near the shelter for at least 65% of it."],
+ "reed-missing-ferrier":["The Missing Ferrier","Find Salma at Reed Dock and report back. There is no deadline.","Follow the path to the entrance to Reed Dock.","Talk to Salma at Reed Dock."]
+});
+const missionContractEnglish=Object.freeze({
+ wood:"Firewood for the Shelter",stone:"Stone Delivery",construction:"Shelter Construction",upgrade:"Facility Upgrade",repair:"Repairs",reinforce:"Reinforce the Walls",craft:"Workshop Duty",recycler:"Recycler Supplies",mill:"Sawmill Supplies",treatment:"Field Treatment",water:"Water the Fields",harvest:"Fresh Harvest",kitchen:"Kitchen Supplies",meal:"A Meal for the Road",crew:"Crew Duty",scout:"The Scout Returns",explore:"New Horizons",cache:"Roadside Crates",forage:"Wild Supplies",hunt:"Clear the Roads",tower:"Tower Watch",guard:"Hold Until Dawn"
+});
+const missionContractActions=Object.freeze({
+ wood:["اقترب من شجرة قابلة للقطع واضغط «قطع الشجرة».","Approach a cuttable tree and press Chop tree."],
+ stone:["اقترب من صخرة واضغط «استخراج الحجر».","Approach a rock and press Mine stone."],
+ construction:["ابنِ قطعة سور أو أكمل بناء منشأة أو ترقيتها. يبدأ الاحتساب عند اكتمال العمل.","Build a wall segment or finish a facility build/upgrade. Starting it does not count."],
+ upgrade:["اقترب من المنشأة المحددة، افتح وظائفها واختر «ترقية». انتظر اكتمالها.","Approach the named facility, open its actions, and choose Upgrade. Wait for it to finish."],
+ repair:["اقترب من سور أو مبنى متضرر واضغط «إصلاح».","Approach a damaged wall or building and press Repair."],
+ reinforce:["اقترب من قطعة سور غير مدعّمة واضغط «تدعيم بالحجر».","Approach an unreinforced wall segment and press Reinforce with stone."],
+ craft:["افتح ورشة العمل، واختر وصفة واضغط «نفّذ الوصفة».","Open the workbench, choose a recipe, and press Craft."],
+ recycler:["افتح ورشة التدوير واضغط «استلم الدفعة» عندما تصبح جاهزة.","Open the recycler and press Collect batch when it is ready."],
+ mill:["افتح المنشرة واضغط «استلم الدفعة» عندما تصبح جاهزة.","Open the sawmill and press Collect batch when it is ready."],
+ treatment:["استخدم زر العلاج بحقيبة إسعاف عندما تكون صحتك أقل من الحد الأقصى.","Press Heal with a medkit when your health is below maximum."],
+ water:["افتح حقول الملجأ واسقِ حقلًا مزروعًا وجافًا.","Open the shelter fields and water a planted, dry plot."],
+ harvest:["افتح حقول الملجأ واحصد محصولًا مكتمل النمو.","Open the shelter fields and harvest a fully grown crop."],
+ kitchen:["افتح المطعم واختر وصفة لديك مكوّناتها واضغط «اطبخ».","Open the restaurant, choose a recipe you have ingredients for, and cook it."],
+ meal:["افتح الحقيبة أو قائمة الطعام وتناول وجبة مطبوخة عندما تنقص طاقتك.","Open the bag or food menu and eat a cooked meal while below full energy."],
+ crew:["افتح فريق الملجأ واستلم مستحقات عضو عندما تصبح جاهزة.","Open Shelter Crew and collect a member’s payout when ready."],
+ scout:["أرسل الكشّاف في رحلة، ثم استلم مؤنها عند عودته.","Send the scout on a trip and collect the supplies when he returns."],
+ explore:["افتح الخريطة واتجه إلى منطقة لم تزرها بعد حتى يُسجَّل اكتشافها.","Open the map and enter a location you have not visited yet until discovery is recorded."],
+ cache:["اقترب من صندوق مؤن على الخريطة وافتحه.","Approach and open a supply crate on the map."],
+ forage:["اجمع الموارد التي تلتقطها أثناء استكشاف المنطقة.","Collect supplies while exploring outside the shelter."],
+ hunt:["اهزم الزومبي بعد قبول المهمة ليُحتسبوا.","Defeat zombies after accepting the mission."],
+ tower:["اصعد إلى برج مراقبة وصوّب نحو الزومبي حتى تسجّل إصابات.","Climb a watchtower and land shots on zombies."],
+ guard:["ابقَ قرب الملجأ بالنسبة المطلوبة واصمد حتى الفجر. تُحسب النوبات الناجحة فقط.","Stay near the shelter for the required portion and survive until dawn. Only successful nights count."]
+});
 const missionMetric=step=>step?.type==="gather"||step?.total>1;
-function showMissions(tab=game?.missionTab||"contracts"){
+const missionEsc=value=>consoleEscape(value);
+const missionTitle=m=>houseContractCopy(m.id)?.title??defenseText(m.title,missionStoryEnglish[m.id]?.[0]??missionContractEnglish[m.id.slice(9)]??worldText(m.title));
+const missionBrief=m=>houseContractCopy(m.id)?.brief??(m.contract?defenseText(...(missionContractActions[m.id.slice(9)]??[m.brief,worldText(m.brief)])):defenseText(m.brief,missionStoryEnglish[m.id]?.[1]??worldText(m.brief)));
+const missionBoardDistance=c=>Math.max(0,Math.ceil(Math.hypot(c.position.x-MISSIONS.camp.x,c.position.y-MISSIONS.camp.y)-MISSIONS.camp.r));
+function missionNear(target,c){return !!target&&Math.hypot(c.position.x-target.x,c.position.y-target.y)<=target.r;}
+function missionStepCopy(m,c){
+ if(m.status==="ready")return c.day?
+  missionNear(MISSIONS.camp,c)?defenseText("اضغط «استلم المكافأة» لتسليم المهمة.","Press Claim reward to turn in the mission."):defenseText("عُد إلى لوحة المهمات في الملجأ واتّبع السهم حتى يظهر زر «استلم المكافأة».","Follow the arrow to the shelter board until Claim reward is available."):
+  defenseText("الهدف مكتمل. عُد إلى الملجأ وانتظر الصباح لتستلم المكافأة.","Objective complete. Return to the shelter and wait until daylight to claim.");
+ if(!m.step)return missionBrief(m);
+ if(m.contract)return missionBrief(m);
+ return defenseText(m.step.label,missionStoryEnglish[m.id]?.[2+m.steps.indexOf(m.step)]??worldText(m.step.label));
+}
+function missionUnlockCopy(q,rows){
+ const missing=q.requires.map(id=>rows.find(r=>r.id===id)).filter(r=>r&&r.status!=="claimed");
+ if(missing.length)return defenseText("أنهِ واستلم مكافأة: ","Finish and claim the reward for: ")+missing.map(missionTitle).join(defenseText("، ",", "));
+ const b=q.block;if(!b)return defenseText("تحقّق من المرحلة السابقة.","Check the previous stage.");
+ const f=b.facility&&buildings.find(r=>r.id===b.facility);
+ if(f){
+  const n=worldText(f.name);
+  if(level(f.id)>0&&!allowedFacility(f.id))return defenseText("أصلح المنشأة: ","Repair the facility: ")+n;
+  const ring=expansionPlots[f.id]?.ring,need=requiredLevel(f);
+  return defenseText("ابنِ المنشأة: ","Build the facility: ")+n+
+   (account()<need?defenseText(" · مستوى الحساب المطلوب: "," · Required account level: ")+need:"")+
+   (ring&&!ringFinished(ring)?defenseText(" · أكمل السور رقم "," · Finish wall ring ")+(ring+1):"");
+ }
+ const en={wood:"Find a cuttable tree; some regrow over time.",stone:"Find a mineable rock; some regenerate over time.",construction:"Find an unbuilt wall foundation or an eligible building.",repair:"Requires a damaged, repairable wall or building.",reinforce:"Build an unreinforced wall segment first.",discover:"No undiscovered regions remain.",cache:"Find an unopened supply crate.",forage:"Find uncollected supplies.",facilityChoice:"Raise your account level or unlock a building with an available upgrade.",farm:"Complete the third wall ring and build the restaurant to open the fields.",crew:"Recruit at least one survivor in the Shelter Crew menu.",scout:"Recruit Younes, the scout, in the Shelter Crew menu.",tower:"Build or repair a watchtower."};
+ if(housesOnly()&&b.key==="cache")return defenseText("يلزم صندوق مؤن غير فارغ في أحد البيوت.","Requires a non-empty supply crate inside a building.");
+ if(housesOnly()&&b.key==="forage")return defenseText("يلزم صندوق بيت فيه قماش أو أعشاب أو قطع.","Requires an indoor crate containing cloth, herbs, or parts.");
+ return defenseText(b.label,en[b.key]??worldText(b.label));
+}
+function showMissions(tab=game?.missionTab||(save.missions?.active?.id?.startsWith("contract-")?"contracts":"original")){
  if(!missionsAllowed()||!game.paused)return;
- game.missionTab=tab==="original"?"original":"contracts";
+ const g=game;
+ g.missionTab=tab==="original"?"original":"contracts";
  const c=missionCtx(true);missionResult(MISSIONS.tick(save.missions,c));
  const active=missionActive(),rows=MISSIONS.list(save.missions,c,{includeContracts:true});
- const near=target=>!!target&&Math.hypot(c.position.x-target.x,c.position.y-target.y)<=target.r;
- const local=near(MISSIONS.camp),contracts=game.missionTab==="contracts";
- const action=(id,name,disabled=false)=>`<button type="button" class="secondary" id="${id}" ${disabled?"disabled":""}>${name}</button>`;
- const statusText={locked:"مغلقة",available:"متاحة",active:"جارية",ready:"جاهزة للتسليم",claimed:"مُنجزة",failed:"متاحة للإعادة",cooldown:"أُنجز اليوم"};
- const recommended=!contracts?missionOffer(game,{panel:true}):null;
+ const near=target=>missionNear(target,c);
+ const local=near(MISSIONS.camp),contracts=g.missionTab==="contracts",day=c.day;
+ const a=(id,ar,en,disabled=false,primary=false)=>`<button type="button" class="${primary?"primary":"secondary"}" id="${id}"${disabled?" disabled":""}>${defenseText(ar,en)}</button>`;
+ const st={locked:["مغلقة","Locked"],available:["متاحة","Available"],active:["جارية","In progress"],ready:["جاهزة للتسليم","Ready to turn in"],claimed:["مُنجزة","Completed"],failed:["متاحة للإعادة","Retry available"],cooldown:["أُنجز اليوم","Completed today"]};
+ const recommended=!contracts?missionOffer(g,{panel:true}):null;
  const visible=rows.filter(q=>!!q.contract===contracts);
- if(recommended)visible.sort((a,b)=>Number(b.id===recommended.id)-Number(a.id===recommended.id));
- if(contracts)visible.sort((a,b)=>Number(a.status==="locked"||a.status==="cooldown")-Number(b.status==="locked"||b.status==="cooldown"));
+ const priority=q=>q.id===recommended?.id?0:["available","failed"].includes(q.status)?1:q.status==="locked"?3:2;
+ visible.sort((u,v)=>priority(u)-priority(v));
  const catalog=visible.map(q=>{
-  const status=statusText[q.status];
-  const req=q.requires.map(x=>rows.find(r=>r.id===x)?.title).filter(Boolean).join("، ");
-  const accept=["available","failed"].includes(q.status)&&!active;
-  const facility=q.facilityName||(q.targetFacility?missionFacilityName(q.targetFacility):"");
-  const gate=q.block?.facility?missionFacilityName(q.block.facility):"";
+  const next=q.id===recommended?.id, facility=q.facilityName||(q.targetFacility?missionFacilityName(q.targetFacility):"");
   const share=q.steps[0]?.minCampShare||0;
-  const next=q.id===recommended?.id,copy=houseContractCopy(q.id);
-  return `<article class="mission-contract${next?" mission-recommended":""}"><header><b>${copy?.title??q.title}</b><small>${next?"المهمة التالية":status}</small></header>
-  <p>${copy?.brief??q.brief}</p>${q.contract?`<small><span>الهدف:</span> <bdi>${q.goal}</bdi> · <span>مستوى التكليف</span> <bdi>${q.tier}</bdi>${share?` · <span>البقاء قرب الملجأ</span> <bdi>${Math.round(share*100)}%</bdi>`:""}</small>`:""}
-  ${facility?`<small>المنشأة المطلوبة: ${facility}</small>`:""}
-  <small>${q.timeLimit?`المهلة ${fmt(q.timeLimit)} نهارًا · `:""}${missionRewardText(q.reward)}</small>
-  ${q.status==="locked"?`<small>${q.block?(copy&&(q.block.key==="cache"||q.block.key==="forage")?defenseText("لا توجد مؤن كافية في البيوت.","Not enough indoor supplies remain."):q.block.label)+(gate?": "+gate:""):"تتطلب: "+req}</small>`:""}
-  ${q.status==="cooldown"?`<small>يُفتح في اليوم <bdi>${q.cooldown}</bdi></small>`:""}
-  ${accept?action("accept-"+q.id,q.status==="failed"?"إعادة المحاولة":"قبول المهمة",!local||!c.day):""}
-  ${next&&!local?action("offerReturn","وجّهني إلى لوحة المهمات"):""}</article>`;
+  const accept=["available","failed"].includes(q.status)&&!active;
+  return `<article class="mission-contract${next?" mission-recommended":""}" data-mission-state="${q.status}">
+   <header><b>${missionEsc(missionTitle(q))}</b><small>${next?defenseText("ابدأ هنا","Start here"):defenseText(...st[q.status])}</small></header>
+   <p>${missionEsc(missionBrief(q))}</p>
+   ${q.contract?`<small>${defenseText("الهدف","Target")}: <bdi>${q.goal}</bdi>${share?" · "+defenseText("قرب الملجأ","Time near shelter")+" "+Math.round(share*100)+"%":""}</small>`:""}
+   ${facility?`<small>${defenseText("المنشأة المطلوبة","Required facility")}: ${missionEsc(worldText(facility))}</small>`:""}
+   <small>${defenseText("المكافأة","Reward")}: ${missionRewardText(q.reward)}${q.timeLimit?" · "+defenseText("مهلة التسليم","Turn-in deadline")+" "+fmt(q.timeLimit):""}</small>
+   ${q.status==="locked"?`<p class="mission-unlock">${missionEsc(missionUnlockCopy(q,rows))}</p>`:""}
+   ${q.status==="cooldown"?`<p class="mission-unlock">${defenseText("يعود في اليوم","Returns on game day")} <bdi>${q.cooldown}</bdi></p>`:""}
+   ${accept?a("accept-"+q.id,q.status==="failed"?"إعادة المحاولة":"قبول المهمة",q.status==="failed"?"Retry":"Accept mission",!local||!day,next):""}
+  </article>`;
  }).join("");
- const meeting=active?.step?.speaker&&near(active.target)&&c.day;
- const state=active?`<div class="mission-current"><h3>${houseContractCopy(active.id)?.title??active.title}</h3>
-  <p>${(active.step&&(houseContractCopy(active.id)?.brief??active.step.label))||"عد إلى الملجأ لاستلام المكافأة."} ${active.step&&(active.contract||missionMetric(active.step))?`· ${active.progress} / ${active.total}`:""}</p>
-  ${meeting?`<div class="story-clue"><b>${active.step.speaker}</b><p>${active.step.line}</p></div>`:""}
-  ${active.targetFacility?`<p>المنشأة المطلوبة: ${missionFacilityName(active.targetFacility)}</p>`:""}
-  ${active.remaining!==null?`<p>الوقت المتبقي للتسليم: <bdi>${fmt(Math.ceil(active.remaining))}</bdi></p>`:""}
+ const speaker=active?.step?.speaker&&near(active.target)&&day;
+ const receipt=g.missionReceipt;
+ const notice=receipt?`<aside class="mission-receipt" role="status" tabindex="-1"><strong>✓ ${defenseText("تم استلام المكافأة","Reward collected")}</strong> · ${missionEsc(receipt.title)}<p>${missionRewardText(receipt.reward)}</p>${receipt.unlock.length?`<small>${defenseText("فُتحت الآن","Now unlocked")}: ${missionEsc(receipt.unlock.join(defenseText("، ",", ")))}</small>`:""}</aside>`:"";
+ const ready=active?.status==="ready",search=active?.step?.type==="search",visit=active?.step?.type==="visit";
+ const label=active?.step?(active.contract||missionMetric(active.step)?`${active.progress} / ${active.total}`:`${active.steps.indexOf(active.step)+1} / ${active.steps.length}`):"";
+ const activeShare=active?.step?.minCampShare||0;
+ const guide=active?missionStepCopy(active,c):"";
+ const stageHint=ready?"":search?(day?
+  near(active.target)?defenseText("أنت في المكان المطلوب. اضغط الزر أدناه.","You are in the right spot. Press the button below."):
+  defenseText("اتبع السهم الذهبي حتى تصل إلى العلامة، ثم اضغط زر الفحص أو التحدث.","Follow the gold arrow to the marker, then use Inspect or Talk."):
+  defenseText("الفحص والتحدث نهارًا فقط.","Inspecting and talking require daylight.")):
+  visit?defenseText("اتبع السهم. تُحسب الخطوة تلقائيًا عند وصولك إلى المنطقة نهارًا.","Follow the arrow. This step registers automatically when you reach the area in daylight."):"";
+ const state=active?`<section class="mission-current">
+  <header><h3>${missionEsc(missionTitle(active))}</h3><span>${defenseText(...st[active.status])}</span></header>
+  <div id="missionNextAction" tabindex="-1"><b>${defenseText("خطوتك الآن","Next action")}</b>
+  <p>${missionEsc(guide)}${label?" · <bdi>"+label+"</bdi>":""}</p></div>
+  ${stageHint?`<p>${stageHint}</p>`:""}
+  ${activeShare?`<p>${defenseText("الحد الأدنى قرب الملجأ","Minimum time near shelter")}: ${Math.round(activeShare*100)}%</p>`:""}
+  ${speaker?`<div class="story-clue"><b>${defenseText(active.step.speaker,"Salma")}</b><p>${missionEsc(defenseText(active.step.line,"I’m fine. My oar broke, so I walked back to the dock. Tell the shelter I’ll return along the reed path today."))}</p></div>`:""}
+  ${active.targetFacility?`<p>${defenseText("المنشأة المطلوبة","Required facility")}: ${missionEsc(worldText(missionFacilityName(active.targetFacility)))}</p>`:""}
+  ${active.remaining!==null?`<p>${defenseText("الوقت المتبقي حتى التسليم","Time left to turn in")}: <bdi>${fmt(Math.ceil(active.remaining))}</bdi> · ${defenseText("يتوقف في القوائم","Pauses in menus")}</p>`:""}
   <div class="building-actions">
-  ${active.status==="ready"?action("missionClaim","استلم المكافأة",!local||!c.day):active.step?.type==="search"?action("missionSearch",meeting?"أبلّغ الملجأ":"افحص موقع المهمة",!near(active.target)||!c.day):""}
-  ${active.target?action("missionTrack","اتبع سهم المهمة"):""}${action("missionAbandon","إلغاء المهمة")}</div></div>`:"";
- showModal(`<div class="building-panel facility-sheet mission-sheet">
-  <header class="facility-header"><div><h2 class="facility-title" id="missionHeading">${glyph("book")} لوحة المهمات</h2><p>${local&&c.day?(contracts?"اختر تكليفًا وأنجز هدفه.":"اختر مهمة واتبع سهم الهدف."):!c.day?"يمكن قبول المهمات وتسليمها نهارًا فقط.":"عُد إلى لوحة الملجأ لقبول مهمة أو استلام مكافأتها."}</p></div><b class="facility-level">${contracts?visible.filter(q=>q.status==="available"||q.status==="failed").length:save.missions.claimed.length} / ${contracts?visible.length:MISSIONS.missions.length}</b></header>
-  <div class="bag-body mission-body" id="missionBody" role="region" aria-label="قائمة المهمات" tabindex="0">${state}<nav class="expedition-tabs" aria-label="أنواع المهمات">
-   <button type="button" class="secondary" id="mission-contracts" aria-pressed="${contracts}">تكليفات الملجأ</button>
-   <button type="button" class="secondary" id="mission-original" aria-pressed="${!contracts}">المهام الأصلية</button>
-   ${rebuildAllowed()?'<button type="button" class="secondary" id="missionRebuild">لوحة الإعمار</button>':""}
-  </nav>${contracts?`<p>تتكرر التكليفات في اليوم التالي لاستلام المكافأة، وتصعد أهدافها ومكافآتها مع مستوى الحساب.</p>`:""}<div class="mission-catalog">${catalog}</div></div>
-  <footer class="facility-footer"><div class="building-actions">${sheetScrollControls("missionBody")}<button type="button" class="primary" id="missionClose">متابعة اللعب</button></div></footer></div>`);
+  ${ready?a("missionClaim","استلم المكافأة","Claim reward",!local||!day,true):search?a("missionSearch",speaker?"أكمِل الحديث":"افحص الموقع",speaker?"Finish talking":"Inspect site",!near(active.target)||!day,true):""}
+  ${active.target&&(!ready||!local)?a("missionTrack",ready?"اتبع السهم إلى لوحة الملجأ":"اتبع سهم المهمة",ready?"Track the shelter board":"Track objective"):""}
+  ${a("missionAbandon","إلغاء المهمة","Drop mission")}</div>
+  <div id="missionAbandonAsk" hidden><p>${defenseText("إلغاء المهمة يمسح تقدّمها الحالي فقط. هل تريد الإلغاء؟","Dropping this mission resets only its current progress. Drop it?")}</p>
+  ${a("missionAbandonYes","نعم، ألغِها","Yes, drop mission")}${a("missionAbandonNo","احتفظ بالمهمة","Keep mission")}</div></section>`:"";
+ const guideCard=!active?`<section class="mission-start-guide"><h3 id="missionNextAction" tabindex="-1">${defenseText("كيف تبدأ؟","How to start")}</h3>
+  <p>${defenseText("١. اقبل مهمة من لوحة الملجأ نهارًا. ٢. نفّذ الهدف الظاهر فوق القائمة. ٣. ارجع نهارًا واضغط «استلم المكافأة» لتُفتح المهام التالية.","1. Accept a mission at the shelter board in daylight. 2. Follow the objective shown above the list. 3. Return in daylight and claim the reward to unlock follow-up missions.")}</p>
+  ${!local?`<p>${defenseText("أنت خارج نطاق اللوحة بـ ","You are outside the board’s range by ")}<bdi>${missionBoardDistance(c)}</bdi> ${defenseText("خطوة.","steps.")}</p>${a("offerReturn","وجّهني إلى لوحة المهمات","Guide me to the mission board")}`:""}
+  ${!day?`<p>${defenseText("الآن ليل. عد عند الفجر للقبول أو التسليم.","It’s night. Return at dawn to accept or turn in a mission.")}</p>`:""}
+ </section>`:"";
+ showModal(`<div class="building-panel facility-sheet mission-sheet" data-no-i18n dir="${defenseText("rtl","ltr")}">
+  <header class="facility-header"><div><h2 class="facility-title" id="missionHeading">${glyph("book")} ${defenseText("المهام","Missions")}</h2><p>${local&&day?defenseText("أنت عند لوحة الملجأ · النهار","At the shelter board · Daylight"):day?defenseText("أنت بعيد عن لوحة الملجأ","Away from the shelter board"):defenseText("ليل · القبول والتسليم عند الفجر","Night · Accept and turn in at dawn")}</p></div></header>
+  <div class="bag-body mission-body" id="missionBody" role="region" aria-label="${defenseText("قائمة المهام","Mission list")}" tabindex="0">${notice}${state}${guideCard}
+   <nav class="expedition-tabs" aria-label="${defenseText("أنواع المهام","Mission types")}">
+   <button type="button" class="secondary" id="mission-original" aria-pressed="${!contracts}">${defenseText("مهام الملجأ","Shelter missions")}</button>
+   <button type="button" class="secondary" id="mission-contracts" aria-pressed="${contracts}">${defenseText("تكليفات يومية","Daily contracts")}</button>
+   ${rebuildAllowed()?a("missionRebuild","لوحة الإعمار","Reconstruction board"):""}</nav>
+   ${contracts?`<p>${defenseText("يعود التكليف في اليوم التالي لاستلام مكافأته. يُحسب فقط ما تنجزه بعد القبول.","A contract returns on the day after you claim it. Only actions after accepting count.")}</p>`:""}
+   <div class="mission-catalog">${catalog}</div></div>
+  <footer class="facility-footer"><div class="building-actions">${sheetScrollControls("missionBody")}${a("missionClose","متابعة اللعب","Resume",false,true)}</div></footer></div>`);
  attachPanelListScroll($("missionBody"));
- $("missionClose").onclick=resumeGame;
- const returnToBoard=$("offerReturn");
- if(recommended&&!local&&returnToBoard)returnToBoard.onclick=()=>{save.waypoint="mission-camp";persist();resumeGame();};
- if($("missionRebuild"))$("missionRebuild").onclick=()=>showRebuild("missions");
- for(const mode of ["contracts","original"])$("mission-"+mode).onclick=()=>{showMissions(mode);$("mission-"+mode)?.focus?.();};
- for(const q of visible){const b=$("accept-"+q.id);if(b)b.onclick=()=>{
-  if(missionResult(MISSIONS.accept(save.missions,q.id,missionCtx(true)),{explain:true})){delete save.waypoint;playSfx("eventMissionStart",{gain:.62});persist();}
+ const bind=(id,fn)=>{const b=$(id);if(b)b.onclick=()=>{if(game===g&&g.paused&&$(id)===b&&!b.disabled)fn();};};
+ const track=board=>{if(board)save.waypoint="mission-camp";else delete save.waypoint;window.LastShelterPlayHud?.reset?.();persist();resumeGame();};
+ const focusNext=()=>$("missionNextAction")?.focus?.();
+ bind("missionClose",resumeGame);
+ bind("offerReturn",()=>track(true));
+ bind("missionRebuild",()=>showRebuild("missions"));
+ for(const mode of ["contracts","original"])bind("mission-"+mode,()=>{showMissions(mode);$("mission-"+mode)?.focus?.();});
+ for(const q of visible)bind("accept-"+q.id,()=>{
+  if(missionResult(MISSIONS.accept(save.missions,q.id,missionCtx(true)),{explain:true})){
+   delete save.waypoint;delete g.missionReceipt;playSfx("eventMissionStart",{gain:.62});persist();
+  }
+  showMissions();focusNext();
+ });
+ if(!active)return;
+ bind("missionTrack",()=>track(ready));
+ bind("missionClaim",()=>{
+  const result=MISSIONS.claim(save.missions,missionCtx());
+  if(missionResult(result,{explain:true})&&result.reward){
+   // The mission engine seals and commits claims once; this receipt is display-only, never a second award.
+   const before=new Set(rows.filter(r=>!r.contract&&r.status==="locked").map(r=>r.id));
+   const unlock=active.contract?[]:MISSIONS.list(save.missions,missionCtx()).filter(r=>r.status==="available"&&before.has(r.id)).map(missionTitle);
+   g.missionReceipt={title:missionTitle(active),reward:result.reward,unlock};
+   if(save.waypoint==="mission-camp"){delete save.waypoint;persist();}
+  }
   showMissions();
- };}
- if(active){
-  if(active.target&&$("missionTrack"))$("missionTrack").onclick=()=>{delete save.waypoint;persist();resumeGame();};
-  if(active.status==="ready"&&$("missionClaim"))$("missionClaim").onclick=()=>{missionResult(MISSIONS.claim(save.missions,missionCtx()),{explain:true});showMissions();};
-  if(active.step?.type==="search"&&$("missionSearch"))$("missionSearch").onclick=()=>{missionResult(MISSIONS.advance(save.missions,{type:"search"},missionCtx()),{explain:true});showMissions();};
-  $("missionAbandon").onclick=()=>{missionResult(MISSIONS.abandon(save.missions,missionCtx()),{explain:true});showMissions();};
- }
+  ($("missionBody")?.querySelector?.(".mission-receipt")??$("missionNextAction"))?.focus?.();
+ });
+ bind("missionSearch",()=>{missionResult(MISSIONS.advance(save.missions,{type:"search"},missionCtx()),{explain:true});showMissions();focusNext();});
+ bind("missionAbandon",()=>{$("missionAbandonAsk").hidden=false;$("missionAbandonNo").focus();});
+ bind("missionAbandonNo",()=>{$("missionAbandonAsk").hidden=true;$("missionAbandon").focus();});
+ bind("missionAbandonYes",()=>{missionResult(MISSIONS.abandon(save.missions,missionCtx()),{explain:true});if(save.waypoint==="mission-camp"){delete save.waypoint;persist();}showMissions();focusNext();});
 }
 function cycleHelp(){
  if(!CYCLE||!game||game.lab||game.buildTrial||!freezeForPanel())return;
@@ -7427,6 +7537,11 @@ function openPiAccount(fromPause=false){
  const onClose=()=>fromPause&&game?.paused?showPausePanel():game?.paused?resumeGame():closeModal();
  window.LastShelterPiAccount.show({showModal,onClose,modalRoot:$("modalContent")});
 }
+function openBowSupplies(back){
+ if(!FORT||!COINS||!HUNT||game?.lab||game?.ended||game?.photoStudio||arenaSave||constructionSave)return false;
+ if(game&&!game.paused&&!freezeForPanel())return false;
+ showFortMarket("camp","bow",back??(()=>game?.paused?resumeGame():closeModal()));return true;
+}
 function openPiShop(fromPause=false,prefer="pistol"){
  if(PI_NETWORK)recoverPiPacks();
  if(typeof window==="undefined"||!window.LastShelterShop||game?.photoStudio)return;
@@ -7439,13 +7554,16 @@ function openPiShop(fromPause=false,prefer="pistol"){
  };
  const getGear=()=>weaponStoreState(),trial=getGear()?.trial;
  const getCrew=()=>typeof crewStoreState==="function"?crewStoreState():null,crewTrial=getCrew()?.trial;
+ const bowQuote=HUNT&&COINS&&!trial&&!crewTrial&&!arenaSave&&!constructionSave?FORT?.quote(save.marketStock,marketDay(),"camp","bow"):null;
+ const bowOffer=bowQuote?{price:bowQuote.price,arrows:bowQuote.p.starterArrows,owned:save.armory.bow===true,
+  open:()=>openBowSupplies(()=>openPiShop(fromPause,prefer))}:null;
  window.LastShelterShop.show({showModal,onClose,modalRoot:$("modalContent"),prefer,getGear,
   bindScroll:body=>attachFarmScroll(body,true),
   openGems:PI_NETWORK&&!trial&&!crewTrial&&window.LastShelterGems?()=>window.LastShelterGems.show({
    showModal,modalRoot:$("modalContent"),bindScroll:body=>attachFarmScroll(body,true),
    onBack:()=>openPiShop(fromPause,prefer),onReceipt:deliverGemPack,getOwned:()=>save.armory.owned}):null,
   openCoinSupply:FORT&&COINS&&!trial&&!crewTrial?()=>openCoinSupplyMarket({back:()=>openPiShop(fromPause,prefer)}):null,
-  getCrew,onCrewTry:crewTrial?()=>tryCrewBoost():null,
+  bowOffer,getCrew,onCrewTry:crewTrial?()=>tryCrewBoost():null,
   onTry:trial?sku=>tryShopPack(sku):null,
   checkout:window.LastShelterPiCheckout,onReceipt:deliverPiPack});
 }
@@ -8683,7 +8801,7 @@ function fieldGuideAvailable(){return !!(ROSTER?.allEntries&&WORLD&&game&&!game.
 function fieldGuideEntries(group,night=save.night){
  if(group==="wildlife")return [
   {id:"deer",name:"غزال الغابة",description:localizedUiText("يرفع رأسه قبل أن يهرب. ابحث عنه في المروج خارج محيط الملجأ، واصطده بالقوس نهارًا لتحصل على لحم للمطعم.","It raises its head before bolting. Look in meadows away from the shelter and hunt it with a bow in daylight to get meat for the restaurant.")},
-  ...(HUNT?[{id:"bear",name:"دبّ التلال",description:"اصنع القوس في ورشة العمل، ثم ابدأ مهمة صيد الدب من الحقيبة وواجهه نهارًا."}]:[])
+  ...(HUNT?[{id:"bear",name:"دبّ التلال",description:defenseText("اشترِ القوس من المتجر أو اصنعه في الورشة، ثم ابدأ مهمة صيد الدب من الحقيبة وواجهه نهارًا.","Buy or craft the bow, then start the bear hunt from the backpack and face it in daylight.")}]:[])
  ];
  const base=[
   {id:"walker",name:"الزومبي المتجوّل",description:"الجري يجذب زومبي النهار إلى مكان خطواتك. علامة «؟» تعني أنه سمعك ولم يرك بعد."},
@@ -8791,8 +8909,9 @@ function showBackpack(){
  const crewOpts=h&&a.bow&&CREW?Object.keys(crewState().members).map(id=>[id,window.LastShelterCrewNames?.name(id,"ar")??CREW.role(id)?.name??id]):[];
  const archery=h?`<section class="bag-hunt" aria-labelledby="huntBagTitle">
   <h3 id="huntBagTitle">صيد الدب الشرس</h3>
-  <p>${h.done?"اكتملت المهمة. اطبخ لحم الصيد في مطعم الملجأ.":a.bow?"حدّد الكهف على الخريطة وواجه الدب نهارًا.":"اصنع قوس الصيد في ورشة العمل لتحصل على 8 سهام وتفتح مهمة الصيد."}</p>
+  <p>${h.done?"اكتملت المهمة. اطبخ لحم الصيد في مطعم الملجأ.":a.bow?"حدّد الكهف على الخريطة وواجه الدب نهارًا.":defenseText("احصل على قوس الصيد من المتجر أو الورشة لتفتح مهمة الصيد. القوس يأتي مع ٨ سهام.","Buy or craft a hunting bow to unlock the hunt. Your bow comes with 8 arrows.")}</p>
   <div class="building-actions">
+  ${!a.bow&&!h.done&&FORT&&COINS&&!arenaSave&&!constructionSave?`<button class="secondary" type="button" id="huntBowShop" data-no-i18n>${defenseText("قوس الصيد في المتجر","Hunting bow in the shop")}</button>`:""}
   ${a.bow&&!h.done?`<button class="primary" id="huntTrack" type="button">${h.started?"تتبّع كهف الدب":"ابدأ مهمة الصيد"}</button>`:""}
   </div>
   ${crewOpts.length?`<label for="huntCrewBow">دعم الدفاع بالقوس ليلًا · يستخدم سهام الحقيبة</label>
@@ -8827,6 +8946,7 @@ function showBackpack(){
  if(atBagStorage())$("bagDepotLink").onclick=showBagStorage;
  if(vehicleEnabled()&&vehicleMissionAvailable()&&$("bagVehicleOpen"))$("bagVehicleOpen").onclick=showVehicle;
  for(const r of cooked)$("eat-"+r.id).onclick=()=>eatMeal(r.id);
+ if($("huntBowShop"))$("huntBowShop").onclick=()=>openBowSupplies(showBackpack);
  if(h&&a.bow){
    if(!h.done)$("huntTrack").onclick=trackBear;
    if(crewOpts.length)$("huntCrewBow").onchange=e=>{
@@ -9121,11 +9241,12 @@ function showPausePanel(){
  if(game?.photoStudio){showPhotoPanel();return;}
  if(game?.fogRescue){showFogPause();return;}
  if(game?.buildTrial){showConstructionPause();return;}
- showModal(`<h2>إيقاف مؤقت</h2><p>تقدّم الملجأ محفوظ، والحشد يتوقف أثناء التوقف.</p><small>نسخة الاختبار ${BUILD_REV}</small><button class="primary" id="resume"><img class="ui-glyph" src="assets/ui/icons/play.webp" alt="" draggable="false"> متابعة</button><button class="secondary" id="exitGame">${glyph("save")}حفظ والعودة</button><button class="secondary" id="pauseSound">${glyph(sound?"sound-on":"sound-off")}${sound?"كتم الصوت":"تفعيل الصوت"}</button><button type="button" class="secondary" id="pauseMix">إعدادات الصوت</button>${buildQueuePauseButton()}<button class="secondary" id="pauseShop">${glyph("warehouse")}متجر الملجأ</button><button class="secondary" id="pausePiAccount">${glyph("account")} حساب Pi Network</button>`);
+ showModal(`<h2>إيقاف مؤقت</h2><p>تقدّم الملجأ محفوظ، والحشد يتوقف أثناء التوقف.</p><small>نسخة الاختبار ${BUILD_REV}</small><button class="primary" id="resume"><img class="ui-glyph" src="assets/ui/icons/play.webp" alt="" draggable="false"> متابعة</button><button class="secondary" id="exitGame">${glyph("save")}حفظ والعودة</button><button class="secondary" id="pauseSound">${glyph(sound?"sound-on":"sound-off")}${sound?"كتم الصوت":"تفعيل الصوت"}</button><button type="button" class="secondary" id="pauseMix">إعدادات الصوت</button>${missionsAllowed()?'<button type="button" class="secondary" id="pauseMissions" data-no-i18n>'+glyph("book")+defenseText("المهام","Missions")+'</button>':""}${buildQueuePauseButton()}<button class="secondary" id="pauseShop">${glyph("warehouse")}متجر الملجأ</button><button class="secondary" id="pausePiAccount">${glyph("account")} حساب Pi Network</button>`);
  $("resume").onclick=resumeGame;
  window.LastShelterGameAudio?.menu?.(true);
  $("pauseSound").onclick=toggleSound;
  if($("pauseMix"))$("pauseMix").onclick=()=>showAudioMix(showPausePanel);
+ if($("pauseMissions"))$("pauseMissions").onclick=()=>showMissions();
  bindBuildQueuePauseButton();
  $("pauseShop").onclick=()=>openPiShop(true);
  $("pausePiAccount").onclick=()=>openPiAccount(true);if(PI_MODE)$("pausePiAccount").hidden=true;
@@ -9145,8 +9266,8 @@ if($("worldMissionOffer"))$("worldMissionOffer").onclick=openMissionOffer;
 if($("rebuildLive"))$("rebuildLive").onclick=openRebuild;
 $("missionInteract").onclick=()=>{
  const m=missionActive();
- if(!m||game.paused||game.work||game.phase!=="day")return;
- if(m.status==="ready"||m.step?.speaker){if(m.step?.speaker)game.missionTab="original";openMissions();}
+ if(!m||game.paused||game.work||game.homeRoom||game.driving||game.towerRide||game.phase!=="day"||!missionNear(m.target,missionCtx()))return;
+ if(m.status==="ready"||m.step?.speaker){game.missionTab=m.contract?"contracts":"original";openMissions();}
  else if(m.step?.type==="search")missionResult(MISSIONS.advance(save.missions,{type:"search"},missionCtx()),{explain:true});
 };
 if($("vehicleInteract"))$("vehicleInteract").onclick=interactVehicle;

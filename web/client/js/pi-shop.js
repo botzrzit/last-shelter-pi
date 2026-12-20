@@ -26,12 +26,19 @@ const img=file=>`<img class="ui-glyph" src="${painted[file]?window.LastShelterLo
 const price=p=>p.amount?`<bdi class="pi-amount" dir="ltr">${p.amount} Pi</bdi>`:`<span class="pi-amount">متاح للمعاينة فقط</span>`;
 const testLabel=id=>id===COIN_PACK?"جرّب حزمة العملات":"جرّب شراء السلاح";
 const art=p=>`<img class="pi-pack-art" src="assets/shop-v35/${p.art}.${p.id===COIN_PACK?"svg":"webp"}" alt="" width="224" height="176" loading="lazy" decoding="async" draggable="false">`;
-function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest,getGear=()=>null,getCrew=()=>null,bindScroll,openCoinSupply,openGems,checkout,onReceipt,prefer="pistol"}){
+function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest,getGear=()=>null,getCrew=()=>null,bindScroll,bowOffer,openCoinSupply,openGems,checkout,onReceipt,prefer="pistol"}){
  const gearTrial=typeof onTry==="function",crewTrial=typeof onCrewTry==="function",trial=gearTrial||crewTrial,
   initial=PRODUCTS.find(p=>p.id===prefer)||PRODUCTS.find(p=>p.id==="pistol");
  const canTry=p=>gearTrial&&canSandbox(p.id)||crewTrial&&p.id==="crewboost";
  const quote=p=>canTry(p)?`<bdi class="pi-amount" dir="auto">${p.id==="crewboost"?getCrew()?.price??160:getGear()?.trialPrices?.[p.id]??0} رصيد</bdi>`:price(p);
  let selected=initial,busy=false;
+ const bowText=(ar,en)=>window.ShelterI18n?.getLanguage?.()==="ar"?ar:en;
+ const bowCard=!trial&&typeof bowOffer?.open==="function"?`
+   <button type="button" class="secondary pi-bow-offer" id="piBowOffer" data-no-i18n>
+    ${img("bow.svg")} <span><strong>${bowText("قوس الصيد","Hunting bow")}</strong>
+    <small>${bowOffer.owned?bowText("موجود في الحقيبة","Already in your inventory"):bowText("مع ٨ سهام بداية","Includes 8 starter arrows")}</small></span>
+    ${bowOffer.owned?"":`<bdi>${bowOffer.price} ${bowText("عملة ملجأ","Shelter Coins")}</bdi>`}
+   </button>`:"";
  const cards=products=>products.map(p=>`<button class="pi-pack" type="button" aria-pressed="${p===initial}" data-pack="${p.id}">
   ${art(p)}<span class="pi-pack-title"><strong>${p.name}</strong>${quote(p)}</span>
   <span class="pi-pack-note">${p.note}</span><span class="pi-pack-contents">${Object.entries(FORMAT).filter(([id])=>p[id]).map(([id,[label,file]])=>`<span>${img(file)} <b>${p[id]}</b> ${label}</span>`).join("")}</span>
@@ -41,7 +48,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   <nav class="pi-shop-nav" aria-label="أقسام المتجر"><button id="piShopGear" class="secondary" type="button">العتاد</button><button id="piShopCrew" class="secondary" type="button">الفريق</button><button id="piShopSupplies" class="secondary" type="button">الإمدادات</button><span id="piShopLoadout"></span></nav>
   <div class="pi-shop-body" id="piShopBody" role="region" aria-label="قائمة حزم الإمداد" tabindex="0">
    <p class="pi-shop-note" id="piNotice" role="status" aria-live="polite">${crewTrial?"هذه تجربة مجانية لنشاط الفريق. الرصيد هنا تجريبي ولا يؤثر في حفظك أو رصيد Pi.":trial?"الشراء هنا محاكاة مجانية. لا تُخصم Pi ولا تنتقل المشتريات إلى حفظك الأساسي.":"اضغط حزمة لفتح Pi Wallet. لا تُخصم أي Pi قبل تأكيدك داخل المحفظة."}</p>
-   <section class="pi-shelf" aria-labelledby="piGearTitle"><h3 id="piGearTitle">العتاد</h3><div class="pi-packs pi-packs-gear">${cards(PRODUCTS.filter(p=>GEAR.has(p.id)))}</div></section>
+   <section class="pi-shelf" aria-labelledby="piGearTitle"><h3 id="piGearTitle">العتاد</h3>${bowCard}<div class="pi-packs pi-packs-gear">${cards(PRODUCTS.filter(p=>GEAR.has(p.id)))}</div></section>
    <section class="pi-shelf" aria-labelledby="piCrewTitle"><h3 id="piCrewTitle">الفريق</h3><div class="pi-packs">${cards(PRODUCTS.filter(p=>p.id==="crewboost"))}</div></section>
    <section class="pi-shelf" aria-labelledby="piSupplyTitle"><h3 id="piSupplyTitle">الإمدادات</h3><div class="pi-packs">${cards([PRODUCTS.find(p=>p.id===COIN_PACK),...PRODUCTS.filter(p=>!GEAR.has(p.id)&&p.id!=="crewboost"&&p.id!==COIN_PACK)])}</div></section>
   </div>
@@ -124,6 +131,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   if(initial.id==="crewboost"&&crewTitle)body.scrollTop=crewTitle.offsetTop-4;
   else if(initial.id===COIN_PACK&&supplyTitle)body.scrollTop=supplyTitle.offsetTop-4;
  }
+ if($("piBowOffer"))$("piBowOffer").onclick=bowOffer.open;
  if($("piCoinSupply"))$("piCoinSupply").onclick=openCoinSupply;
  if($("piGems"))$("piGems").onclick=openGems;
  $("piShopClose").onclick=onClose;

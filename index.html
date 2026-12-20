@@ -6,7 +6,7 @@
 <meta name="google" content="notranslate">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111827"><title data-no-i18n>Last Shelter</title>
-<link rel="stylesheet" href="css/style.css?v=253">
+<link rel="stylesheet" href="css/style.css?v=255">
 <link rel="stylesheet" href="css/story-cinematics.css?v=32">
 <link rel="stylesheet" href="css/legal.css?v=36">
 <link rel="stylesheet" href="css/crew.css?v=121">
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="css/resource-art-hud.css?v=179">
 <link rel="stylesheet" href="css/interior-trial.css?v=207">
 <link rel="stylesheet" href="css/house-floor.css?v=207">
-<link rel="stylesheet" href="css/shelter-logistics.css?v=254">
+<link rel="stylesheet" href="css/shelter-logistics.css?v=255">
 <link rel="stylesheet" href="css/pi-touch-controls.css?v=252">
 </head>
 <body data-original-audit="2">
@@ -56,8 +56,8 @@
  </div>
 </section>
 <script src="js/pi-gate-locale.js?v=252"></script>
-<script src="js/pi-asset-store.js?v=254"></script>
-<script src="js/pi-assets-loader.js?v=254"></script>
+<script src="js/pi-asset-store.js?v=255"></script>
+<script src="js/pi-assets-loader.js?v=255"></script>
 <main id="app" hidden inert>
  <header class="topbar">
   <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>الملاذ الأخير · بروتوكول البقاء</small></div></div>
@@ -72,7 +72,7 @@
   <div class="hero">
    <div class="eyebrow">عالم واحد · ملجأ واحد</div>
    <h1>الملاذ الأخير</h1>
-   <p class="eyebrow" data-no-i18n>Pi Mainnet · v254</p>
+   <p class="eyebrow" data-no-i18n>Pi Mainnet · v255</p>
    <p id="piOpeningStatus" class="pi-opening-status" role="status" data-no-i18n hidden></p>
    <button class="primary" id="continueBtn"><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span>دخول الملجأ</span></button>
    <button type="button" class="secondary" id="homeQuickGuide"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>جولة الأيقونات</span></button>
@@ -128,7 +128,11 @@
    <div id="houseRoomName" role="status" aria-live="polite" data-no-i18n hidden></div>
    <button type="button" id="houseDoorAction" data-no-i18n aria-keyshortcuts="E" hidden><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span id="houseDoorLabel">ادخل من الباب</span></button>
    <div id="campaignPickupControls" class="campaign-pickup-controls"><button type="button" id="vehicleInteract" hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span id="vehicleInteractLabel">السيارة</span></button><button type="button" id="towInteract" class="secondary" hidden aria-keyshortcuts="Q"></button><span id="vehicleFuel" hidden></span></div>
-   <div id="worldGoal"><button type="button" id="fogCampaignOffer" data-no-i18n hidden></button><span id="waypointHint" data-no-i18n hidden></span><button type="button" id="worldClock" aria-label="ساعة الملجأ" hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><span id="worldClockTime"></span></button><button type="button" id="worldMissionOffer" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>المهمة التالية</span><strong id="worldMissionOfferName" dir="auto"></strong></button><button type="button" id="rebuildLive" hidden>مشروع الإعمار</button><button type="button" id="missionInteract" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="missionInteractLabel">افحص الموقع</span></button><button type="button" id="towerAccess" hidden><img class="ui-glyph" src="assets/ui/icons/tower.svg" alt="" draggable="false"><span id="towerAccessLabel">صعود البرج</span></button><button id="nightBtn" disabled><img class="ui-glyph" src="assets/ui/icons/camp.webp" alt="" draggable="false"><span id="nightLabel">ابدأ الليلة 1</span></button></div><div class="mobile-controls"><div id="movePad" role="group" aria-label="عصا الحركة، اسحب للتحريك"><i aria-hidden="true"></i></div><div class="action-pad"><button type="button" id="runBtn" data-no-i18n aria-keyshortcuts="R" aria-label="الجري" aria-pressed="false" hidden disabled>جري</button><button type="button" id="attackBtn"><img id="attackGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"><span id="attackLabel">إطلاق</span></button><button type="button" id="driveExitRing" data-no-i18n hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span></span></button><button id="buildBtn" data-painted-icon="tools"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>بناء</span></button><button id="healBtn" data-painted-icon="aid"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><span>علاج</span></button></div></div>
+   <div id="missionQuickDock" data-no-i18n>
+   <button type="button" id="worldMissionOffer" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="worldMissionOfferLabel">المهام</span></button>
+   <button type="button" id="missionInteract" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span id="missionInteractLabel">افحص الموقع</span></button>
+   </div>
+   <div id="worldGoal"><button type="button" id="fogCampaignOffer" data-no-i18n hidden></button><span id="waypointHint" data-no-i18n hidden></span><button type="button" id="worldClock" aria-label="ساعة الملجأ" hidden><img class="ui-glyph" src="assets/ui/icons/timer.svg" alt=""><span id="worldClockTime"></span></button><button type="button" id="rebuildLive" hidden>مشروع الإعمار</button><button type="button" id="towerAccess" hidden><img class="ui-glyph" src="assets/ui/icons/tower.svg" alt="" draggable="false"><span id="towerAccessLabel">صعود البرج</span></button><button id="nightBtn" disabled><img class="ui-glyph" src="assets/ui/icons/camp.webp" alt="" draggable="false"><span id="nightLabel">ابدأ الليلة 1</span></button></div><div class="mobile-controls"><div id="movePad" role="group" aria-label="عصا الحركة، اسحب للتحريك"><i aria-hidden="true"></i></div><div class="action-pad"><button type="button" id="runBtn" data-no-i18n aria-keyshortcuts="R" aria-label="الجري" aria-pressed="false" hidden disabled>جري</button><button type="button" id="attackBtn"><img id="attackGlyph" class="ui-glyph" src="assets/ui/icons/attack.svg" alt="" draggable="false"><span id="attackLabel">إطلاق</span></button><button type="button" id="driveExitRing" data-no-i18n hidden aria-keyshortcuts="E"><img class="ui-glyph" src="assets/ui/icons/vehicle.svg" alt="" draggable="false"><span></span></button><button id="buildBtn" data-painted-icon="tools"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>بناء</span></button><button id="healBtn" data-painted-icon="aid"><img class="ui-glyph" src="assets/loot-a/med-icon.webp" alt="" draggable="false"><span>علاج</span></button></div></div>
   </div>
   <nav class="shelter-shortcuts" id="shelterShortcuts" aria-label="اختصارات الملجأ">
    <button type="button" class="mini" id="sideFold" data-no-i18n aria-expanded="true" aria-controls="sideFarm sideBag sideMissions sideMap sideSound" aria-label="إخفاء أيقونات اليسار" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
@@ -156,7 +160,7 @@
 <script src="js/zombie-leaders.js?v=44"></script>
 <script src="js/zombie-original-art.js?v=237"></script>
 <script src="js/loot-catalog.js?v=197-189"></script>
-<script src="js/pi-shop.js?v=170"></script>
+<script src="js/pi-shop.js?v=255"></script>
 <script src="js/pi-gems.js?v=249"></script>
 <script src="js/shelter-audio.js?v=233"></script>
 <script src="js/soundscape-catalog.js?v=185"></script>
@@ -301,5 +305,5 @@
 <script src="js/axe-impact.js?v=230"></script>
 <script src="js/rock-impact.js?v=230"></script>
 <script src="js/sound-test.js?v=236"></script>
-<script src="js/pi-login-gate.js?v=254"></script>
+<script src="js/pi-login-gate.js?v=255"></script>
 </body></html>

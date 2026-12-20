@@ -890,3 +890,18 @@ body.game-active #gameScreen .game-footer #rushWork{grid-column:1/-1}
 .facility-requirements li .ui-glyph{width:13px;height:13px}
 .facility-requirements bdi{font-variant-numeric:tabular-nums;font-weight:700}
 .facility-body .building-levels[data-no-i18n]{text-align:start}
+
+/* A contextual mission action is usable without reopening the hidden world HUD. */
+#missionQuickDock{position:absolute;z-index:5;pointer-events:none;top:calc(var(--edge-top,8px) + 88px);left:50%;transform:translateX(-50%);max-width:48%;text-align:center}
+body.game-active #gameScreen #missionQuickDock > button:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px;pointer-events:auto;min-height:44px;max-width:100%;margin:0;padding:4px 10px;overflow-wrap:anywhere;white-space:normal;line-height:1.16;color:#fff4d5;background:#3c301ff0;border:1px solid #d5b586;border-radius:8px;touch-action:manipulation}
+#missionQuickDock > button[hidden],#gameScreen.play-hud-hidden #missionQuickDock,body:has(#modal:not(.hidden)) #missionQuickDock{display:none!important}
+#missionQuickDock .ui-glyph{width:20px;height:20px;flex:none}
+.mission-start-guide,.mission-receipt{padding:7px 9px;margin-block:0 8px;border:1px solid #b8945f;border-radius:7px;background:#322c20;color:#fff0d0;text-align:start}
+.mission-start-guide h3,.mission-start-guide p,.mission-receipt p{margin:2px 0 5px}
+.mission-receipt{background:#293423;border-color:#94b17a}
+.mission-current>header{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+.mission-current>header span{color:#f4d98e}
+.mission-current #missionNextAction{border-inline-start:3px solid #e0b26f;padding:5px 8px;margin-block:3px 6px;background:#201b15;border-radius:3px}
+.mission-current .primary,.mission-start-guide button,.mission-contract button{min-height:44px}
+.mission-contract .mission-unlock{color:#ffdaa4}
+.mission-sheet .mission-body{line-height:1.45}

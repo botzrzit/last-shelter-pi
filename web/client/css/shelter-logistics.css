@@ -31,3 +31,10 @@
 
 /* Pi account handles saves; the home save shortcut stays off-screen. */
 #cloudSaveOpen[hidden]{display:none!important}
+
+/* Coin-paid equipment is clearly separate from network checkout packs. */
+.pi-bow-offer{width:100%;display:flex;align-items:center;text-align:start;gap:.65rem;min-height:50px;margin-block:0 .65rem;padding:.5rem .7rem}
+.pi-bow-offer .ui-glyph{width:28px;height:28px;flex:none}
+.pi-bow-offer > span{flex:1;min-width:0;display:grid;gap:.15rem}
+.pi-bow-offer > span small{opacity:.85}
+.pi-bow-offer > bdi{flex:0 1 auto;text-align:end;font-weight:750}
