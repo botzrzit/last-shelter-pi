@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="255", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="256", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -7453,6 +7453,8 @@ for(const event of ["contextmenu","selectstart","dragstart"])movePad.addEventLis
 addEventListener("resize",()=>{resetPad();clearAttack()});
 padRotation.addEventListener?.("change",()=>{resetPad();clearAttack()});
 addEventListener("keydown",e=>{
+ const exitCancel=$("exitCancel");
+ if(e.key==="Escape"&&exitCancel&&!$("modal").classList.contains("hidden")){e.preventDefault();exitCancel.click();return;}
  if(!game||game.paused||e.defaultPrevented||e.target?.closest?.("input,select,textarea,[contenteditable],dialog"))return;
  if(game.vehicleLab&&!e.repeat&&["KeyE","KeyQ","Escape","Space","KeyX","KeyH"].includes(e.code)){if(e.code==="KeyE")useVehicleLab();else if(e.code==="KeyQ")useTrialTow();else if(e.code==="Escape")exitVehicleLab();e.preventDefault();return;}
  if(game.doorTrial&&e.code==="KeyE"&&!e.repeat){const a=DOOR.actions(game.doorTrial,game.player);if(a.length===1&&doorInteract(a[0]))e.preventDefault();return;}
@@ -9250,7 +9252,22 @@ function showPausePanel(){
  bindBuildQueuePauseButton();
  $("pauseShop").onclick=()=>openPiShop(true);
  $("pausePiAccount").onclick=()=>openPiAccount(true);if(PI_MODE)$("pausePiAccount").hidden=true;
- $("exitGame").onclick=()=>{persist();game?.carFX?.sfx?.destroy();document.body.classList.remove("vehicle-driving");closeModal();cancelAnimationFrame(raf);game=null;show("home");refreshHome()};
+ $("exitGame").onclick=()=>{
+  if(!game?.paused)return;
+  const currentGame=game;
+  const backToMenu=()=>{persist();game?.carFX?.sfx?.destroy();document.body.classList.remove("vehicle-driving");closeModal();cancelAnimationFrame(raf);game=null;show("home");refreshHome()};
+  const backToPause=()=>{showPausePanel();$("exitGame")?.focus();};
+  showModal(`<section role="alertdialog" aria-modal="true" aria-labelledby="exitConfirmTitle" aria-describedby="exitConfirmText" data-no-i18n>
+   <h2 id="exitConfirmTitle">${defenseText("الخروج من اللعبة؟","Leave the game?")}</h2>
+   <p id="exitConfirmText">${defenseText("سيُحفظ تقدّمك وتعود إلى القائمة الرئيسية.","Your progress will be saved and you’ll return to the main menu.")}</p>
+   <button type="button" class="primary" id="exitCancel">${defenseText("إلغاء","Cancel")}</button>
+   <button type="button" class="secondary" id="exitConfirm">${defenseText("حفظ وخروج","Save and exit")}</button>
+  </section>`);
+  window.LastShelterGameAudio?.menu?.(true);
+  $("exitCancel").onclick=backToPause;
+  $("exitConfirm").onclick=()=>{if(game===currentGame&&game.paused)backToMenu();};
+  $("exitCancel").focus();
+ };
 }
 $("pauseBtn").onclick=()=>{
  if(freezeForPanel())showPausePanel();
@@ -10418,6 +10435,8 @@ $("homeZombieLab").hidden=!ROSTER;
 $("homeZombieLab").onclick=showLabMenu;$("labRestart").onclick=()=>{if(game?.lab)startZombieLab(game.lab.mode)};$("labExit").onclick=exitZombieLab;
 $("continueBtn").onclick=()=>startCampaign();
 $("closeModal").onclick=()=>{
+ const exitCancel=$("exitCancel");
+ if(exitCancel&&!$("modal").classList.contains("hidden")){exitCancel.click();return;}
  if(cinematic){cinematic.skip();return;}
  if(game?.doorTrial&&game.ended){exitDoorTrial();return;}
  const shopClose=$("modalContent").querySelector?.("#piShopClose,#piAccountClose,#lootGuideBack,#fortExit,#soundClose");
