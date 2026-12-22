@@ -76,7 +76,7 @@
    <p id="piOpeningStatus" class="pi-opening-status" role="status" data-no-i18n hidden></p>
    <button class="primary" id="continueBtn"><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span>دخول الملجأ</span></button>
    <button type="button" class="secondary" id="homeQuickGuide"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>جولة الأيقونات</span></button>
-   <button class="secondary" id="homeStory"><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"><span>قصة النداء الأخير</span></button>
+   <span id="homeStory" hidden inert aria-hidden="true" style="display:none!important"></span>
    <button type="button" class="secondary" id="homeLeaderboard" hidden><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"><span>تصنيف اللاعبين</span></button>
    <button class="secondary" id="homeProgress"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt="" draggable="false"><span>تقدّم الملجأ</span></button>
   <button class="secondary" id="homeShop"><img class="ui-glyph" src="assets/ui/icons/warehouse.svg" alt="" draggable="false"><span>متجر الملجأ</span></button>
@@ -131,7 +131,7 @@
   </div>
   <nav class="shelter-shortcuts" id="shelterShortcuts" aria-label="اختصارات الملجأ">
    <button type="button" class="mini" id="sideFold" data-no-i18n aria-expanded="true" aria-controls="sideFarm sideBag sideMissions sideMap sideSound" aria-label="إخفاء أيقونات اليسار" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
-   <button type="button" class="mini" id="sideFoldRight" data-no-i18n aria-expanded="true" aria-controls="sideWall sideCards sideShop sideCrew sideLeaderboard sideStory" aria-label="إخفاء أيقونات اليمين" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+   <button type="button" class="mini" id="sideFoldRight" data-no-i18n aria-expanded="true" aria-controls="sideWall sideCards sideShop sideCrew sideLeaderboard" aria-label="إخفاء أيقونات اليمين" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
    <button type="button" class="mini" id="sideRewardAd" data-no-i18n aria-label="متجر الجواهر" hidden><svg class="side-gem-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l5 6-11 12L1 10Z" fill="#66d4c1" stroke="#d4fff6" stroke-width="1.2"/><path d="M1 10h22M6 4l3 6 3 12 3-12 3-6" fill="none" stroke="#245b63" stroke-width="1.2"/><path d="m10 7 5 3-5 3z" fill="#fff5c5"/></svg></button>
    <button type="button" class="mini" id="sideCrew" data-painted-icon="crew" aria-label="الناجون" title="الناجون" hidden><img class="ui-glyph" src="assets/ui/hud-v141/crew.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideSound" data-painted-icon="sound" aria-label="كتم الصوت" title="كتم الصوت" aria-pressed="true"><img class="ui-glyph" id="sideSoundGlyph" src="assets/ui/hud-v141/sound.svg" alt="" draggable="false"></button>
@@ -140,7 +140,7 @@
    <button type="button" class="mini" id="sideMap" data-painted-icon="map" aria-label="خريطة الاستكشاف" title="خريطة الاستكشاف"><img class="ui-glyph" src="assets/loot-a/map-icon.webp" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideBag" data-painted-icon="bag" aria-label="حقيبة الناجي" title="حقيبة الناجي"><img class="ui-glyph" src="assets/loot-a/backpack-icon.webp" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideMissions" data-painted-icon="missions" aria-label="لوحة المهمات" title="لوحة المهمات" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""></button>
-   <button type="button" class="mini" id="sideStory" data-painted-icon="story" aria-label="دفتر قصة النداء الأخير" title="دفتر النداء الأخير"><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"></button>
+   <span id="sideStory" hidden inert aria-hidden="true" style="display:none!important"></span>
    <button type="button" class="mini" id="sideLeaderboard" hidden data-painted-icon="rank" aria-label="تصنيف اللاعبين" title="تصنيف اللاعبين"><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideCards" data-painted-icon="cards" aria-label="بطاقات اللعب" title="بطاقات اللعب"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""></button>
    <button type="button" class="mini" id="sideFarm" data-painted-icon="sprout" hidden aria-label="حقول الملجأ" title="حقول الملجأ"><span aria-hidden="true">🌱</span></button>
