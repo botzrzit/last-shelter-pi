@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="256", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="257", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -9243,7 +9243,7 @@ function showPausePanel(){
  if(game?.photoStudio){showPhotoPanel();return;}
  if(game?.fogRescue){showFogPause();return;}
  if(game?.buildTrial){showConstructionPause();return;}
- showModal(`<h2>إيقاف مؤقت</h2><p>تقدّم الملجأ محفوظ، والحشد يتوقف أثناء التوقف.</p><small>نسخة الاختبار ${BUILD_REV}</small><button class="primary" id="resume"><img class="ui-glyph" src="assets/ui/icons/play.webp" alt="" draggable="false"> متابعة</button><button class="secondary" id="exitGame">${glyph("save")}حفظ والعودة</button><button class="secondary" id="pauseSound">${glyph(sound?"sound-on":"sound-off")}${sound?"كتم الصوت":"تفعيل الصوت"}</button><button type="button" class="secondary" id="pauseMix">إعدادات الصوت</button>${missionsAllowed()?'<button type="button" class="secondary" id="pauseMissions" data-no-i18n>'+glyph("book")+defenseText("المهام","Missions")+'</button>':""}${buildQueuePauseButton()}<button class="secondary" id="pauseShop">${glyph("warehouse")}متجر الملجأ</button><button class="secondary" id="pausePiAccount">${glyph("account")} حساب Pi Network</button>`);
+ showModal(`<h2>إيقاف مؤقت</h2><p>تقدّم الملجأ محفوظ، والحشد يتوقف أثناء التوقف.</p><small>الإصدار ${BUILD_REV}</small><button class="primary" id="resume"><img class="ui-glyph" src="assets/ui/icons/play.webp" alt="" draggable="false"> متابعة</button><button class="secondary" id="exitGame">${glyph("save")}حفظ والعودة</button><button class="secondary" id="pauseSound">${glyph(sound?"sound-on":"sound-off")}${sound?"كتم الصوت":"تفعيل الصوت"}</button><button type="button" class="secondary" id="pauseMix">إعدادات الصوت</button>${missionsAllowed()?'<button type="button" class="secondary" id="pauseMissions" data-no-i18n>'+glyph("book")+defenseText("المهام","Missions")+'</button>':""}${buildQueuePauseButton()}<button class="secondary" id="pauseShop">${glyph("warehouse")}متجر الملجأ</button><button class="secondary" id="pausePiAccount">${glyph("account")} حساب Pi Network</button>`);
  $("resume").onclick=resumeGame;
  window.LastShelterGameAudio?.menu?.(true);
  $("pauseSound").onclick=toggleSound;
@@ -9668,10 +9668,9 @@ if($("door-sound"))$("door-sound").onclick=()=>{toggleSound();if(game?.doorTrial
 function showChallengeMenu(){
  if(game||PI_MODE||!FOG_RESCUE||!LAND?.passengerStation)return;
  const ar=fogAr(),locked=account()<FOG_CHAPTER_LEVEL;
- const soundTest=document.body?.dataset?.originalAudit==="2"&&window.LastShelterSoundTest;
  showModal(`<div class="building-panel facility-sheet" dir="${ar?"rtl":"ltr"}" data-no-i18n>
  <header class="facility-header"><div><h2 class="facility-title">${ar?"التحديات":"Challenges"}</h2><p>${fogCopy("safe")}</p></div></header>
- <div class="bag-body">${soundTest?`<article class="fog-card"><small>${ar?"أداة تجربة مستقلة":"Standalone test"}</small><h3>${ar?"اختبار الأصوات":"Sound Test"}</h3><p>${ar?"استمع إلى أصوات اللعبة كلٌّ على حدة دون تغيير حفظك.":"Listen to individual game sounds without changing your save."}</p><button type="button" class="primary" id="startSoundTest">${ar?"افتح اختبار الأصوات":"Open Sound Test"}</button></article>`:""}${window.LastShelterInteriorTrial?`<article class="fog-card"><small>${defenseText("تجربة مستقلة · اللوت في الداخل","Standalone trial · Loot indoors")}</small><h3>${defenseText("تفتيش البيوت","House Search")}</h3><p>${defenseText("ادخل بيتين ومخزنًا من الأبواب واجمع ست مؤن. لا يتغير حفظ القصة.","Enter two homes and a warehouse through their doors and collect six supplies. Your story save is unchanged.")}</p><button class="primary" type="button" id="startInteriorTrial">${defenseText("جرّب دخول البيوت","Try House Search")}</button>${window.LastShelterInteriorTrial.savedCount()?'<button class="secondary" type="button" id="resetInteriorTrial">'+defenseText("جولة جديدة","New run")+'</button>':""}</article>`:""}${vehicleLabCard()}${DOOR?`<article class="fog-card behind-door-card"><small>${doorText("tag")}</small><h3>${doorText("title")}</h3><p>${doorText("teaser")}</p>
+ <div class="bag-body">${window.LastShelterInteriorTrial?`<article class="fog-card"><small>${defenseText("تجربة مستقلة · اللوت في الداخل","Standalone trial · Loot indoors")}</small><h3>${defenseText("تفتيش البيوت","House Search")}</h3><p>${defenseText("ادخل بيتين ومخزنًا من الأبواب واجمع ست مؤن. لا يتغير حفظ القصة.","Enter two homes and a warehouse through their doors and collect six supplies. Your story save is unchanged.")}</p><button class="primary" type="button" id="startInteriorTrial">${defenseText("جرّب دخول البيوت","Try House Search")}</button>${window.LastShelterInteriorTrial.savedCount()?'<button class="secondary" type="button" id="resetInteriorTrial">'+defenseText("جولة جديدة","New run")+'</button>':""}</article>`:""}${DOOR?`<article class="fog-card behind-door-card"><small>${doorText("tag")}</small><h3>${doorText("title")}</h3><p>${doorText("teaser")}</p>
  <button class="primary" type="button" id="startDoorTrial">${defenseText("جرّب الصوت خلف الباب","Play The Sound Behind the Door")}</button></article>`:""}<article class="fog-card"><small>${ar?"محطة الحديد · مهمة إنقاذ":"Ironworks station · Rescue mission"}</small>
  <h3>${fogCopy("title")}</h3><p>${fogCopy("blurb")}</p>
  <p>${locked?defenseText("يفتح في المستوى 2 للحساب.","Unlocks at account level 2."):fogCampaignStatus()==="rescued"?defenseText("اكتمل في القصة · يمكنك إعادة التجربة.","Completed in the story · You can replay it."):""}</p>
@@ -9682,7 +9681,7 @@ function showChallengeMenu(){
  </div>
  <footer class="facility-footer"><button class="secondary" type="button" id="closeChallenges">${ar?"رجوع":"Back"}</button></footer></div>`);
  let selection=0;
- const choices=["startSoundTest","startInteriorTrial","resetInteriorTrial","startDoorTrial","startVehicleChallenge","startFogRescue","startHordeCardTrial"];
+ const choices=["startInteriorTrial","resetInteriorTrial","startDoorTrial","startFogRescue","startHordeCardTrial"];
  function trial(id,scope,run){
   const button=$(id);
   if(!button||button.disabled)return;
@@ -9702,19 +9701,12 @@ function showChallengeMenu(){
   closeModal();unlockSound(true);
   window.LastShelterInteriorTrial.open({ar,reset,back:showChallengeMenu,sound:type=>playSfx(type==="loot"?"pickup":"door_latch",{gain:type==="innerDoor"?.28:.44})});
  }
- if(soundTest&&$("startSoundTest"))$("startSoundTest").onclick=()=>{
-  selection++;
-  const back=()=>{showChallengeMenu();$("startSoundTest")?.focus();};
-  showModal('<div id="soundTestMount"></div>');
-  soundTest.open($("soundTestMount"),{ar,back});
- };
  trial("startInteriorTrial","houses",()=>startHouses(false));
  trial("resetInteriorTrial","houses",()=>startHouses(true));
  trial("startDoorTrial","door",startDoorTrial);
- trial("startVehicleChallenge","vehicle",()=>startVehicleLab());
  if(!locked)trial("startFogRescue","fog",()=>startFogRescue());
  trial("startHordeCardTrial","horde",startHordeCardTrial);
- $("closeChallenges").onclick=()=>{selection++;for(const scope of ["houses","door","vehicle","fog","horde","campaign"])window.LastShelterAssetLoader?.hide(scope);closeModal();};
+ $("closeChallenges").onclick=()=>{selection++;for(const scope of ["houses","door","fog","horde","campaign"])window.LastShelterAssetLoader?.hide(scope);closeModal();};
 }
 function startFogRescue({campaign=false}={}){
  if(game||constructionSave||arenaSave||PI_MODE||account()<FOG_CHAPTER_LEVEL||!FOG_RESCUE||!LAND?.passengerStation||!ROSTER||WW<FOG_BOUNDS.right||!playerMayEnter(campaign?"campaign":"fog"))return false;
@@ -9980,7 +9972,7 @@ function showConstructionPause(){
  if(game?.crewTrial){$("trialCrewPanel").onclick=openCrew;$("trialCrewShop").onclick=()=>openPiShop(true,"crewboost");}
  $("trialResume").onclick=resumeGame;$("trialRefill").onclick=refillConstruction;$("trialExit").onclick=exitConstructionTrial;
 }
-$("homeBuildTrial").onclick=showConstructionMenu;
+
 /* Store imagery uses an isolated maximum-progress save, never the player's campaign. */
 const PHOTO_SCENES=Object.freeze({
  camp:Object.freeze({label:"الملجأ من بعيد",x:900,y:665,fx:900,fy:584,w:1220,h:850}),
@@ -10171,8 +10163,7 @@ function exitPhotoStudio(){
  $("photoStudioTools")?.remove?.();document.body.classList.remove("photo-studio-active","photo-studio-clean");
  return exitConstructionTrial();
 }
-const photoHome=$("homePhotoStudio");
-if(photoHome){photoHome.hidden=PI_MODE||!LEADERS?.entries?.length;photoHome.onclick=startPhotoStudio;}
+
 
 const LAB_ARENA=Object.freeze({left:2520,right:3280,top:2390,bottom:2980});
 const LAB_X=2900,LAB_Y=2700;
@@ -10431,8 +10422,7 @@ function drawVehicleLab(s,cam,w,h){
  VL.particles(ctx,s);
 }
 
-$("homeZombieLab").hidden=!ROSTER;
-$("homeZombieLab").onclick=showLabMenu;$("labRestart").onclick=()=>{if(game?.lab)startZombieLab(game.lab.mode)};$("labExit").onclick=exitZombieLab;
+
 $("continueBtn").onclick=()=>startCampaign();
 $("closeModal").onclick=()=>{
  const exitCancel=$("exitCancel");

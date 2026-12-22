@@ -6,7 +6,7 @@ const store=window.LastShelterStaticAssets;
 if(!bar||!pct||!message||!store)return;
 const retained=new Map(),loads=new Map(),completed=new Set();
 const imagePath=/\.(?:webp|png|jpe?g|svg)(?:\?|$)/i;
-const cacheRelease=256,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
+const cacheRelease=257,cacheWorker="/pi-static-cache.js?v="+cacheRelease;
 let files,entries,critical,pending,done=false,setup,state="loading",wakeup;
 const tr=(key,fallback)=>window.LastShelterPiLocale?.text(key,fallback)??fallback;
 let sw;
