@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="257", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="258", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -741,9 +741,10 @@ function readArmory(record){
  return {owned,equipped,ammo:armoryAmmo(a?.ammo??record?.inventory?.ammo??record?.ammo),receipts,bow,arrows,bowGuard};
 }
 const defaults={coins:120,...(ORIGINAL_GEM_SHOP?{gems:0}:{}),crew:CREW?.read(),armory:readArmory(null),forage:{...emptyForage},wood:80,scrap:55,stone:0,med:3,upgrades:{hq:1,wall:0,bench:0,health:0,scavenger:0,workshop:0,sentinel:0,"sentinel-2":0,sawmill:0,mason:0,cistern:0,"produce-store":0,restaurant:0},
- playerXP:0,accountXP:0,totalKills:0,night:1,energy:100,energyDay:0,sprintDistance:0,bestNight:0,recyclingAt:0,sawmillAt:0};
+ playerXP:0,accountXP:0,totalKills:0,night:1,energy:100,energyDay:0,energyRegenAt:0,sprintDistance:0,bestNight:0,recyclingAt:0,sawmillAt:0};
 let save=load(),game=null,arenaSave=null,constructionSave=null,raf=0,last=0,keys={},sound=save.soundEnabled!==false,audio=null;
 window.LastShelterWildlifeAudio?.listen?.(()=>game?.player);
+function homeMusicReady(){return !!(!document.hidden&&$("home")?.classList?.contains?.("active")&&!$("app")?.hidden);}
 function unlockSound(uiOnly=Boolean(game?.hordeCardTrial||game?.doorTrial||(game?.fogRescue&&!game.fogRescue.campaign)||game?.vehicleLab)){
  if(!sound||typeof window==="undefined")return;
  const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
@@ -752,6 +753,7 @@ function unlockSound(uiOnly=Boolean(game?.hordeCardTrial||game?.doorTrial||(game
   if(audio.state==="suspended")audio.resume().catch(()=>{});
   window.LastShelterGameAudio?.setMuted(!sound);
   window.LastShelterGameAudio?.attach(audio,{natureGain:PI_MODE?1:.70,uiOnly});
+  if(homeMusicReady())window.LastShelterGameAudio?.menu?.(true);
   window.LastShelterAudio?.setMuted(!sound);
   if(uiOnly!==true)window.LastShelterAudio?.init(audio);
  }catch(_){}
@@ -847,11 +849,52 @@ function gain(p,a){
  const prior=account(),old=character();
  save.playerXP+=p;save.accountXP+=a;
  const now=account(),next=character();
+ // Only an earned survivor level restores energy. Keep any paid surplus and
+ // discard the old partial regeneration interval once the meter is full.
+ if(next>old&&energyRegenAllowed()){
+  save.energy=Math.max(ENERGY_REGEN_CAP,Number.isFinite(save.energy)?save.energy:0);
+  save.energyRegenAt=0;
+ }
  if(game&&next>old)syncSurvivorStats(game);
  if(game&&now>prior){playSfx("eventLevelUp",{gain:.67});toast("الحساب وصل إلى المستوى "+now+" · راجع الفتح الجديد")}
  else if(game&&next>old){playSfx("eventLevelUp",{gain:.54});toast("الشخصية وصلت إلى المستوى "+next);}
 }
-function energy(){if(!save.energyDay||Date.now()-save.energyDay>=DAY){save.energy=100;save.energyDay=Date.now();persist()}return save.energy}
+const ENERGY_REGEN_CAP=100, ENERGY_REGEN_MS=5*60*1000;
+// Persist a wall-clock checkpoint, not a daily refill. A full meter has no
+// pending regeneration, and excess purchased energy is never truncated.
+function settleEnergy(record,now=Date.now()){
+ if(!record||!Number.isFinite(record.energy)||!Number.isFinite(now)||now<=0)return false;
+ if(record.energy>=ENERGY_REGEN_CAP){
+  if(record.energyRegenAt===0)return false;
+  record.energyRegenAt=0;return true;
+ }
+ const at=record.energyRegenAt;
+ // energyDay only marked the old daily refill, not the time of expenditure.
+ // For a legacy save, preserve its balance and start its first new interval now.
+ if(!Number.isFinite(at)||at<=0){record.energyRegenAt=now;return true;}
+ // Never move the checkpoint backwards or grant energy twice after a clock rollback.
+ if(now<at)return false;
+ const restored=Math.floor((now-at)/ENERGY_REGEN_MS);
+ if(restored<1)return false;
+ record.energy=Math.min(ENERGY_REGEN_CAP,record.energy+restored);
+ record.energyRegenAt=record.energy>=ENERGY_REGEN_CAP?0:at+restored*ENERGY_REGEN_MS;
+ return true;
+}
+function energyRegenAllowed(){
+ return !(game?.lab||game?.buildTrial||game?.photoStudio||game?.vehicleLab||arenaSave||constructionSave||window.LastShelterCloudSave?.restoring)
+  &&(!PI_NETWORK||!!window.LastShelterPiLogin?.isVerified())&&(!window.LastShelterLegal||window.LastShelterLegal.ready());
+}
+function energy(){
+ if(energyRegenAllowed()&&settleEnergy(save))persist();
+ return save.energy;
+}
+function refreshEnergyClock(){
+ if(document.hidden||!energyRegenAllowed())return;
+ const current=String(energy());
+ for(const id of ["homeEnergy","energy"]){
+  const node=$(id);if(node&&node.textContent!==current)node.textContent=current;
+ }
+}
 function capture(){
  const g=game;if(!g)return;
  if(g.work?.gateSupply)save.gateSupply=gateSupplyCheckpoint(g.work.gateSupply);
@@ -889,6 +932,7 @@ function persist(){
  if(PI_NETWORK&&!window.LastShelterPiLogin?.isVerified())return;
  if(window.LastShelterLegal&&!window.LastShelterLegal.ready())return;
  if(game?.lab||arenaSave||constructionSave)return;
+ if(energyRegenAllowed())settleEnergy(save);
  capture();
  try{localStorage.setItem(SAVEKEY,JSON.stringify(save));$("saveStatus").textContent="تم الحفظ";window.LastShelterCloudSave?.schedule();
   try{window.LastShelterLeaderboard?.schedule?.(leaderboardStats());}catch{/* ranking must never interrupt local saves */}
@@ -920,7 +964,7 @@ function toast(msg,options){
  el.textContent=msg;el.classList.add("show");clearTimeout(toast.tm);
  toast.tm=setTimeout(()=>{el.textContent="";el.classList.remove("show");},2600);
 }
-function show(id){if(id!=="gameScreen"){fogArrivalPanel(null);window.LastShelterHordeCinema?.hide($("hordeCinematic"));endDefenseBriefing(game);$("gameScreen")?.classList?.remove("defense-briefing-active");defenseBriefingPanel(null,null);}toast.queue?.clear();keys={};resetPad();clearAttack();if(id!=="gameScreen")window.LastShelterGameAudio?.stop();window.LastShelterPlayHud?.reset();document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.body.classList.toggle("game-active",id==="gameScreen")}
+function show(id){if(id!=="gameScreen"){fogArrivalPanel(null);window.LastShelterHordeCinema?.hide($("hordeCinematic"));endDefenseBriefing(game);$("gameScreen")?.classList?.remove("defense-briefing-active");defenseBriefingPanel(null,null);}toast.queue?.clear();keys={};resetPad();clearAttack();if(id!=="gameScreen"&&id!=="home")window.LastShelterGameAudio?.stop();if(id==="gameScreen")window.LastShelterGameAudio?.menu?.(false);window.LastShelterPlayHud?.reset();document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.body.classList.toggle("game-active",id==="gameScreen");if(id==="home"&&sound)window.LastShelterGameAudio?.menu?.(true)}
 function refreshHome(previewSafe=false){
  $("homeEnergy").textContent=previewSafe?save.energy:energy();$("homeWood").textContent=save.wood;$("homeScrap").textContent=save.scrap;$("homeMed").textContent=save.med;$("homeStone").textContent=save.stone;
  $("homeHQ").src=hqAsset(level("hq"));
@@ -4619,7 +4663,7 @@ function build(){if(!game||game.homeRoom||game.fogArrival||game.defenseBriefing|
 function heal(){if(!game||game.fogArrival||game.lab||game.ended||game.paused)return;if(supplyMed()<=0){toast("لا توجد حقائب إسعاف");return}if(game.health>=game.maxHealth){toast("الصحة ممتلئة");return}if(fieldBagAllowed()&&fieldCargo().med>0)save.fieldCargo.med--;else save.med--;if($("med"))$("med").textContent=supplyMed();const before=game.health;game.health=Math.min(game.maxHealth,game.health+medHeal(level("health")));$("health").textContent=Math.ceil(game.health);playSfx("eventMedkitOpen",{gain:.66});playSfx("survivorRecovery",{gain:.32});playCue("heal");persist();toast("استعدت "+Math.round(game.health-before)+" نقطة صحة");missionEvent({type:"heal",amount:1})}
 function stopStoryAudio(){window.LastShelterSoundTest?.close?.();$("modalContent").querySelector?.("#storyTapeAudio")?.pause?.()}
 function showModal(html){stopTimedModal();if(game?.paused)window.LastShelterGameAudio?.stop();stopStoryAudio();stopSupplyTicker();resetPad();clearAttack();$("modalContent").innerHTML=html;$("modal").classList.remove("hidden")}
-function closeModal(){window.LastShelterGameAudio?.menu?.(false);stopTimedModal();stopStoryAudio();stopSupplyTicker();stopFarmTicker();$("modal").classList.add("hidden")}
+function closeModal(){window.LastShelterGameAudio?.menu?.(homeMusicReady()&&sound);stopTimedModal();stopStoryAudio();stopSupplyTicker();stopFarmTicker();$("modal").classList.add("hidden")}
 function resumeGame(){
  if(game?.fortHidden&&FORT){game.fortHidden=false;game.fortVisit=null;Object.assign(game.player,FORT.exit,{dirX:0,dirY:1});game.fortCooldown=1.2;persist();}
  closeModal();
@@ -4635,7 +4679,7 @@ document.addEventListener("visibilitychange",()=>{
  // Freeze active simulation time in a hidden tab, including when Android suspends rAF.
  last=performance.now();
  if(document.hidden){game?.carFX?.sfx?.stop();window.LastShelterGameAudio?.stop();if(game?.vehicleLab)VL.stopAudio(game.vehicleLab);keys={};resetPad();clearAttack()}
- else if(game?.paused&&$("resume")&&!$("modal").classList.contains("hidden"))window.LastShelterGameAudio?.menu?.(true);
+ else {refreshEnergyClock();if(sound&&(homeMusicReady()||game?.paused&&$("resume")&&!$("modal").classList.contains("hidden")))window.LastShelterGameAudio?.menu?.(true);}
 });
 
 function advanceHordeFrame(g,seconds){
@@ -5239,7 +5283,7 @@ function updateSoundscape(g,dt){
  const nearRiver=river&&Math.abs(p.x-(river.left+river.right)/2)<540&&Math.abs(p.y-river.y)<380;
  const nearPonds=PONDS?.ponds?.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<310);
  let zone="forest";
- if(inShelterLootZone(p.x,p.y))zone="shelter";
+ if(g.homeRoom?.plan?.source==="shelter"||inShelterLootZone(p.x,p.y))zone="shelter";
  else if(insideAudioBox(p,a?.industry,120))zone="ironworks";
  else if(insideAudioBox(p,a?.water,80)||nearRiver||nearPonds)zone="water";
  else if(insideAudioBox(p,a?.town)||insideAudioBox(p,a?.city))zone="town";
@@ -6666,10 +6710,39 @@ function drawFacilityFoundation(f,cam,w,h){
  if(active){const t=logisticsText(LOGISTICS.remaining(active));ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillStyle="#f8d683";ctx.fillText(t,f.x,f.y-f.hh-6);}
  ctx.restore();
 }
+// The resource plates float over the arena. Move their overlapping labels into
+// the visible area without changing building positions or camera movement.
+let facilityLabelHud=[];
+function resourceLabelObstacles(cam,scale){
+ if(!canvas.getBoundingClientRect||!document.querySelectorAll)return [];
+ const frame=canvas.getBoundingClientRect(),portrait=matchMedia("(orientation: portrait)").matches;
+ const sx=canvas.clientWidth/Math.max(1,portrait?frame.height:frame.width)/scale;
+ const sy=canvas.clientHeight/Math.max(1,portrait?frame.width:frame.height)/scale;
+ const rectangles=[];
+ for(const el of document.querySelectorAll("#topSupplyDock .quick-resources,.game-footer .quick-resources,#survivorDock")){
+  const r=el.getBoundingClientRect();
+  if(!r.width||!r.height||getComputedStyle(el).visibility==="hidden")continue;
+  const left=portrait?r.top-frame.top:r.left-frame.left;
+  const right=portrait?r.bottom-frame.top:r.right-frame.left;
+  const top=portrait?frame.right-r.right:r.top-frame.top;
+  const bottom=portrait?frame.right-r.left:r.bottom-frame.top;
+  rectangles.push({left:cam.x+left*sx,right:cam.x+right*sx,top:cam.y+top*sy,bottom:cam.y+bottom*sy,upper:top+bottom<(portrait?frame.width:frame.height)});
+ }
+ return rectangles;
+}
+function safeFacilityLabelY(x,y,halfWidth,obstacles){
+ for(const r of obstacles){
+  if(x+halfWidth<=r.left||x-halfWidth>=r.right||y+16<=r.top||y-16>=r.bottom)continue;
+  y=r.upper?r.bottom+20:r.top-20;
+ }
+ return y;
+}
 function drawFacilityLabel(f,l,next,j,y){
  if(game?.photoStudio?.clean)return;
  ctx.textAlign="center";ctx.font="bold 11px sans-serif";ctx.lineJoin="round";ctx.lineWidth=3;
- ctx.strokeStyle="#202622";ctx.strokeText(worldText(f.name),f.x,y-3);ctx.fillStyle="#eff5d9";ctx.fillText(worldText(f.name),f.x,y-3);
+ const name=worldText(f.name);
+ y=safeFacilityLabelY(f.x,y,Math.max(j?21:12,(ctx.measureText?.(name)?.width??name.length*6)/2+2),facilityLabelHud);
+ ctx.strokeStyle="#202622";ctx.strokeText(name,f.x,y-3);ctx.fillStyle="#eff5d9";ctx.fillText(name,f.x,y-3);
  const badge=j?String(l)+" → "+next:String(l),bw=j?37:21,bx=f.x-bw/2,by=y+1;
  ctx.fillStyle="#24291f";ctx.fillRect(bx,by,bw,14);ctx.strokeStyle=l?"#d5a866":"#637b7b";ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,bw-1,13);
  ctx.direction="ltr";ctx.fillStyle=l?"#ffe0a6":"#b9d1cf";ctx.fillText(badge,f.x,by+10.5);
@@ -7262,7 +7335,7 @@ function livingGroundClear(x,y){
  }
  return true;
 }
-function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!vh)return;ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();const cam=camera();if(!PI_MODE)refreshFarmNearby(g,cam,scale);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);
+function render(){const g=game,{scale,w:vw,h:vh}=viewFrame(),w=WW,h=HH;if(!vw||!vh)return;ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();const cam=camera();facilityLabelHud=g.photoStudio?[]:resourceLabelObstacles(cam,scale);if(!PI_MODE)refreshFarmNearby(g,cam,scale);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);
  if(g.vehicleLab){drawVehicleLab(g.vehicleLab,cam,vw,vh);ctx.restore();return;}
  if(g.lab){drawLab(g,cam,vw,vh);ctx.restore();return;}
  if(g.homeRoom){drawHouseInterior(g,cam,vw,vh);ctx.restore();return;}
@@ -10477,6 +10550,8 @@ function toggleSound(){sound=!sound;if(game?.carFX){if(sound)game.carFX.sfx?.unl
 soundButton.onclick=toggleSound;
 document.addEventListener("click",event=>{
  if(!event.isTrusted||!sound)return;
+ // Playback must start or resume only after a genuine user gesture.
+ if(homeMusicReady()&&audio?.state!=="running")unlockSound(true);
  const button=event.target?.closest?.("button:not(:disabled),summary");
  if(!button||button.matches(".it-stick")||button.closest?.("#soundTestMount")||button.id==="closeModal"&&$("soundTestMount")||["soundBtn","sideSound","pauseSound","soundTest","startSoundTest"].includes(button.id))return;
  unlockSound(true);window.LastShelterGameAudio?.play("ui_click",{gain:.66});
@@ -10493,4 +10568,5 @@ addEventListener("fullscreenchange",()=>{
 addEventListener("pagehide",()=>{window.LastShelterGameAudio?.stop();if(game)persist()});
 setupOriginalConsole();
 refreshHome();
+if(typeof window.setInterval==="function")window.setInterval(refreshEnergyClock,1000);
 })();

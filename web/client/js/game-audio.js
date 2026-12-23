@@ -34,7 +34,7 @@ const mapped=Object.freeze({
  shot:"rifle",attack:"melee"
 });
 const voices=new Set(["zombie","zombieAmbient","zombieGrowl","zombieMoan","zombieAlert","zombieAttack"]);
-let director=null,context=null,muted=false,activeKey="",warmOnce=false;
+let director=null,context=null,muted=false,activeKey="",warmOnce=false,menuWanted=false;
 let baseDirector=null;
 const failed=new Set();
 const failedUntil=new Map();
@@ -64,7 +64,8 @@ function reset(){
  Object.assign(mix,DEFAULT);apply();write();
 }
 function stop(){
- if(!activeKey&&!director?.loops.size)return;
+ menuWanted=false;
+ if(!activeKey&&!director?.loops?.size)return;
  activeKey="";
  director?.silenceWorld();
 }
@@ -76,7 +77,7 @@ function setMuted(n){
 function attach(audio,{natureGain=1,uiOnly=false}={}){
  if(!audio||audio.state==="closed")return false;
  if(context!==audio){
-  stop();context=audio;failed.clear();failedUntil.clear();wildlifePending.clear();warmOnce=false;
+  const resumeMenu=menuWanted;stop();menuWanted=resumeMenu;context=audio;failed.clear();failedUntil.clear();wildlifePending.clear();warmOnce=false;
   director=new lib.AudioDirector(catalog,{base:"assets/soundscape-v124/",contextFactory:()=>audio,natureGain,
    fetcher:url=>url.startsWith("assets/soundscape-v124/reviewed-ls-dec19/")
     ? window.LastShelterReviewedAudioBytes(url.slice("assets/soundscape-v124/".length)).then(b=>new Response(b))
@@ -86,11 +87,11 @@ function attach(audio,{natureGain=1,uiOnly=false}={}){
   apply();director.mute(muted);baseDirector.mute(muted);
  }
  if(muted)return false;
- if(!director.unlocked){
-  const unlock=director.unlock();
+ if(!director.unlocked||audio.state!=="running"){
+  const d=director,unlock=d.unlock();
   void baseDirector.unlock();
-  unlock?.then?.(ok=>{if(ok)director?.warm("ui_click");});
- }
+  unlock?.then?.(ok=>{if(ok&&d===director&&!muted){d.warm("ui_click");syncMenu();}});
+ }else syncMenu();
  if(!uiOnly&&!warmOnce){warmOnce=true;void director.unlock().then(ok=>{if(ok){for(const k of [...(audit?["step_wood","coins"]:["step_dirt","step_hard"]),"run_dirt","run_grass","wood_chop","bow","tree_fall","tree_land",...Object.keys(wildlife)])director?.warm(k);if(natureGain<1)for(const k of audit?["run_dirt","run_grass"]:["step_dirt","step_hard","step_grass","step_wood","run_dirt","run_grass"])baseDirector?.warm(k);}});}
  return director.unlocked;
 }
@@ -135,21 +136,26 @@ function voice(name,played){
  director.duckMusic(name==="zombieMoan"?1.25:.62);
 }
 function scene(value){
+ menuWanted=false;
  if(!value||muted||!director?.unlocked){
   if(activeKey)stop();
   return;
  }
  const w={
-  zone:value.zone,hideShelterMusic:audit,night:!!value.night,raining:!!value.raining,gravel:!!value.driving,campfire:!!value.campfire,
+  zone:value.zone,hideShelterMusic:false,night:!!value.night,raining:!!value.raining,gravel:!!value.driving,campfire:!!value.campfire,
   threat:value.threat>=.76?.86:value.threat>=.45?.58:0
  };
  const key=JSON.stringify(w);
  if(key!==activeKey){activeKey=key;void director.world(w).catch(()=>{});}
 }
+function syncMenu(){
+ if(!menuWanted||muted||!director?.unlocked||context?.state!=="running")return;
+ if(activeKey!=="shelter-menu"){activeKey="shelter-menu";void director.world({menu:true}).catch(()=>{});}
+}
 function menu(active){
  if(!audit)return;
- if(!active||muted||!director?.unlocked){if(activeKey==="shelter-menu")stop();return;}
- if(activeKey!=="shelter-menu"){activeKey="shelter-menu";void director.world({menu:true}).catch(()=>{});}
+ if(!active){menuWanted=false;if(activeKey==="shelter-menu")stop();return;}
+ menuWanted=true;syncMenu();
 }
 window.LastShelterGameAudio=Object.freeze({attach,warm,known,play,voice,scene,menu,stop,setMuted,volume,reset,snapshot,channels,apply,soundTestCatalog});
 })();
