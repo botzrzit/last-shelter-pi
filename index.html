@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/language-menu.css?v=39">
 <script src="js/language-menu.js?v=39"></script>
 <script src="js/crew-names.js?v=41"></script>
-<script src="js/i18n.js?v=200"></script>
+<script src="js/i18n.js?v=258"></script>
 <link rel="stylesheet" href="css/cloud-save.css?v=130">
 <link rel="stylesheet" href="css/photo-studio.css?v=113">
 <link rel="stylesheet" href="css/play-hud.css?v=135">
@@ -56,8 +56,8 @@
  </div>
 </section>
 <script src="js/pi-gate-locale.js?v=252"></script>
-<script src="js/pi-asset-store.js?v=256"></script>
-<script src="js/pi-assets-loader.js?v=256"></script>
+<script src="js/pi-asset-store.js?v=259"></script>
+<script src="js/pi-assets-loader.js?v=259"></script>
 <main id="app" hidden inert>
  <header class="topbar">
   <div class="brand"><span class="brand-mark">LS</span><div><b>الملاذ الأخير</b><small>الملاذ الأخير · بروتوكول البقاء</small></div></div>
@@ -72,20 +72,15 @@
   <div class="hero">
    <div class="eyebrow">عالم واحد · ملجأ واحد</div>
    <h1>الملاذ الأخير</h1>
-   <p class="eyebrow" data-no-i18n>Pi Mainnet · v256</p>
+   <p class="eyebrow" data-no-i18n>Pi Mainnet · v259</p>
    <p id="piOpeningStatus" class="pi-opening-status" role="status" data-no-i18n hidden></p>
    <button class="primary" id="continueBtn"><img class="ui-glyph" src="assets/ui/icons/home.webp" alt="" draggable="false"><span>دخول الملجأ</span></button>
    <button type="button" class="secondary" id="homeQuickGuide"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""><span>جولة الأيقونات</span></button>
-   <button class="secondary" id="homeStory"><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"><span>قصة النداء الأخير</span></button>
-   <button class="secondary" id="homeZombieLab"><img class="ui-glyph" src="assets/ui/icons/skull.svg" alt="" draggable="false"><span>ساحة اختبار الزومبي</span></button>
-   <button class="secondary" id="homeBuildTrial"><img class="ui-glyph" src="assets/ui/icons/build.webp" alt="" draggable="false"><span>اختبار البناء والترقية</span></button>
-   <button type="button" class="secondary" id="homeChallenges" data-no-i18n hidden><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"><span id="challengeHomeLabel">التحديات</span></button>
-   <button type="button" class="secondary" id="homePhotoStudio" hidden><img class="ui-glyph" src="assets/ui/icons/photo.svg" alt="" draggable="false"><span>ساحة تصوير المتاجر</span></button>
+   <span id="homeStory" hidden inert aria-hidden="true" style="display:none!important"></span>
    <button type="button" class="secondary" id="homeLeaderboard" hidden><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"><span>تصنيف اللاعبين</span></button>
    <button class="secondary" id="homeProgress"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt="" draggable="false"><span>تقدّم الملجأ</span></button>
   <button class="secondary" id="homeShop"><img class="ui-glyph" src="assets/ui/icons/warehouse.svg" alt="" draggable="false"><span>متجر الملجأ</span></button>
   <button type="button" class="secondary" id="homePiAccount" hidden><img class="ui-glyph" src="assets/ui/icons/account.svg" alt="" draggable="false"><span>تسجيل الدخول بحساب Pi Network</span></button>
-  <a hidden class="secondary" id="homeFirePreview" href="crew-fire-preview.html" target="_blank" rel="noopener"><img class="ui-glyph" src="assets/ui/icons/attack.svg" alt=""><span>معاينة حركات إطلاق النار</span></a>
   </div>
   <div class="home-side"><div class="survivor-card">
    <div class="card-kicker">قاعدة الناجين</div>
@@ -136,7 +131,7 @@
   </div>
   <nav class="shelter-shortcuts" id="shelterShortcuts" aria-label="اختصارات الملجأ">
    <button type="button" class="mini" id="sideFold" data-no-i18n aria-expanded="true" aria-controls="sideFarm sideBag sideMissions sideMap sideSound" aria-label="إخفاء أيقونات اليسار" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
-   <button type="button" class="mini" id="sideFoldRight" data-no-i18n aria-expanded="true" aria-controls="sideWall sideCards sideShop sideCrew sideLeaderboard sideStory" aria-label="إخفاء أيقونات اليمين" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+   <button type="button" class="mini" id="sideFoldRight" data-no-i18n aria-expanded="true" aria-controls="sideWall sideCards sideShop sideCrew sideLeaderboard" aria-label="إخفاء أيقونات اليمين" hidden><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
    <button type="button" class="mini" id="sideRewardAd" data-no-i18n aria-label="متجر الجواهر" hidden><svg class="side-gem-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l5 6-11 12L1 10Z" fill="#66d4c1" stroke="#d4fff6" stroke-width="1.2"/><path d="M1 10h22M6 4l3 6 3 12 3-12 3-6" fill="none" stroke="#245b63" stroke-width="1.2"/><path d="m10 7 5 3-5 3z" fill="#fff5c5"/></svg></button>
    <button type="button" class="mini" id="sideCrew" data-painted-icon="crew" aria-label="الناجون" title="الناجون" hidden><img class="ui-glyph" src="assets/ui/hud-v141/crew.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideSound" data-painted-icon="sound" aria-label="كتم الصوت" title="كتم الصوت" aria-pressed="true"><img class="ui-glyph" id="sideSoundGlyph" src="assets/ui/hud-v141/sound.svg" alt="" draggable="false"></button>
@@ -145,7 +140,7 @@
    <button type="button" class="mini" id="sideMap" data-painted-icon="map" aria-label="خريطة الاستكشاف" title="خريطة الاستكشاف"><img class="ui-glyph" src="assets/loot-a/map-icon.webp" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideBag" data-painted-icon="bag" aria-label="حقيبة الناجي" title="حقيبة الناجي"><img class="ui-glyph" src="assets/loot-a/backpack-icon.webp" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideMissions" data-painted-icon="missions" aria-label="لوحة المهمات" title="لوحة المهمات" hidden><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""></button>
-   <button type="button" class="mini" id="sideStory" data-painted-icon="story" aria-label="دفتر قصة النداء الأخير" title="دفتر النداء الأخير"><img class="ui-glyph" src="assets/ui/icons/story-radio.svg" alt="" draggable="false"></button>
+   <span id="sideStory" hidden inert aria-hidden="true" style="display:none!important"></span>
    <button type="button" class="mini" id="sideLeaderboard" hidden data-painted-icon="rank" aria-label="تصنيف اللاعبين" title="تصنيف اللاعبين"><img class="ui-glyph" src="assets/ui/icons/rank.svg" alt="" draggable="false"></button>
    <button type="button" class="mini" id="sideCards" data-painted-icon="cards" aria-label="بطاقات اللعب" title="بطاقات اللعب"><img class="ui-glyph" src="assets/ui/icons/book.webp" alt=""></button>
    <button type="button" class="mini" id="sideFarm" data-painted-icon="sprout" hidden aria-label="حقول الملجأ" title="حقول الملجأ"><span aria-hidden="true">🌱</span></button>
@@ -160,14 +155,14 @@
 <script src="js/zombie-leaders.js?v=44"></script>
 <script src="js/zombie-original-art.js?v=237"></script>
 <script src="js/loot-catalog.js?v=197-189"></script>
-<script src="js/pi-shop.js?v=255"></script>
-<script src="js/pi-gems.js?v=249"></script>
+<script src="js/pi-shop.js?v=259"></script>
+<script src="js/pi-gems.js?v=259"></script>
 <script src="js/shelter-audio.js?v=233"></script>
 <script src="js/soundscape-catalog.js?v=185"></script>
 <script src="js/soundscape-director.js?v=235"></script>
 <script src="js/reviewed-audio.js?v=201"></script>
 <script src="js/wildlife-audio.js?v=242"></script>
-<script src="js/game-audio.js?v=236"></script>
+<script src="js/game-audio.js?v=258"></script>
 <script src="js/world-art.js?v=252"></script>
 <script src="js/world-encounters.js?v=125"></script>
 <script src="js/landscape-paint.js?v=32"></script>
@@ -304,6 +299,5 @@
 <script src="js/wolf.js?v=247"></script>
 <script src="js/axe-impact.js?v=230"></script>
 <script src="js/rock-impact.js?v=230"></script>
-<script src="js/sound-test.js?v=236"></script>
-<script src="js/pi-login-gate.js?v=256"></script>
+<script src="js/pi-login-gate.js?v=259"></script>
 </body></html>

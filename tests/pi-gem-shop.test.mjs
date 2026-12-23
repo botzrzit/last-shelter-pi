@@ -46,3 +46,73 @@ test('client requests only opted-in rewarded ads and never credits a skipped ad'
  await assert.rejects(window.LastShelterGems.viewAd(pi),/incomplete/);
  pi.nativeFeaturesList=async()=>[];await assert.rejects(window.LastShelterGems.viewAd(pi),/unsupported/);
 });
+test('v2 repeats consumables by UUID; legacy clients never receive repeat receipts',async()=>{
+ const id='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',orders=[{sku:'ammo',orderId:id}],calls=[];
+ const {endpoint}=build({run:async(...args)=>{calls.push(args);return {result:'ok',gems:45,items:['ammo','pistol'],orders};}});
+ const v2=(path,body)=>new Request('https://fixture.invalid'+GEM_PATH+path+'?v=2',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+ assert.equal((await endpoint(v2('/buy',{sku:'ammo'}),env)).status,400);
+ assert.equal((await endpoint(v2('/buy',{sku:'pistol',requestId:id}),env)).status,400);
+ const response=await endpoint(v2('/buy',{sku:'ammo',requestId:id,cost:1}),env);
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.equal(data.receipts.length,3);
+ assert.deepEqual(data.receipts[2],{sku:'ammo',orderId:id,grants:{ammo:60}});
+ assert.deepEqual(calls.slice(-2),[['status',owner,null,null,null,null],['buy',owner,'ammo',35,id,null]]);
+ const legacy=await (await endpoint(request(),env)).json();
+ assert.equal(legacy.receipts.length,2);
+ assert(legacy.receipts.every(x=>x.orderId===undefined));
+});
+test('repeat transaction is blocked before debit when migration is absent',async()=>{
+ const calls=[];
+ const {endpoint}=build({run:async(...args)=>{calls.push(args);return {result:'ok',gems:100,items:[]}}});
+ const r=await endpoint(new Request('https://fixture.invalid'+GEM_PATH+'/buy?v=2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sku:'ammo',requestId:attempt})}),env);
+ assert.equal(r.status,503);assert.equal((await r.json()).error,'receipt_migration_required');
+ assert.deepEqual(calls,[['status',owner,null,null,null,null]]);
+});
+test('two different repeat receipt IDs grant twice; legacy and replay grant only once',()=>{
+ const src=fs.readFileSync(new URL('../web/client/js/game.js',import.meta.url),'utf8');
+ const code=src.slice(src.indexOf('function deliverGemPack('),src.indexOf('function recoverPiPacks('));
+ let ownerSave={armory:{receipts:[],owned:{},ammo:0},wood:0,scrap:0,stone:0,med:0,coins:0};
+ const window={LastShelterPiLogin:{isVerified:()=>true},LastShelterCloudSave:{restoring:false}};
+ const ctx={window,PI_NETWORK:true,arenaSave:null,constructionSave:null,save:ownerSave,structuredClone,game:null,persist:()=>true,refreshHome(){},refreshHud(){},armoryAmmo:x=>x,wallet:()=>ownerSave.coins,CREW:null};
+ vm.createContext(ctx);vm.runInContext(code,ctx);
+ const legacy={sku:'ammo',grants:{ammo:60}};
+ assert.equal(ctx.deliverGemPack(legacy),true);assert.equal(ownerSave.armory.ammo,60);
+ assert.equal(ctx.deliverGemPack(legacy),true);assert.equal(ownerSave.armory.ammo,60);
+ ownerSave.armory.ammo=0;
+ const one={...legacy,orderId:'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'},two={...legacy,orderId:'aaaaaaaa-bbbb-4ccc-8ddd-ffffffffffff'};
+ assert.equal(ctx.deliverGemPack(one),true);assert.equal(ownerSave.armory.ammo,60);
+ assert.equal(ctx.deliverGemPack(one),true);assert.equal(ownerSave.armory.ammo,60);
+ ownerSave.armory.ammo=0;
+ assert.equal(ctx.deliverGemPack(two),true);assert.equal(ownerSave.armory.ammo,60);
+ assert.equal(ctx.deliverGemPack({...one,sku:'pistol'}),false);
+});
+test('actual gem UI keeps retry key across an uncertain response and allows a new consumable buy after delivery',async()=>{
+ const storage=new Map(),orders=[],used=new Set(),debits=[];let balance=150,n=0,fail=true;
+ const nodes={},stub=()=>({disabled:false,textContent:'',dataset:{},querySelector:()=>stub()});
+ for(const name of ['gemNotice','gemWatch','gemBack','gemBalance','gemBody'])nodes[name]=stub();
+ const cards=['rifle','pistol','ammo','med','builder'].map(sku=>({...stub(),dataset:{gemSku:sku}}));
+ const modalRoot={querySelector:x=>nodes[x.slice(1)],querySelectorAll:()=>cards,contains:()=>true};
+ const window={LastShelterGemReceiptVersion:2,LastShelterPiLogin:{isVerified:()=>true,identity:{accountRef:owner}},crypto:{randomUUID:()=>('aaaaaaaa-bbbb-4ccc-8ddd-'+String(++n).padStart(12,'0'))}};
+ const fetch=async(url,opts)=>{
+  assert(url.endsWith('?v=2'));
+  if(url.includes('/buy')){
+   const {sku,requestId}=JSON.parse(opts.body);assert(sku==='ammo');
+   if(!orders.some(o=>o.orderId===requestId)){orders.push({sku,orderId:requestId,grants:{ammo:60}});balance-=35;debits.push(requestId);}
+   if(fail){fail=false;throw Error('network interrupted after commit');}
+  }
+  return Response.json({result:'ok',gems:balance,adsEnabled:false,receipts:[{sku:'pistol',grants:{pistol:1,ammo:20}},...orders]});
+ };
+ const document={documentElement:{lang:'en'}},localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
+ vm.runInNewContext(fs.readFileSync(new URL('../web/client/js/pi-gems.js',import.meta.url),'utf8'),{window,document,fetch,localStorage,AbortSignal,Date,Error});
+ window.LastShelterGems.show({showModal(){},modalRoot,onBack(){},onReceipt:r=>{if(r.orderId)used.add(r.orderId);return true;},getOwned:()=>({pistol:true})});
+ await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
+ const ammo=cards.find(c=>c.dataset.gemSku==='ammo'),pistol=cards.find(c=>c.dataset.gemSku==='pistol');
+ assert.equal(ammo.disabled,false);assert.equal(pistol.disabled,true);
+ await ammo.onclick();
+ assert.equal(debits.length,1);assert.equal(used.size,0);assert.equal(ammo.disabled,false);
+ const pending=JSON.parse(storage.values().next().value);assert.equal(pending.ammo,debits[0]);
+ await ammo.onclick();assert.equal(debits.length,1);assert.equal(used.size,1);assert.equal(ammo.disabled,false);
+ await ammo.onclick();assert.equal(debits.length,2);assert.equal(used.size,2);assert.notEqual(debits[0],debits[1]);
+ assert.equal(balance,80);
+});

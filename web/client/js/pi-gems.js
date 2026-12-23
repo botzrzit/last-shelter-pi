@@ -8,12 +8,40 @@ const catalog=Object.freeze([
  {sku:"med",price:25,ar:"عدة الإسعاف",en:"First aid",detail:"5 medkits",desc:"٥ حقائب إسعاف",art:"medical"},
  {sku:"builder",price:45,ar:"عدة البناء",en:"Builder's cache",detail:"120 wood · 50 scrap · 30 stone",desc:"١٢٠ خشب · ٥٠ خردة · ٣٠ حجر",art:"materials"},
 ]);
+const REPEATABLE=new Set(["ammo","med","builder"]);
+const REQUEST_ID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 let working=false,pendingAd=null,pendingOwner=null;
+const supportsV2=()=>window.LastShelterGemReceiptVersion===2;
+const pendingKey=owner=>"lastShelterGemPendingV2:"+owner;
+function pendingOrders(owner){
+ try{
+  const o=JSON.parse(localStorage.getItem(pendingKey(owner))||"{}");
+  return Object.fromEntries(Object.entries(o??{}).filter(([k,v])=>REPEATABLE.has(k)&&typeof v==="string"&&REQUEST_ID.test(v)));
+ }catch{return {}}
+}
+function writePending(owner,orders){
+ const raw=JSON.stringify(orders),key=pendingKey(owner);
+ localStorage.setItem(key,raw);
+ if(localStorage.getItem(key)!==raw)throw Error("local_save");
+}
+function reserve(owner,sku){
+ const o=pendingOrders(owner);
+ if(o[sku])return o[sku];
+ const id=window.crypto?.randomUUID?.();
+ if(typeof id!=="string"||!REQUEST_ID.test(id))throw Error("local_save");
+ o[sku]=id;writePending(owner,o);return id;
+}
+function clearPending(owner,sku,id){
+ const o=pendingOrders(owner);
+ if(o[sku]!==id)return;
+ delete o[sku];
+ try{writePending(owner,o);}catch{/* Keep the same idempotency key if saving failed. */}
+}
 function account(){let login=window.LastShelterPiLogin;return login?.isVerified()?login.identity?.accountRef??null:null;}
 async function api(route="",data){
  const req={credentials:"same-origin",mode:"same-origin",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12500)};
  if(data){req.method="POST";req.headers={"Content-Type":"application/json"};req.body=JSON.stringify(data);}
- const res=await fetch(base+route,req);const body=await res.json().catch(()=>null);
+ const res=await fetch(base+route+(supportsV2()?"?v=2":""),req);const body=await res.json().catch(()=>null);
  if(!res.ok||!body||!Number.isSafeInteger(body.gems)||!Array.isArray(body.receipts))throw Error(body?.error||"offline");
  return body;
 }
@@ -33,7 +61,10 @@ async function viewAd(pi=window.Pi){
 }
 function apply(state,owner,onReceipt){
  if(!owner||account()!==owner)return;
- for(const receipt of state.receipts)onReceipt(receipt);
+ for(const receipt of state.receipts){
+  const ok=onReceipt(receipt);
+  if(ok===true&&typeof receipt.orderId==="string"&&REQUEST_ID.test(receipt.orderId))clearPending(owner,receipt.sku,receipt.orderId);
+ }
 }
 async function recover(onReceipt){
  const owner=account();if(!owner)return;
@@ -62,9 +93,11 @@ function show({showModal,modalRoot,bindScroll,onBack,onReceipt,getOwned}){
   watch.textContent=pendingAd?tr("تحقق من مكافأة الإعلان","Check ad reward"):tr("شاهد الإعلان · +20 💎","Watch ad · +20 💎");
   back.disabled=working;
   for(const card of cards){
-   const p=catalog.find(p=>p.sku===card.dataset.gemSku),owned=state?.receipts.some(r=>r.sku===p.sku)||getOwned()?.[p.sku]===true;
-   card.disabled=working||!state||owned||state.gems<p.price;
-   card.querySelector("[data-gem-note]").textContent=owned?tr("تم الحصول عليه","Already obtained"):ar?p.desc:p.detail;
+   const p=catalog.find(p=>p.sku===card.dataset.gemSku),repeat=supportsV2()&&REPEATABLE.has(p.sku);
+   const owned=!repeat&&(state?.receipts.some(r=>r.sku===p.sku)||getOwned()?.[p.sku]===true);
+   const pending=repeat&&!!pendingOrders(owner)[p.sku];
+   card.disabled=working||!state||owned||!pending&&state.gems<p.price;
+   card.querySelector("[data-gem-note]").textContent=pending?tr("تحقق من الشراء السابق","Check previous purchase"):owned?tr("تم الحصول عليه","Already obtained"):ar?p.desc:p.detail;
   }
  };
  const accept=data=>{if(account()!==owner)return;state=data;apply(data,owner,onReceipt);paint();};
@@ -74,7 +107,8 @@ function show({showModal,modalRoot,bindScroll,onBack,onReceipt,getOwned}){
   else if(reason==="incomplete")say("لم تكتمل مشاهدة الإعلان. لم تُضف جواهر.","The ad wasn’t completed. No gems were added.");
   else if(reason==="unavailable")say("لا يوجد إعلان متاح الآن. جرّب لاحقًا.","No ad is available right now. Try again later.");
   else if(reason==="not_rewarded"||reason==="ad_verification_unavailable")say("لم يؤكد Pi المكافأة بعد. اضغط للتحقق مجددًا دون مشاهدة إعلان آخر.","Pi hasn’t confirmed the reward. Check again without watching another ad.");
-  else say("المتجر غير متاح الآن. لم تُنفّذ العملية هنا.","The shop is unavailable right now. Try opening it again.");
+  else if(reason==="local_save")say("تعذّر حفظ طلب الشراء. لم يبدأ شراء جديد.", "Could not save the purchase request. No new purchase started.");
+  else say("تعذّر التحقق. افتح المتجر أو اضغط على الحزمة نفسها للتحقق من الطلب السابق.", "Could not verify. Open the shop or select the same bundle to check the previous request.");
  };
  watch.onclick=async()=>{
   if(working||!state?.adsEnabled||account()!==owner)return;
@@ -102,10 +136,19 @@ function show({showModal,modalRoot,bindScroll,onBack,onReceipt,getOwned}){
   if(working||card.disabled||!p||account()!==owner)return;
   working=true;paint();
   try{
-   const data=await api("/buy",{sku:p.sku});accept(data);
-   if(data.result==="ok")say("تم الشراء. أضيفت الحزمة إلى حسابك.","Purchased. The bundle was added to your account.");
-   else if(data.result==="owned")say("تملك هذه الحزمة بالفعل.","You already own this bundle.");
-   else say("رصيد الجواهر غير كافٍ.","Not enough gems.");
+   const repeat=supportsV2()&&REPEATABLE.has(p.sku);
+   const requestId=repeat?reserve(owner,p.sku):null;
+   const data=await api("/buy",repeat?{sku:p.sku,requestId}:{sku:p.sku});
+   if(account()!==owner)return;
+   accept(data);
+   if(data.result==="ok"){
+    if(repeat&&pendingOrders(owner)[p.sku]===requestId)say("تم تسجيل الشراء. اضغط للتحقق من تسليم الحزمة، دون خصم جديد.","Purchase recorded. Check delivery without a new charge.");
+    else say("تم الشراء. أضيفت الحزمة إلى حسابك.","Purchased. The bundle was added to your account.");
+   }else if(data.result==="owned")say("تملك هذه الحزمة بالفعل.","You already own this bundle.");
+   else if(data.result==="insufficient_gems"){
+    if(repeat)clearPending(owner,p.sku,requestId);
+    say("رصيد الجواهر غير كافٍ.","Not enough gems.");
+   }else say("تعذر التحقق من الطلب. لا تدفع مرة أخرى.","Could not verify this purchase. Do not pay again.");
   }catch(e){explain(e);}finally{working=false;paint();}
  };
  back.onclick=()=>{if(!working)onBack();};bindScroll?.($("gemBody"));

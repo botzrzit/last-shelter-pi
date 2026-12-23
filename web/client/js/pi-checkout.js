@@ -2,7 +2,7 @@
 "use strict";
 const base="/api/pi", tokenPattern=/^[A-Za-z0-9_.~+/=-]{16,4096}$/;
 let token=null, running=false, enabled=false, refreshJob=null;
-const recovery=new Map(), listeners=new Set();
+const recovery=new Map(), confirmed=new Set(), listeners=new Set();
 const gate=()=>window.LastShelterPiLogin;
 const publish=()=>{for(const cb of listeners)cb();};
 async function api(path,{body,accessToken}={}){
@@ -20,12 +20,12 @@ async function refresh(){
  return refreshJob;
 }
 const onIncomplete=p=>{
- if(typeof p?.identifier==="string"&&typeof p?.transaction?.txid==="string")recovery.set(p.identifier,p.transaction.txid);
+ if(typeof p?.identifier==="string"&&typeof p?.transaction?.txid==="string"&&!confirmed.has(p.identifier))recovery.set(p.identifier,p.transaction.txid);
 };
 async function complete(paymentId,txid){
  const r=await api("/complete",{body:{paymentId,txid},accessToken:token});
  if(r.state!=="verified"||r.network!=="mainnet")throw Error("receipt");
- recovery.delete(paymentId);return r;
+ recovery.delete(paymentId);confirmed.add(paymentId);return r;
 }
 async function authorize(){
  const pi=await gate().getSDK();
@@ -57,8 +57,8 @@ async function buy(product,onReceipt){
      onReadyForServerApproval:id=>{if(done||approval)return;approval=api("/approve",{body:{paymentId:id},accessToken:token})
       .then(r=>{if(r.state!=="approved")throw Error("approve");}).catch(()=>finish("unavailable"));},
      onReadyForServerCompletion:(id,txid)=>{
+      if(completion||confirmed.has(id))return;
       recovery.set(id,txid);
-      if(completion)return;
       completion=complete(id,txid).then(r=>{const delivered=onReceipt(r);finish(delivered===false?"recorded":"verified");},()=>finish("pending"));
      },
      onCancel:()=>finish("cancelled"),

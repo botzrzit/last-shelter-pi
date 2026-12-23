@@ -105,7 +105,7 @@ function show({showModal,onClose,modalRoot,onTry,onCrewTry,openTest,openCrewTest
   }
   busy=true;notice();
   noticeText.textContent="جارٍ فتح Pi Wallet. لن تُخصم أي Pi قبل تأكيدك داخل المحفظة.";
-  const messages={verified:"تأكد الدفع. أُرسلت الحزمة إلى حفظ حساب Pi.",recovered:"تمت معالجة الدفعة السابقة. لم تبدأ عملية شراء جديدة.",recorded:"تأكد الدفع وحُفظ الإيصال. أعد فتح المتجر لمزامنة الحزمة.",pending:"قد تكون الدفعة قيد التأكيد. لا تدفع مرة أخرى؛ افتح المتجر للتحقق.",cancelled:"أُلغي الشراء.",unavailable:"تعذّر البدء بالدفع. تحقّق من Pi Browser وحاول لاحقًا."};
+  const messages={verified:"تأكد الدفع. أُرسلت الحزمة إلى حفظ حساب Pi.",recovered:"تمت معالجة الدفعة السابقة. اضغط الحزمة مرة أخرى إذا أردت شراءً جديدًا.",recorded:"تأكد الدفع وحُفظ الإيصال. أعد فتح المتجر لمزامنة الحزمة.",pending:"قد تكون الدفعة قيد التأكيد. لا تدفع مرة أخرى؛ افتح المتجر للتحقق.",cancelled:"أُلغي الشراء.",unavailable:"تعذّر البدء بالدفع. تحقّق من Pi Browser وحاول لاحقًا."};
   try{
    const result=await checkout.buy(product,onReceipt||(()=>{}));
    if(modalRoot.contains(noticeText))noticeText.textContent=messages[result]||messages.unavailable;

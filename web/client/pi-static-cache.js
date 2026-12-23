@@ -1,5 +1,5 @@
 "use strict";
-importScripts("/js/pi-asset-store.js?v=258");
+importScripts("/js/pi-asset-store.js?v=259");
 const store=self.LastShelterStaticAssets;
 const differentRelease=new Set();
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));

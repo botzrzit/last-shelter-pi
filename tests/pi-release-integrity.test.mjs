@@ -32,7 +32,7 @@ test("the real Pi login gate loads the new game only once a legal current Pi ide
   win.LastShelterAssetLoader.ready=true;
   signals.get("shelterassetsready")();
   for(let i=0;i<16;i++) await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(loads,["js/cloud-save.js?v=130","js/shelter-leaderboard.js?v=113","js/pi-checkout.js?v=130","js/game.js?v="+v,"js/first-run-guide.js?v=3"]);
+  assert.deepEqual(loads,["js/cloud-save.js?v=130","js/shelter-leaderboard.js?v=113","js/pi-checkout.js?v="+v,"js/game.js?v="+v,"js/first-run-guide.js?v=3"]);
   assert.deepEqual([state.shell.hidden,state.shell.inert,state.gate.hidden,state.btn.focused],[false,false,true,true]);
 });
 test("both entry pages reference synchronized assets and use the current asset store", () => {

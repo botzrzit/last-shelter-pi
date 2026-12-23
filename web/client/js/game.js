@@ -677,7 +677,7 @@ function availableDiggers(){
  return (CREW?.roles||[]).map(r=>r.id).filter(id=>save.crew?.members?.[id]?.assigned&&(id!=="scout"||!crewScoutAway()));
 }
 
-const BUILD_REV="258", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
+const BUILD_REV="259", AUTO_APPROACH=170, PLAN_PHASE=.28, BASE_LAYOUT=7;
 const PI_NETWORK=!!$("piLoginGate");
 const PI_MODE=false; // Original 2 gameplay render path, not a login switch.
 const ORIGINAL_PLAYSTYLE=document.body?.dataset?.originalAudit==="2";
@@ -4330,8 +4330,16 @@ function deliverPiPack(receipt){
 function deliverGemPack(receipt){
  if(!PI_NETWORK||!window.LastShelterPiLogin?.isVerified()||window.LastShelterCloudSave?.restoring||arenaSave||constructionSave||
     !["pistol","rifle","ammo","med","builder"].includes(receipt?.sku))return false;
+ // Keep the historic SKU receipt IDs unchanged for older purchases. A new
+ // consumable order has its own ID; replaying it never delivers twice.
+ if(receipt.orderId!==undefined){
+  if(!["ammo","med","builder"].includes(receipt.sku)||typeof receipt.orderId!=="string"||
+     !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(receipt.orderId))return false;
+  return deliverShelterShopGrant("gems:repeat:"+receipt.orderId,receipt.grants);
+ }
  return deliverShelterShopGrant("gems:"+receipt.sku,receipt.grants);
 }
+if(PI_NETWORK)window.LastShelterGemReceiptVersion=2;
 function deliverShelterShopGrant(id,g){
  if(!g)return false;
  if(save.armory.receipts.includes(id))return true;
