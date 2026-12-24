@@ -29,7 +29,21 @@ export function service(env=process.env,{query=sql,fetcher=globalThis.fetch}={})
  const auth=createPiCloudHandler({query:first,verifyFetch:fetcher});
  const rank=createLeaderboardHandler({query:first,authenticatePi:(req,e)=>auth.getRankIdentity(req,e)});
  const gems=createGemHandler({authenticate:(req,e,uid)=>auth.getRankIdentity(req,e,uid),fetcher,
-  run:async(op,owner,item,cost,attempt,grantedAt)=>(await query(database,'SELECT shelter_pi.gem_action($1,$2,$3,$4,$5,$6) AS state',[owner,op,item,cost,attempt,grantedAt]))[0]?.state});
+  audit:async(owner,attempt,state,detail)=>query(database,`UPDATE shelter_pi.gem_ad_history SET state=$3,detail=$4,last_checked_at=clock_timestamp()
+   WHERE owner_ref=$1 AND attempt_id=$2 AND state<>'granted'`,[owner,attempt,state,detail]),
+  run:async(op,owner,item,cost,attempt,grantedAt)=>{
+   let sqlText='SELECT shelter_pi.gem_action($1,$2,$3,$4,$5,$6) AS state';
+   if(op==='attempt')sqlText=`WITH r AS MATERIALIZED (SELECT shelter_pi.gem_action($1,$2,$3,$4,$5,$6) AS state),
+    audit AS (INSERT INTO shelter_pi.gem_ad_history(owner_ref,attempt_id,started_at,state) SELECT $1,$5,clock_timestamp(),'started' FROM r ON CONFLICT DO NOTHING RETURNING 1)
+    SELECT state FROM r`;
+   if(op==='reward')sqlText=`WITH r AS MATERIALIZED (SELECT shelter_pi.gem_action($1,$2,$3,$4,$5,$6) AS state),
+    audit AS (UPDATE shelter_pi.gem_ad_history h SET state=CASE WHEN r.state->>'result'='ok' THEN 'granted'
+      WHEN r.state->>'result'='invalid_attempt' THEN 'expired' WHEN r.state->>'result'='wallet_full' THEN 'wallet_full' ELSE 'rejected' END,
+      detail=r.state->>'result',last_checked_at=clock_timestamp()
+     FROM r WHERE h.owner_ref=$1 AND h.attempt_id=$5 AND h.state<>'granted' RETURNING 1)
+    SELECT state FROM r`;
+   return (await query(database,sqlText,[owner,op,item,cost,attempt,grantedAt]))[0]?.state;
+  }});
  const origin=env.PI_GAME_ORIGIN;
  const config={...env,PI_SAVE_DATABASE:database,PI_SAVE_ORIGIN:origin,PI_ALLOWED_ORIGIN:origin,PI_DB:db,LS_RANKS_DATABASE:database,LS_RANKS_ORIGIN:origin};
  return {async fetch(req){
